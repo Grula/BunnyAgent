@@ -105,7 +105,7 @@ async def handoff_to(agent_name: str, context_summary: str, context=None) -> str
     name="switch_agent",
     description=(
         "Hand this chat over to another agent, which then runs the chat as the main agent with the "
-        "whole conversation and all its own tools. In the web chat it starts on your summary right "
+        "whole conversation and all its own tools. In the web chat it starts on your request right "
         "away; elsewhere it takes over with the user's next message. Use it when the request is that "
         "agent's job: a contained code change for the engineer, big multi-part dev work for the "
         "architect. After calling it, stop: tell the user in one line who takes over. Don't start the "
@@ -118,19 +118,23 @@ async def handoff_to(agent_name: str, context_summary: str, context=None) -> str
                 "type": "string",
                 "description": "Name of the agent that takes over the chat (e.g. 'architect')",
             },
-            "summary": {
+            # Not "summary": every tool gets an injected 40-character "summary" label for the
+            # chat timeline, and models wrote the brief as such a label ("Hand the audit
+            # fixes to the engineer"), so the next agent started from six words.
+            "request": {
                 "type": "string",
                 "description": (
-                    "The request for the next agent: the user's goal in their own words, and every "
-                    "choice and constraint they stated. No plan or design of your own."
+                    "The task for the next agent, written to it: the user's goal in their own words, "
+                    "every choice and constraint they stated, and facts you already found (with "
+                    "file:line). Not a label like 'hand this to X', and no plan or design of your own."
                 ),
             },
         },
-        "required": ["agent_name", "summary"],
+        "required": ["agent_name", "request"],
     },
     metadata={"source": "builtin", "category": "agent"},
 )
-async def switch_agent(agent_name: str, summary: str, context=None) -> str:
+async def switch_agent(agent_name: str, request: str, context=None) -> str:
     from sqlalchemy import update
 
     from crabagent.core.agent.agents import get_agent, is_internal_profile
@@ -152,25 +156,25 @@ async def switch_agent(agent_name: str, summary: str, context=None) -> str:
 
     display = profile.get("display_name") or name
     # Read by the chat endpoint (serve/api/prompt.py), which starts the new agent's
-    # turn at once with this summary instead of waiting for the user's next message.
+    # turn at once with this request instead of waiting for the user's next message.
     context.metadata["_switched_to"] = {
         "agent": name,
         "display_name": display,
-        "summary": summary,
+        "request": request,
         "from": getattr(context, "current_agent", "") or "",
     }
     try:
         await context.event_bus.emit(
             AgentEvent(
                 type=EventType.AGENT_SWITCHED,
-                data={"session_id": session_id, "agent": name, "display_name": display, "summary": summary},
+                data={"session_id": session_id, "agent": name, "display_name": display, "request": request},
             )
         )
     except Exception:
         logger.debug("Failed to emit AGENT_SWITCHED", exc_info=True)
     if context.metadata.get("_auto_handover"):
         return (
-            f"Switched this chat to {display} ({name}). It starts on your summary as soon as you stop, and "
+            f"Switched this chat to {display} ({name}). It starts on your request as soon as you stop, and "
             f"sees this whole conversation. Stop now: tell the user in one line that {display} is taking "
             "over. Don't start the work yourself."
         )

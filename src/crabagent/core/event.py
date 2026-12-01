@@ -79,7 +79,7 @@ class EventType(StrEnum):
     FILE_UPDATED = "file_updated"
 
     # A tool handed the chat to another agent (switch_agent).
-    # Payload: {session_id, agent, display_name, summary}
+    # Payload: {session_id, agent, display_name, request}
     AGENT_SWITCHED = "agent_switched"
 
 

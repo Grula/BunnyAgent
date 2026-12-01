@@ -102,10 +102,10 @@ _handover_chain: dict[str, int] = {}
 
 
 def _handover_request(request: PromptRequest, switched: dict) -> PromptRequest:
-    """The first turn of the agent a chat was just switched to, built from the handover summary."""
+    """The first turn of the agent a chat was just switched to, built from switch_agent's request."""
     source = switched.get("from") or "the previous agent"
     return PromptRequest(
-        message=f"{HANDOVER_PREFIX}{source} handed this request over to you:\n\n{switched.get('summary', '')}",
+        message=f"{HANDOVER_PREFIX}{source} handed this request over to you:\n\n{switched.get('request', '')}",
         model=request.model,
         provider=request.provider,
         agent=switched["agent"],

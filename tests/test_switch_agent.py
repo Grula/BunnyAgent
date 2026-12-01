@@ -77,7 +77,7 @@ class TestSwitchAgent:
         assert len(switched) == 1
         assert switched[0].data["agent"] == "architect"
         assert switched[0].data["session_id"] == "s1"
-        assert switched[0].data["summary"] == "Add a --models flag to bench.py"
+        assert switched[0].data["request"] == "Add a --models flag to bench.py"
         assert "next message" in result and "Don't start the work yourself" in result
 
     @pytest.mark.parametrize("name", ["missing", "retired", "__default__", "", "general"])
@@ -94,6 +94,26 @@ class TestSwitchAgent:
         assert (await agent_tools.switch_agent("architect", "x", context=ctx)).startswith("Error")
         assert (await agent_tools.switch_agent("architect", "x")).startswith("Error")
         assert await _chat_agent(chat_db) == "general"
+
+
+def test_the_brief_is_request_and_summary_stays_the_timeline_label():
+    # A "summary" parameter of its own made models write the brief as a 40-character label.
+    schema = next(d for d in registry.tool_defs() if d["function"]["name"] == "switch_agent")["function"]["parameters"]
+    assert {"agent_name", "request", "summary"} <= set(schema["required"])
+    assert "maxLength" not in schema["properties"]["request"]
+    assert schema["properties"]["summary"]["maxLength"] == 40  # the label every tool gets
+
+
+async def test_the_timeline_label_is_not_passed_to_the_handler(chat_db):
+    ctx, events = _context()
+    ctx.tool_registry = registry
+    result = await registry.execute(
+        "switch_agent",
+        {"agent_name": "architect", "request": "Fix the importer's CSV quoting", "summary": "Hand over to architect"},
+        context=ctx,
+    )
+    assert "Switched this chat" in str(result)
+    assert ctx.metadata["_switched_to"]["request"] == "Fix the importer's CSV quoting"
 
 
 def test_sub_agents_never_get_switch_agent():
@@ -141,14 +161,14 @@ class TestAutomaticHandover:
         ctx, _ = _context()
         await agent_tools.switch_agent("architect", "Add a --models flag", context=ctx)
         assert ctx.metadata["_switched_to"] == {
-            "agent": "architect", "display_name": "Architect", "summary": "Add a --models flag", "from": "general",
+            "agent": "architect", "display_name": "Architect", "request": "Add a --models flag", "from": "general",
         }
 
     async def test_web_chat_says_the_new_agent_starts_now(self, chat_db):
         ctx, _ = _context()
         ctx.metadata["_auto_handover"] = True
         result = await agent_tools.switch_agent("architect", "x", context=ctx)
-        assert "starts on your summary as soon as you stop" in result
+        assert "starts on your request as soon as you stop" in result
         assert "next message" not in result
 
     async def test_a_refused_switch_records_nothing(self, chat_db):
@@ -157,12 +177,12 @@ class TestAutomaticHandover:
         assert "_switched_to" not in ctx.metadata
 
 
-def test_handover_request_carries_the_summary_and_the_settings():
+def test_handover_request_carries_the_request_and_the_settings():
     from crabagent.serve.api.prompt import HANDOVER_PREFIX, PromptRequest, _handover_request
 
     req = PromptRequest(message="fix it", model="m", provider="p", agent="general", reasoning_effort="high",
                         workspace_type="code", work_mode=True)
-    follow = _handover_request(req, {"agent": "engineer", "summary": "Fix the 200k bug", "from": "general"})
+    follow = _handover_request(req, {"agent": "engineer", "request": "Fix the 200k bug", "from": "general"})
     assert follow.agent == "engineer"
     assert follow.message.startswith(HANDOVER_PREFIX + "general handed this request over to you")
     assert follow.message.endswith("Fix the 200k bug")

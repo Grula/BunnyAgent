@@ -1358,7 +1358,7 @@ DEFAULT_AGENTS = [
             "project, install packages or start servers.\n"
             "- How to switch: switch_agent with agent_name \"engineer\" (or \"architect\" as above) as your "
             "first tool call: no command before it, not even pwd or ls (each one asks the user first), and "
-            "no reading code. The summary is the user's request itself, written to "
+            "no reading code. Its request is the user's request itself, written to "
             "the next agent as the task (not \"hand this to X\"). It carries the user's "
             "goal in their own words and every choice and constraint they stated, plus facts you already "
             "found (with file:line), but no plan of your own. Then stop and tell the user in one line who "
@@ -1418,7 +1418,7 @@ DEFAULT_AGENTS = [
             "criteria; several small bugs count) is yours. Hand the conversation to the architect "
             "(switch_agent, agent_name \"architect\") when it needs a plan across many files or both backend "
             "and frontend in depth, several independent parts that are worth parallel work, or when you "
-            "are past about 60 steps without converging; the summary says what you found and changed.\n"
+            "are past about 60 steps without converging; its request says what you found and changed.\n"
             "- Find before you read: code_search (kind=\"symbol\" for a definition, kind=\"reference\" for "
             "callers and imports, exact for Python), grep for exact strings and error messages, then read "
             "only the lines you "
@@ -2017,6 +2017,21 @@ def parse_removed_builtin_agents(value: str | None) -> set[str]:
     return {str(name) for name in names} if isinstance(names, list) else set()
 
 
+# Phrases rewritten in the goals of existing built-in agents. A saved goal is never
+# replaced (the user may have edited it), so a renamed tool parameter is updated phrase
+# by phrase: (agent, old, new). switch_agent's "summary" became "request".
+_GOAL_PHRASE_UPDATES = (
+    ("general", "The summary is the user's request itself", "Its request is the user's request itself"),
+    ("engineer", "; the summary says what you found and changed.", "; its request says what you found and changed."),
+)
+
+
+def _update_goal_phrases(profile) -> None:
+    for name, old, new in _GOAL_PHRASE_UPDATES:
+        if profile.name == name and profile.goal and old in profile.goal:
+            profile.goal = profile.goal.replace(old, new)
+
+
 async def _ensure_default_agents():
     import json as _json
 
@@ -2036,6 +2051,7 @@ async def _ensure_default_agents():
                     existing.icon = agent_data["icon"]
                 existing.is_default = True
                 _migrate_tools_to_permissions(existing, agent_data, _json)
+                _update_goal_phrases(existing)
                 continue
             db.add(
                 AgentProfile(

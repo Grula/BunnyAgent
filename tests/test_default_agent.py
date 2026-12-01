@@ -86,6 +86,28 @@ class TestRemovedBuiltins:
         # An empty list means no skills at all (None would mean every skill).
         assert json.loads(rows["scout"].skills) == []
 
+    async def test_seeding_renames_switch_agents_summary_in_saved_goals(self, agents_db):
+        # switch_agent's brief parameter is now "request"; saved goals still said "summary".
+        general = _profile("general", builtin=True)
+        general.goal = "Hand over. The summary is the user's request itself, written to the next agent."
+        edited = _profile("engineer", builtin=True)
+        edited.goal = "My own engineer goal, without the old phrase."
+        await _add(agents_db, general, edited)
+
+        await db._ensure_default_agents()
+
+        async with agents_db() as session:
+            rows = {r.name: r for r in (await session.execute(select(db.AgentProfile))).scalars()}
+        assert rows["general"].goal == "Hand over. Its request is the user's request itself, written to the next agent."
+        assert rows["engineer"].goal == "My own engineer goal, without the old phrase."
+
+    def test_default_goals_name_the_request_not_the_summary(self):
+        goals = {a["name"]: a["goal"] for a in db.DEFAULT_AGENTS}
+        assert "Its request is the user's request itself" in goals["general"]
+        assert "its request says what you found and changed" in goals["engineer"]
+        for name, old, _new in db._GOAL_PHRASE_UPDATES:
+            assert old not in goals[name]
+
     async def test_seeding_never_changes_an_existing_agents_skills(self, agents_db):
         custom = _profile("architect", builtin=True)
         custom.skills = None
