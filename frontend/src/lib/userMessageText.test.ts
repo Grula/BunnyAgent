@@ -52,6 +52,14 @@ describe("autoPrompt", () => {
     expect(autoPrompt(sent)).toEqual({ title: "Goal mode started the next round", body: sent });
   });
 
+  it("folds the note that continues a cut-off reply", () => {
+    const sent = "[Cut off] Your last reply stopped at the length limit before it was finished. Continue.";
+    expect(autoPrompt(sent)).toEqual({
+      title: "The reply was cut off, so the agent continued",
+      body: "Your last reply stopped at the length limit before it was finished. Continue.",
+    });
+  });
+
   it("leaves what the user typed alone", () => {
     expect(autoPrompt("why does [Handover] show up?")).toBeNull();
     expect(autoPrompt("[Handover] notes from yesterday")).toBeNull();

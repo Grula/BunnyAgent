@@ -4,7 +4,8 @@
  * next round. It is saved as a user message because the next agent must read it
  * as one, but the user never typed it, so the chat shows it as a folded note.
  * The wording comes from `serve/api/prompt.py` (`_handover_request`,
- * `_goal_continuation_request`).
+ * `_goal_continuation_request`) and, for a reply the length limit cut off,
+ * `core/agent/loop.py` (`CUT_OFF_PREFIX`).
  */
 export interface AutoPrompt {
   /** One line for the folded note, e.g. "general handed this over". */
@@ -15,11 +16,15 @@ export interface AutoPrompt {
 
 const HANDOVER = /^\[Handover\] (.+?) handed this request over to you:\n\n/;
 const GOAL_CONTINUATION = "Continue the active goal from the latest checkpoint.";
+const CUT_OFF = "[Cut off] ";
 
 export function autoPrompt(content: string): AutoPrompt | null {
   const handover = content.match(HANDOVER);
   if (handover) return { title: `${handover[1]} handed this over`, body: content.slice(handover[0].length) };
   if (content.startsWith(GOAL_CONTINUATION)) return { title: "Goal mode started the next round", body: content };
+  if (content.startsWith(CUT_OFF)) {
+    return { title: "The reply was cut off, so the agent continued", body: content.slice(CUT_OFF.length) };
+  }
   return null;
 }
 

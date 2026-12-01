@@ -588,6 +588,84 @@ async def test_reasoning_before_a_tool_call_stays_reasoning(monkeypatch: pytest.
     assert messages[-1]["content"] == "Handed over."
 
 
+def _usage_of(prompt_tokens: int, completion_tokens: int):
+    return SimpleNamespace(
+        prompt_tokens=prompt_tokens,
+        completion_tokens=completion_tokens,
+        prompt_tokens_details=None,
+        completion_tokens_details=None,
+    )
+
+
+def _cut_off_run(monkeypatch, replies, max_iterations=6):
+    """A run whose LLM calls return ``replies`` in order: (text, finish_reason, usage)."""
+    context = AgentContext(workspace=Path.cwd(), model="local-model", max_iterations=max_iterations)
+    events = []
+    context.event_bus.subscribe(lambda event: events.append(event))
+    calls = []
+    compactions = []
+
+    async def fake_acompletion(**kwargs):
+        text, finish, usage = replies[min(len(calls), len(replies) - 1)]
+        calls.append(kwargs)
+        return _stream([_chunk(delta=_delta(content=text), finish_reason=finish, usage=usage)])
+
+    async def fake_compress(ctx, llm, model):
+        compactions.append(ctx.total_tokens)
+
+    async def fake_provider(provider_name=None):
+        return SimpleNamespace(name="mock", provider_type="openai", api_key="k", base_url="", enabled=True)
+
+    monkeypatch.setattr(loop, "_resolve_provider", fake_provider)
+    monkeypatch.setattr(
+        loop, "litellm", SimpleNamespace(acompletion=fake_acompletion, exceptions=loop.litellm.exceptions)
+    )
+    monkeypatch.setattr(loop, "compress_context", fake_compress)
+    monkeypatch.setattr("crabagent.core.proxy.resolve_llm_proxy", _async_return(""))
+    return context, events, calls, compactions
+
+
+@pytest.mark.asyncio
+async def test_a_reply_cut_off_by_the_length_limit_is_continued(monkeypatch: pytest.MonkeyPatch):
+    full_output = _usage_of(1000, loop.settings.max_tokens)  # the output limit, not the window
+    context, events, calls, compactions = _cut_off_run(
+        monkeypatch, [("Here is the pl", "length", full_output), ("an. Done.", "stop", _usage_of(1200, 10))]
+    )
+
+    messages = await loop.run_agent(context, "plan it")
+
+    assert len(calls) == 2
+    note = next(m for m in messages if m.get("role") == "user" and m.get("internal"))
+    assert note["content"].startswith(loop.CUT_OFF_PREFIX)
+    assert messages[-1]["content"] == "an. Done."
+    assert any(e.type == EventType.AGENT_INFO and "cut off" in e.data["message"] for e in events)
+    assert compactions == []
+
+
+@pytest.mark.asyncio
+async def test_continuing_a_cut_off_reply_is_bounded(monkeypatch: pytest.MonkeyPatch):
+    full_output = _usage_of(1000, loop.settings.max_tokens)
+    context, _, calls, _ = _cut_off_run(monkeypatch, [("still going", "length", full_output)], max_iterations=10)
+
+    await loop.run_agent(context, "plan it")
+
+    assert len(calls) == 1 + loop._MAX_CUT_OFF_CONTINUATIONS
+
+
+@pytest.mark.asyncio
+async def test_a_reply_cut_off_by_a_full_window_compacts_before_continuing(monkeypatch: pytest.MonkeyPatch):
+    # llama-server -c 32768: a 29,689-token prompt left room for 3,079 tokens of reply, far below
+    # max_tokens, and the model is unknown, so the normal trigger (800k) would never fire.
+    window_full = _usage_of(29_689, 3_079)
+    replies = [("Bug 5: the importer should", "length", window_full), ("use csv. Done.", "stop", _usage_of(9000, 10))]
+    context, _, calls, compactions = _cut_off_run(monkeypatch, replies)
+
+    await loop.run_agent(context, "fix the bugs")
+
+    assert compactions == [32_768]
+    assert len(calls) == 2
+
+
 def test_classify_rate_limit_distinguishes_model_permission_from_throttling():
     denied = loop._classify_rate_limit_error(RuntimeError("OpenAIException - GLM-5.3-FlashX is not available for your plan"))
     throttled = loop._classify_rate_limit_error(RuntimeError("429 Too Many Requests"))

@@ -70,6 +70,30 @@ def _litellm_params(provider: ProviderInfo, proxy: str = "", session_id: str | N
 
 _MAX_TOOL_RESULT_CHARS = 20_000
 
+# A reply cut off by the length limit, with no tool call, is not an answer: the loop adds
+# this note and runs another round, at most _MAX_CUT_OFF_CONTINUATIONS times per run.
+# The chat view folds the note by its prefix (frontend/src/lib/userMessageText.ts
+# autoPrompt): keep the two in step.
+CUT_OFF_PREFIX = "[Cut off] "
+_CUT_OFF_NOTE = (
+    f"{CUT_OFF_PREFIX}Your last reply stopped at the length limit before it was finished. "
+    "Continue from where it stopped without repeating what you already wrote. "
+    "If you were about to use a tool, call it now."
+)
+_MAX_CUT_OFF_CONTINUATIONS = 2
+
+
+def _was_cut_off(finish_reason: str | None) -> bool:
+    return finish_reason in ("length", "max_tokens")
+
+
+def _window_was_full(finish_reason: str | None, completion_tokens: int, provider: ProviderInfo) -> bool:
+    """A length stop well short of the max_tokens CrabAgent sent: the server's context
+    window, not the output limit, ended the reply (llama-server stops there without an error)."""
+    if not _was_cut_off(finish_reason) or provider.provider_type == "chatgpt" or completion_tokens <= 0:
+        return False
+    return completion_tokens < settings.max_tokens * 0.9
+
 
 def _preview_result(result: object, max_chars: int = 2000) -> str:
     """Render a short string preview of a tool result for SSE events."""
@@ -436,6 +460,7 @@ async def _run_agent(
     _t0 = time.time()
     context.messages.append({"role": "user", "content": query, "agent": context.current_agent})
     context.metadata["_batch_molt"] = True  # batch molts per round
+    context.metadata.pop("_cut_off_continuations", None)  # the limit is per run; a TUI reuses its context
 
     # ── Execution span: root ──
     run_id = str(uuid.uuid4())
@@ -549,6 +574,8 @@ async def _run_agent(
             full_text = ""
             reasoning_text = ""
             reasoning_tokens = 0
+            completion_tokens = 0
+            finish_reason: str | None = None
             tool_calls_list: list[dict] = []
 
             _llm_t0 = time.time()
@@ -648,6 +675,7 @@ async def _run_agent(
                     # so we do not drop trailing usage metadata.
                     continue
 
+                finish_reason = getattr(chunk.choices[0], "finish_reason", None) or finish_reason
                 delta = chunk.choices[0].delta
 
                 if hasattr(delta, "reasoning_content") and delta.reasoning_content:
@@ -742,8 +770,10 @@ async def _run_agent(
             # Context compression: check AFTER LLM returns (we now have the
             # real token count) but BEFORE appending the current response,
             # so compression doesn't need to deal with messages from the
-            # current iteration — simplifying DB persistence.
-            if context.total_tokens > compression_trigger_tokens(
+            # current iteration — simplifying DB persistence. A reply the full context
+            # window cut off compacts too: continuing it needs room the window lacks.
+            window_full = not tool_calls_list and _window_was_full(finish_reason, completion_tokens, provider)
+            if window_full or context.total_tokens > compression_trigger_tokens(
                 model, context.metadata.get("compaction_max_tokens"), context.metadata.get("context_window")
             ):
                 if context.middlewares:
@@ -772,6 +802,24 @@ async def _run_agent(
                     continue
                 if context.cancelled:
                     break
+                # A reply the length limit cut off is unfinished, not a final answer.
+                if (
+                    _was_cut_off(finish_reason)
+                    and context.metadata.get("_cut_off_continuations", 0) < _MAX_CUT_OFF_CONTINUATIONS
+                    and context.iteration < context.max_iterations
+                ):
+                    context.metadata["_cut_off_continuations"] = context.metadata.get("_cut_off_continuations", 0) + 1
+                    logger.info("Reply cut off (finish_reason=%s); asking the model to continue", finish_reason)
+                    await context.event_bus.emit(
+                        AgentEvent(
+                            type=EventType.AGENT_INFO,
+                            data={"message": "✂️ The reply was cut off by the length limit; continuing..."},
+                        )
+                    )
+                    note = {"role": "user", "content": _CUT_OFF_NOTE, "agent": context.current_agent, "internal": True}
+                    context.messages.append(note)
+                    await context.event_bus.emit(AgentEvent(type=EventType.MESSAGE_CREATED, data={"message": note}))
+                    continue
                 # Stop / continuation hook: a middleware may inject a message and
                 # force one more round. Bounded by the iteration + token budgets,
                 # so a misbehaving hook cannot loop forever. Default: stop.
