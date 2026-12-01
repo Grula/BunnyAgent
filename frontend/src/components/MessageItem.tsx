@@ -784,7 +784,7 @@ const UserMessageItem = memo(function UserMessageItem({
             ))}
           </div>
         )}
-        <p className="whitespace-pre-wrap leading-relaxed text-[15px]">
+        <p className="whitespace-pre-wrap leading-relaxed text-[14px]">
           {displayUserText(msg.content)}
         </p>
         {onBranch && !replaying && !msg.isStreaming && msg.id.startsWith("db-") && (

@@ -182,6 +182,8 @@
     "JetBrains Mono", "Fira Code", monospace;
   /* Font of assistant replies; switched in Settings → Appearance (sans by default) */
   --font-chat: var(--font-sans);
+  /* Size of assistant replies; the user's own messages are 1px smaller (MessageItem). */
+  --chat-font-size: 15px;
 }
 :root[data-chat-font="serif"] {
   --font-chat: var(--font-serif);
@@ -547,7 +549,7 @@ pre code code {
    Code, tables and embedded widgets keep the UI fonts. */
 .chat-prose {
   font-family: var(--font-chat);
-  font-size: 16px;
+  font-size: var(--chat-font-size);
   line-height: 1.7;
   letter-spacing: -0.003em;
 }
