@@ -458,7 +458,7 @@ class CalendarEvent(Base):
     end_time: Mapped[datetime.datetime | None] = mapped_column(DateTime, nullable=True)
     all_day: Mapped[bool] = mapped_column(Boolean, default=False)
     type: Mapped[str] = mapped_column(String(20), default="manual")  # manual | agent | external
-    source: Mapped[str] = mapped_column(String(50), default="manual")  # manual | ical | agent | meeting
+    source: Mapped[str] = mapped_column(String(50), default="manual")  # manual | ical | agent (older rows: meeting)
     linked_task_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     project: Mapped[str] = mapped_column(String(200), default="")
     location: Mapped[str] = mapped_column(String(500), default="")
@@ -836,62 +836,6 @@ class ExecutionSpan(Base):
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=utcnow)
 
 
-class MeetingSession(Base):
-    __tablename__ = "meeting_sessions"
-
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    user_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
-    session_id: Mapped[str] = mapped_column(String(32), unique=True, nullable=False, index=True)
-    title: Mapped[str] = mapped_column(String(500), default="")
-    participants: Mapped[str] = mapped_column(Text, default="[]")
-    notes: Mapped[str] = mapped_column(Text, default="[]")
-    minutes: Mapped[str] = mapped_column(Text, default="")
-    status: Mapped[str] = mapped_column(String(20), default="active")
-    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=utcnow)
-    updated_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
-
-
-async def meeting_session_get(
-    db: AsyncSession, session_id: str, user_id: int
-) -> MeetingSession | None:
-    from sqlalchemy import select
-
-    result = await db.execute(
-        select(MeetingSession).where(
-            MeetingSession.session_id == session_id,
-            MeetingSession.user_id == user_id,
-        )
-    )
-    return result.scalar_one_or_none()
-
-
-async def meeting_session_upsert(
-    db: AsyncSession,
-    session_id: str,
-    user_id: int,
-    title: str = "",
-    participants: list[str] | None = None,
-    notes: list[dict] | None = None,
-    status: str = "active",
-    minutes: str = "",
-) -> MeetingSession:
-    import json
-
-    row = await meeting_session_get(db, session_id, user_id)
-    if row is None:
-        row = MeetingSession(session_id=session_id, user_id=user_id)
-        db.add(row)
-    row.user_id = user_id
-    row.title = title
-    row.participants = json.dumps(participants or [])
-    row.notes = json.dumps(notes or [])
-    row.minutes = minutes
-    row.status = status
-    await db.commit()
-    await db.refresh(row)
-    return row
-
-
 engine = create_async_engine(
     settings.db_url,
     echo=False,
@@ -1227,13 +1171,8 @@ async def init_db() -> None:
         # Add provider column for existing databases
         await ensure_column(conn, "execution_spans", "provider", "VARCHAR(100) DEFAULT ''")
 
-        # meeting_sessions — table is created by create_all(); upgrade databases
-        # that already ran the pre-ownership version.
-        await ensure_column(conn, "meeting_sessions", "user_id", "INTEGER NOT NULL DEFAULT 1")
-        await ensure_column(conn, "meeting_sessions", "minutes", "TEXT DEFAULT ''")
-        await conn.execute(text(
-            "CREATE INDEX IF NOT EXISTS ix_meeting_sessions_user_id ON meeting_sessions(user_id)"
-        ))
+        # The Meeting feature was removed (2026-12): drop its table and its indexes.
+        await conn.execute(text("DROP TABLE IF EXISTS meeting_sessions"))
 
     from crabagent.core.provider_store import migrate_plaintext_keys
 
@@ -1316,7 +1255,7 @@ _NOT_FOR_THE_TEAM = (
 # work; memory admin can delete lessons and user memories.
 _ORGANISER_AND_ADMIN_TOOLS = (
     "task_add", "task_update", "task_list", "task_done", "task_delete", "task_remind",
-    "todo_add", "todo_list", "todo_done", "todo_delete", "daily_digest", "meeting_process",
+    "todo_add", "todo_list", "todo_done", "todo_delete", "daily_digest",
     "conversation_search", "agent_runs_inspect", "workmode_inspect", "molt_rollback",
     "memory_forget", "memory_replace", "memory_list",
     "office_render", "office_create", "office_edit", "office_batch_edit",

@@ -1362,7 +1362,6 @@ class TuiSession:
         from crabagent.core.todo.tools import register_todo_tools
         from crabagent.core.task.tools import register_task_tools
         from crabagent.core.mail.tools import register_mail_tools
-        from crabagent.core.meeting.tools import register_meeting_tools
         from crabagent.core.tool_loader import discover_and_register_tools
 
         ws = (self.args.workspace or settings.workspace).resolve()
@@ -1373,7 +1372,6 @@ class TuiSession:
         register_molt_tools(registry)
         register_todo_tools(registry)
         register_task_tools(registry)
-        register_meeting_tools(registry)
         register_mail_tools(registry)
 
         from crabagent.core.calendar.tools import register_calendar_tools

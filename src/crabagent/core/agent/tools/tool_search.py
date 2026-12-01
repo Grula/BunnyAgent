@@ -111,12 +111,6 @@ GROUPS: tuple[ToolGroup, ...] = (
         ),
     ),
     ToolGroup(
-        name="meetings",
-        summary="turn meeting notes into action items",
-        tools=("meeting_process",),
-        keywords=("meeting notes", "meeting minutes", "transcript", "action items"),
-    ),
-    ToolGroup(
         name="schedules",
         summary="create and manage tasks that run on a schedule",
         tools=(

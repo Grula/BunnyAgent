@@ -590,10 +590,6 @@ async def _setup_agent_context(
 
     register_task_tools(context.tool_registry)
 
-    from crabagent.core.meeting.tools import register_meeting_tools
-
-    register_meeting_tools(context.tool_registry)
-
     from crabagent.core.mail.tools import register_mail_tools
 
     register_mail_tools(context.tool_registry)
