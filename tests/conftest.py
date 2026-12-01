@@ -32,3 +32,19 @@ _create_test_tables()
 @pytest.fixture
 def anyio_backend():
     return "asyncio"
+
+
+@pytest.fixture(autouse=True)
+def _no_context_window_lookup(request, monkeypatch):
+    """Agent runs ask the provider's server for its context window (context_window.py).
+
+    Test providers point at made-up or real hosts, so the lookup is stubbed out
+    for every test; mark a test ``context_window_lookup`` to keep the real one.
+    """
+    if request.node.get_closest_marker("context_window_lookup"):
+        return
+
+    async def _none(*args, **kwargs):
+        return None, ""
+
+    monkeypatch.setattr("crabagent.core.agent.loop.discover_context_window", _none)

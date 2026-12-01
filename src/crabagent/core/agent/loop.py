@@ -15,13 +15,14 @@ from crabagent.core.agent.capability_manifest import (
 )
 from crabagent.core.agent.compress import SUMMARY_PREFIX, compress_context
 from crabagent.core.agent.context import AgentContext
+from crabagent.core.agent.context_window import discover_context_window
 from crabagent.core.agent.multimodal import (
     attach_images_from_tool_result,
     has_usable_image_url,
     split_multimodal_tool_result,
     stringify_tool_result,
 )
-from crabagent.core.agent.token_limits import compression_trigger_tokens
+from crabagent.core.agent.token_limits import compression_trigger_tokens, known_model_token_limit
 from crabagent.core.agent.tool_telemetry import classify_tool_outcome
 from crabagent.core.agent.tools.tool_search import intercept_unloaded_call
 from crabagent.core.config import settings
@@ -392,6 +393,29 @@ async def _prepare_llm(
     return provider, llm, model
 
 
+async def _note_context_window(context: AgentContext, provider: ProviderInfo, model_id: str, model: str) -> None:
+    """Record the window the server reports for a model CrabAgent has no size for.
+
+    ``context.metadata["context_window"]`` then sets the compaction point (see
+    ``compression_trigger_tokens``). Known models are not looked up: the user's
+    ``model_token_limits`` and the built-in table already size them.
+    """
+    context.metadata.pop("context_window", None)  # a TUI context is reused across turns
+    if known_model_token_limit(model) is not None:
+        return
+    window, source = await discover_context_window(provider, model_id)
+    if not window:
+        return
+    context.metadata["context_window"] = window
+    logger.info(
+        "Context window of %s: %d tokens (%s); compacting above %d",
+        model_id,
+        window,
+        source,
+        compression_trigger_tokens(model, context.metadata.get("compaction_max_tokens"), window),
+    )
+
+
 async def run_agent(
     context: AgentContext,
     query: str | list[dict],
@@ -472,6 +496,7 @@ async def _run_agent(
 
     context.metadata["resolved_model"] = model.split("/", 1)[-1] if "/" in model else model
     context.metadata["resolved_provider"] = provider.name
+    await _note_context_window(context, provider, context.model or saved_model or settings.default_model or "", model)
 
     mcp_summary = [
         {"name": s["name"], "status": s["status"], "tool_count": s["tool_count"]}
@@ -720,7 +745,7 @@ async def _run_agent(
             # so compression doesn't need to deal with messages from the
             # current iteration — simplifying DB persistence.
             if context.total_tokens > compression_trigger_tokens(
-                model, context.metadata.get("compaction_max_tokens")
+                model, context.metadata.get("compaction_max_tokens"), context.metadata.get("context_window")
             ):
                 if context.middlewares:
                     try:
