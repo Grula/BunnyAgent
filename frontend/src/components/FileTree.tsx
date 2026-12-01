@@ -131,10 +131,17 @@ export default function FileTree({
       onDragLeave={(event) => { if (event.currentTarget === event.target) setRootDragOver(false); }}
       onDrop={(event) => { event.preventDefault(); setRootDragOver(false); moveTo(rootPath); }}
     >
-      <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[var(--border)] bg-[var(--bg-secondary)] px-2 py-1 text-[10px] text-[var(--text-tertiary)] shadow-sm">
-        <span>{selectedPaths.length ? `${selectedPaths.length} items; drag into a folder to move` : "Use Cmd/Ctrl or Shift to multi-select; drag into a folder to move"}</span>
-        <div className="flex items-center gap-1">
-          {selectedPaths.length > 0 && <button type="button" onClick={() => { setSelected(new Set()); onClearSelection?.(); }} className="rounded px-1 py-0.5 hover:bg-[var(--bg-tertiary)] hover:text-[var(--text-primary)]" title="Clear selection">Clear selection</button>}
+      {/* One line in every state: a hint that wrapped to two lines and shrank to one
+          when something was selected made the whole tree jump on every click. */}
+      <div className="sticky top-0 z-10 flex h-7 items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--bg-secondary)] px-2 text-[10px] text-[var(--text-tertiary)] shadow-sm">
+        {(() => {
+          const hint = selectedPaths.length
+            ? `${selectedPaths.length} ${selectedPaths.length === 1 ? "item" : "items"} selected; drag into a folder to move`
+            : "Cmd/Ctrl or Shift to multi-select; drag into a folder to move";
+          return <span className="min-w-0 flex-1 truncate" title={hint}>{hint}</span>;
+        })()}
+        <div className="flex shrink-0 items-center gap-1 whitespace-nowrap">
+          {selectedPaths.length > 0 && <button type="button" onClick={() => { setSelected(new Set()); onClearSelection?.(); }} className="rounded px-1 py-0.5 hover:bg-[var(--bg-tertiary)] hover:text-[var(--text-primary)]" title="Clear selection">Clear</button>}
           <button
             type="button"
             onClick={() => { setCreatingAt(activeDirectory ?? rootPath); setNewFolderName(""); setError(null); }}

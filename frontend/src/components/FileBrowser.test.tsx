@@ -27,8 +27,8 @@ const ENTRIES: FileEntry[] = [
   { name: "small.ts", path: "src/small.ts", type: "file" },
 ];
 
-const SELECTED_HINT = "1 items; drag into a folder to move";
-const IDLE_HINT = "Use Cmd/Ctrl or Shift to multi-select; drag into a folder to move";
+const SELECTED_HINT = "1 item selected; drag into a folder to move";
+const IDLE_HINT = "Cmd/Ctrl or Shift to multi-select; drag into a folder to move";
 
 beforeEach(() => {
   host = document.createElement("div");
