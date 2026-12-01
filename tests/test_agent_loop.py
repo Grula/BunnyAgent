@@ -666,6 +666,62 @@ async def test_a_reply_cut_off_by_a_full_window_compacts_before_continuing(monke
     assert len(calls) == 2
 
 
+class _RecordingMiddlewares:
+    """The web chat's middleware chain, reduced to what the loop calls (CompressMiddleware
+    would skip compaction here: an unknown model's trigger is 800k)."""
+
+    def __init__(self):
+        self.before_llm = 0
+
+    async def run_start(self, context):
+        return None
+
+    async def run_before_llm(self, context, messages):
+        self.before_llm += 1
+        return messages
+
+    async def run_before_tool(self, context, *args, **kwargs):
+        return None
+
+    async def run_stop(self, context, text):
+        return None
+
+    async def run_end(self, context):
+        return None
+
+
+@pytest.mark.asyncio
+async def test_a_full_window_compacts_directly_also_in_the_web_chat(monkeypatch: pytest.MonkeyPatch):
+    replies = [
+        ("Bug 5: the importer should", "length", _usage_of(29_689, 3_079)),
+        ("use csv.", "stop", _usage_of(9000, 10)),
+    ]
+    context, _, calls, compactions = _cut_off_run(monkeypatch, replies)
+    context.middlewares = _RecordingMiddlewares()
+
+    await loop.run_agent(context, "fix the bugs")
+
+    assert compactions == [32_768]  # compress_context itself, not the middleware's threshold check
+    assert len(calls) == 2
+
+
+def test_the_final_reply_joins_the_pieces_of_a_continued_reply():
+    note = {"role": "user", "content": loop.CUT_OFF_PREFIX + "Continue.", "internal": True}
+    messages = [
+        {"role": "user", "content": "write the report"},
+        {"role": "assistant", "content": "", "tool_calls": [{"id": "1"}]},
+        {"role": "tool", "content": "data"},
+        {"role": "assistant", "content": "Findings: the import"},
+        note,
+        {"role": "assistant", "content": "er drops quoted fields."},
+        dict(note),
+        {"role": "assistant", "content": " Fix: use csv."},
+    ]
+    assert loop.final_reply_text(messages) == "Findings: the importer drops quoted fields. Fix: use csv."
+    assert loop.final_reply_text(messages[:4]) == "Findings: the import"
+    assert loop.final_reply_text([{"role": "user", "content": "hi"}]) == ""
+
+
 def test_classify_rate_limit_distinguishes_model_permission_from_throttling():
     denied = loop._classify_rate_limit_error(RuntimeError("OpenAIException - GLM-5.3-FlashX is not available for your plan"))
     throttled = loop._classify_rate_limit_error(RuntimeError("429 Too Many Requests"))

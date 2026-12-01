@@ -83,6 +83,34 @@ _CUT_OFF_NOTE = (
 _MAX_CUT_OFF_CONTINUATIONS = 2
 
 
+def final_reply_text(messages: list[dict]) -> str:
+    """The run's final answer: the last assistant text, with the pieces of a reply the length
+    limit cut off joined back together (each continuation follows a "[Cut off]" note).
+
+    Whoever reports a run's result (a sub-agent's reply to its parent, lessons) must use
+    this, not the last assistant message, or a continued reply arrives as its tail only.
+    """
+
+    def text_of(message: dict) -> str:
+        content = message.get("content")
+        return content if isinstance(content, str) else ""
+
+    index = len(messages) - 1
+    while index >= 0 and not (messages[index].get("role") == "assistant" and text_of(messages[index]).strip()):
+        index -= 1
+    if index < 0:
+        return ""
+    parts = [text_of(messages[index])]
+    while index >= 2:
+        note, before = messages[index - 1], messages[index - 2]
+        is_note = note.get("role") == "user" and str(note.get("content") or "").startswith(CUT_OFF_PREFIX)
+        if not (is_note and before.get("role") == "assistant"):
+            break
+        parts.append(text_of(before))
+        index -= 2
+    return "".join(reversed(parts))
+
+
 def _was_cut_off(finish_reason: str | None) -> bool:
     return finish_reason in ("length", "max_tokens")
 
@@ -773,7 +801,11 @@ async def _run_agent(
             # current iteration — simplifying DB persistence. A reply the full context
             # window cut off compacts too: continuing it needs room the window lacks.
             window_full = not tool_calls_list and _window_was_full(finish_reason, completion_tokens, provider)
-            if window_full or context.total_tokens > compression_trigger_tokens(
+            if window_full:
+                # Directly, not through CompressMiddleware: it only compacts above the
+                # trigger, and an unknown model's trigger (800k) is never reached.
+                await compress_context(context, llm, model)
+            elif context.total_tokens > compression_trigger_tokens(
                 model, context.metadata.get("compaction_max_tokens"), context.metadata.get("context_window")
             ):
                 if context.middlewares:

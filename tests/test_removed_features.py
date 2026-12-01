@@ -20,7 +20,7 @@ def test_the_meeting_feature_is_gone():
 @pytest.mark.asyncio
 async def test_init_db_drops_the_meeting_table(tmp_path, monkeypatch):
     from sqlalchemy import text
-    from sqlalchemy.ext.asyncio import create_async_engine
+    from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
     import crabagent.core.database as database
 
@@ -34,6 +34,8 @@ async def test_init_db_drops_the_meeting_table(tmp_path, monkeypatch):
         await conn.execute(text("INSERT INTO meeting_sessions (session_id, notes) VALUES ('s1', '[]')"))
 
     monkeypatch.setattr(database, "engine", engine)
+    # init_db also seeds rows: keep them in this test's database, not the shared one.
+    monkeypatch.setattr(database, "async_session_factory", async_sessionmaker(engine, expire_on_commit=False))
     monkeypatch.setattr(database, "_ensure_workspace_dirs", lambda: None)
     monkeypatch.setattr(database, "_migrate_db_to_home", lambda: None)
     await database.init_db()

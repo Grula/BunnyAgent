@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { BookOpen, FolderOpen, Plus, X } from "lucide-react";
-import { listWorkspaces, updateSession, type Session, type WorkspaceInfo } from "../api/sessions";
+import { getSession, listWorkspaces, updateSession, type Session, type WorkspaceInfo } from "../api/sessions";
 import { cn } from "../lib/cn";
 import DirectoryPicker from "./DirectoryPicker";
 
@@ -31,11 +31,26 @@ export default function ReferenceProjects({ session, workspace, onUpdated }: Pro
   const [menuPosition, setMenuPosition] = useState({ top: 0, left: 0 });
   const references = session.reference_paths ?? [];
 
+  // The session in hand may be stale (another tab changed it) or minimal (a chat opened
+  // from search results has no reference_paths): load the server's list when the chat
+  // changes and whenever the menu opens.
+  const sessionId = session.session_id;
+  const known = session.reference_paths;
+  const refresh = () => {
+    getSession(sessionId)
+      .then((fresh) => {
+        if (JSON.stringify(fresh.reference_paths ?? []) !== JSON.stringify(known ?? [])) onUpdated(fresh);
+      })
+      .catch(() => {});
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { setError(""); if (known === undefined) refresh(); }, [sessionId]);
   useEffect(() => {
-    if (open) listWorkspaces().then(setWorkspaces).catch(() => {});
+    if (!open) return;
+    listWorkspaces().then(setWorkspaces).catch(() => {});
+    refresh();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
-
-  useEffect(() => { setError(""); }, [session.session_id]);
 
   useLayoutEffect(() => {
     if (!open) return;
@@ -63,11 +78,14 @@ export default function ReferenceProjects({ session, workspace, onUpdated }: Pro
     return () => document.removeEventListener("mousedown", handler);
   }, [open]);
 
-  const save = async (paths: string[]) => {
+  // The PATCH replaces the whole list, so the change is applied to the server's current
+  // list, not to the copy in hand: nothing another tab added is dropped.
+  const save = async (change: (current: string[]) => string[]) => {
     setSaving(true);
     setError("");
     try {
-      onUpdated(await updateSession(session.session_id, { reference_paths: paths }));
+      const current = (await getSession(sessionId)).reference_paths ?? [];
+      onUpdated(await updateSession(sessionId, { reference_paths: change(current) }));
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -126,7 +144,7 @@ export default function ReferenceProjects({ session, workspace, onUpdated }: Pro
                 disabled={saving}
                 aria-label={`Remove ${folderName(path)}`}
                 title={"Remove"}
-                onClick={() => save(references.filter((item) => item !== path))}
+                onClick={() => save((current) => current.filter((item) => item !== path))}
                 className="rounded p-1 text-[var(--text-tertiary)] hover:bg-[var(--bg-tertiary)] hover:text-[var(--text-primary)]"
               >
                 <X size={12} />
@@ -142,7 +160,7 @@ export default function ReferenceProjects({ session, workspace, onUpdated }: Pro
                 <button
                   key={item.workspace}
                   disabled={saving}
-                  onClick={() => save([...references, item.workspace])}
+                  onClick={() => save((current) => [...current.filter((p) => p !== item.workspace), item.workspace])}
                   className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-left text-[var(--text-secondary)] hover:bg-[var(--bg-tertiary)]"
                 >
                   <FolderOpen size={12} />
@@ -166,7 +184,7 @@ export default function ReferenceProjects({ session, workspace, onUpdated }: Pro
       <DirectoryPicker
         open={showPicker}
         onClose={() => setShowPicker(false)}
-        onSelect={(path) => { setShowPicker(false); setOpen(true); void save([...references, path]); }}
+        onSelect={(path) => { setShowPicker(false); setOpen(true); void save((current) => [...current.filter((p) => p !== path), path]); }}
       />
     </div>
   );

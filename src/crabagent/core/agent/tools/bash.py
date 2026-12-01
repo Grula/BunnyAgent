@@ -11,6 +11,7 @@ import tempfile
 import time
 import uuid
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 from crabagent.core.agent.tools.path_utils import get_workspace_root
@@ -383,10 +384,14 @@ async def bash_command(
         else:
             return block_reason
 
+    root = get_workspace_root(context)
     if not workdir:
-        root = get_workspace_root(context)
         if root:
             workdir = str(root)
+    elif root and not Path(workdir).expanduser().is_absolute():
+        # Relative to the workspace, as described above (and as run_tests and the
+        # reference-project guard resolve it), not to the server's own folder.
+        workdir = str(root / workdir)
 
     if background:
         return await _run_background(command, workdir, context)

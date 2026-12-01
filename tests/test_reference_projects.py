@@ -52,11 +52,18 @@ class TestValidation:
             (lambda p: str(p.a / "auth.py"), "not an existing folder"),
             (lambda p: str(p.workspace), "is the workspace or contains it"),
             (lambda p: str(p.workspace.parent), "is the workspace or contains it"),
+            (lambda p: (p.workspace / "vendor").mkdir() or str(p.workspace / "vendor"), "inside the workspace"),
         ],
     )
     def test_refuses_what_cannot_be_a_reference(self, projects, make, message):
         with pytest.raises(ValueError, match=message):
             refs.validate_reference_paths([make(projects)], str(projects.workspace))
+
+    def test_a_chat_without_a_workspace_is_checked_against_the_server_folder(self, projects, monkeypatch):
+        monkeypatch.chdir(projects.workspace)
+        with pytest.raises(ValueError, match="is the workspace or contains it"):
+            refs.validate_reference_paths([str(projects.workspace.parent)], "")
+        assert refs.validate_reference_paths([str(projects.a)], "") == [str(projects.a.resolve())]
 
     def test_caps_the_number_of_references(self, tmp_path):
         folders = []
@@ -140,12 +147,15 @@ class TestReadOnlyShell:
             "cd {a} && git show HEAD --stat && git diff HEAD~1 -- auth.py",
             "grep -rn verify_token {a} 2>&1 | sort | uniq -c",
             "wc -l {a}/*.py; tree -L 2 ../lib-a",
-            "LC_ALL=C ls ~/{home_relative}",
+            'grep -rnE "verify|token" {a}',
+            "grep -n 'import x;' {a}/auth.py",
+            'grep -rn "=>" {a}',
+            "rg -n verify {a} | sort -n | uniq",
+            "git --no-pager -C {a} log -p -- auth.py 2>/dev/null",
         ],
     )
     def test_reading_commands_may_touch_a_reference(self, projects, command):
-        home_relative = "nowhere"
-        text = command.format(a=projects.a, home_relative=home_relative)
+        text = command.format(a=projects.a)
         assert refs.is_read_only_command(text)
         assert refs.write_refusal("bash", {"command": text}, _context(projects)) is None
 
@@ -171,6 +181,20 @@ class TestReadOnlyShell:
             "cd {a} && pytest -q",
             "tee {a}/x < /dev/null",
             "cat {a}/auth.py > /dev/null_copy",
+            "ls & rm -rf {a}",
+            "cat x&rm -rf {a}",
+            "sort -uo {a}/auth.py {a}/auth.py",
+            "sort -T {a} {a}/auth.py",
+            "tree -o {a}/out.txt {a}",
+            "uniq {a}/auth.py {a}/copy.py",
+            "rg --pre rm verify {a}",
+            "git -C {a} diff --output={a}/x.patch",
+            'GIT_EXTERNAL_DIFF="rm -rf" git -C {a} diff',
+            "git -c core.fsmonitor=touch -C {a} status",
+            "git -C {a} grep -Ovim verify",
+            "LC_ALL=C ls {a}",
+            "ls ({a})",
+            "file -C -m {a}/magic",
         ],
     )
     def test_commands_that_could_write_stay_refused(self, projects, command):
@@ -179,7 +203,23 @@ class TestReadOnlyShell:
         assert refs.write_refusal("bash", {"command": text}, _context(projects))
 
     def test_tests_never_run_in_a_reference(self, projects):
-        assert refs.write_refusal("run_tests", {"workdir": str(projects.a)}, _context(projects))
+        context = _context(projects)
+        assert refs.write_refusal("run_tests", {"workdir": str(projects.a)}, context)
+        assert refs.write_refusal("run_tests", {"target": f"tests/test_x.py {projects.a}/tests"}, context)
+        assert refs.write_refusal("run_tests", {"target": "../lib-a/tests::test_one"}, context)
+        assert refs.write_refusal("run_tests", {"command": f"cd {projects.a} && python3 -m pytest"}, context)
+        assert refs.write_refusal("run_tests", {"target": "tests/test_x.py"}, context) is None
+
+    def test_a_sibling_with_a_longer_name_is_not_the_reference(self, tmp_path):
+        # Workspace app-v2 next to reference app: the workspace's own commands must run.
+        app, app_v2 = tmp_path / "app", tmp_path / "app-v2"
+        app.mkdir()
+        app_v2.mkdir()
+        context = AgentContext(workspace=app_v2)
+        context.metadata["reference_paths"] = [str(app)]
+        assert refs.write_refusal("bash", {"command": f"cd {app_v2} && npm install"}, context) is None
+        assert refs.write_refusal("bash", {"command": f"rm -rf {app}/node_modules"}, context)
+        assert refs.write_refusal("bash", {"command": f"rm -rf '{app}'"}, context)
 
 
 class TestPromptAndSearch:

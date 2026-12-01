@@ -217,13 +217,10 @@ def _first_user_message(messages: list[dict]) -> str:
 
 
 def _last_assistant_text(messages: list[dict]) -> str:
-    for msg in reversed(messages):
-        if msg.get("role") != "assistant":
-            continue
-        content = msg.get("content")
-        if isinstance(content, str) and content.strip():
-            return content
-    return ""
+    from crabagent.core.agent.loop import final_reply_text
+
+    # The whole reply, also when the length limit cut it off and the loop continued it.
+    return final_reply_text(messages)
 
 
 # ---------------------------------------------------------------------------

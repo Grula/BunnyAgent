@@ -1340,11 +1340,10 @@ async def spawn_sub_agent(
             )
             _text_buffer[0] = ""
 
-        last_text = ""
-        for msg in reversed(sub_context.messages):
-            if msg.get("role") == "assistant" and msg.get("content"):
-                last_text = msg["content"]
-                break
+        from crabagent.core.agent.loop import final_reply_text
+
+        # The whole reply, also when the length limit cut it off and the loop continued it.
+        last_text = final_reply_text(sub_context.messages)
         result_text = last_text
         if exhausted:
             result_text = (

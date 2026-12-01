@@ -664,3 +664,17 @@ class TestBackgroundLogCleanup:
         assert not stale.exists()
         assert fresh.exists() and other.exists()
         assert "process is running" in started
+
+
+async def test_a_relative_workdir_is_inside_the_workspace(tmp_path, monkeypatch):
+    # Not the server's own folder: the tool says the default is the workspace, and the
+    # reference-project guard checks the same folder the command runs in.
+    workspace, server_cwd = tmp_path / "workspace", tmp_path / "server"
+    (workspace / "frontend").mkdir(parents=True)
+    (server_cwd / "frontend").mkdir(parents=True)
+    monkeypatch.chdir(server_cwd)
+
+    result = await bash_command("pwd", workdir="frontend", context=AgentContext(workspace=workspace))
+
+    assert str((workspace / "frontend").resolve()) in result
+    assert str(server_cwd) not in result
