@@ -13,7 +13,7 @@ import sys
 
 import pytest
 
-from crabagent.core.code_index import lsp
+from bunnyagent.core.code_index import lsp
 
 
 def _silent_server() -> list[str]:

@@ -5,11 +5,11 @@ from pathlib import Path
 
 import pytest
 
-from crabagent.core.agent.context import AgentContext
-from crabagent.core.agent.tools.edit import edit_file
-from crabagent.core.agent.tools.file_state import FileStateTracker, session_tracker
-from crabagent.core.agent.tools.read import read_file
-from crabagent.core.agent.tools.write import write_file
+from bunnyagent.core.agent.context import AgentContext
+from bunnyagent.core.agent.tools.edit import edit_file
+from bunnyagent.core.agent.tools.file_state import FileStateTracker, session_tracker
+from bunnyagent.core.agent.tools.read import read_file
+from bunnyagent.core.agent.tools.write import write_file
 
 
 @pytest.fixture

@@ -4,13 +4,13 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from crabagent.core.agent.agents import BackgroundAgentResult
-from crabagent.core.agent.tools.agent import run_pipeline
+from bunnyagent.core.agent.agents import BackgroundAgentResult
+from bunnyagent.core.agent.tools.agent import run_pipeline
 
 
 @pytest.fixture
 def context(monkeypatch):
-    monkeypatch.setattr('crabagent.core.database.run_record_create', AsyncMock(return_value=1))
+    monkeypatch.setattr('bunnyagent.core.database.run_record_create', AsyncMock(return_value=1))
     return SimpleNamespace(metadata={}, event_bus=SimpleNamespace(emit=AsyncMock()))
 
 
@@ -27,7 +27,7 @@ def step(id, deps=()):
 ])
 async def test_invalid_graph_has_no_side_effects(context, monkeypatch, steps, error):
     spawn = AsyncMock()
-    monkeypatch.setattr('crabagent.core.agent.agents.spawn_sub_agent', spawn)
+    monkeypatch.setattr('bunnyagent.core.agent.agents.spawn_sub_agent', spawn)
     assert error in await run_pipeline(steps, context)
     spawn.assert_not_called()
     context.event_bus.emit.assert_not_called()
@@ -52,7 +52,7 @@ async def test_dynamic_scheduling_and_failure_propagation(context, monkeypatch):
             return BackgroundAgentResult('failed', 'failure without error prefix')
         assert sid not in ('blocked', 'transitive')
         return BackgroundAgentResult('succeeded', 'ok')
-    monkeypatch.setattr('crabagent.core.agent.agents.spawn_sub_agent', spawn)
+    monkeypatch.setattr('bunnyagent.core.agent.agents.spawn_sub_agent', spawn)
     result = await run_pipeline([step('slow'), step('fast'), step('child', ['fast']),
                                  step('bad'), step('blocked', ['bad']),
                                  step('transitive', ['blocked'])], context)
@@ -71,7 +71,7 @@ async def test_cancellation_cleans_up_children(context, monkeypatch):
             await asyncio.Event().wait()
         finally:
             cancelled.set()
-    monkeypatch.setattr('crabagent.core.agent.agents.spawn_sub_agent', spawn)
+    monkeypatch.setattr('bunnyagent.core.agent.agents.spawn_sub_agent', spawn)
     task = asyncio.create_task(run_pipeline([step('a')], context))
     await started.wait()
     task.cancel()
@@ -90,7 +90,7 @@ async def test_pipeline_passes_same_workspace_to_all_steps(tmp_path, monkeypatch
         metadata={},
         event_bus=SimpleNamespace(emit=AsyncMock()),
     )
-    monkeypatch.setattr('crabagent.core.database.run_record_create', AsyncMock(return_value=1))
+    monkeypatch.setattr('bunnyagent.core.database.run_record_create', AsyncMock(return_value=1))
 
     seen = []
 
@@ -98,7 +98,7 @@ async def test_pipeline_passes_same_workspace_to_all_steps(tmp_path, monkeypatch
         seen.append(parent_context.workspace)
         return BackgroundAgentResult('succeeded', 'ok')
 
-    monkeypatch.setattr('crabagent.core.agent.agents.spawn_sub_agent', spawn)
+    monkeypatch.setattr('bunnyagent.core.agent.agents.spawn_sub_agent', spawn)
 
     await run_pipeline([step('s1'), step('s2', ['s1']), step('s3')], ctx)
 
@@ -112,7 +112,7 @@ async def test_pipeline_passes_same_workspace_to_all_steps(tmp_path, monkeypatch
 @pytest.mark.asyncio
 async def test_a_step_without_depends_on_is_rejected_before_anything_starts(context, monkeypatch):
     spawn = AsyncMock()
-    monkeypatch.setattr('crabagent.core.agent.agents.spawn_sub_agent', spawn)
+    monkeypatch.setattr('bunnyagent.core.agent.agents.spawn_sub_agent', spawn)
     steps = [step('tests'), {'id': 'code', 'agent_name': 'agent', 'task': 'code'}]
 
     result = await run_pipeline(steps, context)
@@ -125,7 +125,7 @@ async def test_a_step_without_depends_on_is_rejected_before_anything_starts(cont
 @pytest.mark.asyncio
 async def test_a_pipeline_where_nothing_depends_on_anything_is_rejected(context, monkeypatch):
     spawn = AsyncMock()
-    monkeypatch.setattr('crabagent.core.agent.agents.spawn_sub_agent', spawn)
+    monkeypatch.setattr('bunnyagent.core.agent.agents.spawn_sub_agent', spawn)
 
     result = await run_pipeline([step('tests'), step('code'), step('review')], context)
 
@@ -135,10 +135,10 @@ async def test_a_pipeline_where_nothing_depends_on_anything_is_rejected(context,
 
 @pytest.mark.asyncio
 async def test_delegate_parallel_still_runs_independent_tasks(context, monkeypatch):
-    from crabagent.core.agent.tools.agent import delegate_parallel
+    from bunnyagent.core.agent.tools.agent import delegate_parallel
 
     spawn = AsyncMock(return_value=BackgroundAgentResult('succeeded', 'ok'))
-    monkeypatch.setattr('crabagent.core.agent.agents.spawn_sub_agent', spawn)
+    monkeypatch.setattr('bunnyagent.core.agent.agents.spawn_sub_agent', spawn)
 
     result = await delegate_parallel([{'agent_name': 'a', 'task': 'x'}, {'agent_name': 'b', 'task': 'y'}], context)
 

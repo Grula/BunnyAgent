@@ -17,11 +17,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from crabagent.core.agent.context import AgentContext
-from crabagent.core.agent.tools import bash as bash_tool
-from crabagent.core.agent.tools import run_tests as rt
-from crabagent.core.agent.tools.bash import bash_command, bash_stop
-from crabagent.core.agent.tools.subprocess_cancel import (
+from bunnyagent.core.agent.context import AgentContext
+from bunnyagent.core.agent.tools import bash as bash_tool
+from bunnyagent.core.agent.tools import run_tests as rt
+from bunnyagent.core.agent.tools.bash import bash_command, bash_stop
+from bunnyagent.core.agent.tools.subprocess_cancel import (
     CANCELLED_NOTE,
     run_subprocess_cancellable,
 )
@@ -231,7 +231,7 @@ async def test_a_cancelled_test_run_kills_the_pytest_tree(tmp_path):
 
 def _bg_logs(pid: int | str) -> list[Path]:
     """The auto-background files of one job (logs are shared per /tmp, pids are not)."""
-    return sorted(Path(tempfile.gettempdir()).glob(f"crabagent-bg-{pid}.log*"))
+    return sorted(Path(tempfile.gettempdir()).glob(f"bunnyagent-bg-{pid}.log*"))
 
 
 def _drop_bg_logs(pid: int | str) -> None:
@@ -262,7 +262,7 @@ async def test_cancel_during_the_timeout_window_kills_instead_of_backgrounding(t
         # fires and right before it settles for a second before its next cancel
         # re-check. Waiting for the file puts the cancel deterministically
         # inside that window however loaded the machine is.
-        handover_log = Path(tempfile.gettempdir()) / f"crabagent-bg-{pid}.log"
+        handover_log = Path(tempfile.gettempdir()) / f"bunnyagent-bg-{pid}.log"
         handover_log.unlink(missing_ok=True)  # a stale one would make the wait a no-op
         deadline = time.monotonic() + 10
         while not handover_log.exists():
@@ -390,7 +390,7 @@ async def test_argv_mode_does_not_pass_a_shell_executable(monkeypatch):
     shell there made Popen run bash with argv[0] as its name instead of running
     argv[0] itself.
     """
-    import crabagent.core.agent.tools.subprocess_cancel as sc
+    import bunnyagent.core.agent.tools.subprocess_cancel as sc
 
     seen: dict = {}
     real_exec = asyncio.create_subprocess_exec
@@ -411,7 +411,7 @@ async def test_argv_mode_does_not_pass_a_shell_executable(monkeypatch):
 @pytest.mark.asyncio
 async def test_shell_mode_still_uses_the_posix_shell():
     """Shell mode keeps the bash executable (the reason it exists), argv mode drops it."""
-    import crabagent.core.agent.tools.subprocess_cancel as sc
+    import bunnyagent.core.agent.tools.subprocess_cancel as sc
 
     assert "executable" not in sc.subprocess_kwargs()
     if sc._POSIX_SHELL:

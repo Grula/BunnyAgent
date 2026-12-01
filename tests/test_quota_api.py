@@ -3,7 +3,7 @@ from types import SimpleNamespace
 import pytest
 from fastapi import HTTPException
 
-from crabagent.serve.api import quota as quota_api
+from bunnyagent.serve.api import quota as quota_api
 
 
 @pytest.mark.asyncio
@@ -98,7 +98,7 @@ async def test_opencode_go_request_headers(monkeypatch: pytest.MonkeyPatch):
     def handler(request):
         assert str(request.url) == "https://opencode.ai/zen/go/v1/usage"
         assert request.headers["authorization"] == "Bearer test-key"
-        assert request.headers["user-agent"].startswith("crabagent")
+        assert request.headers["user-agent"].startswith("bunnyagent")
         assert request.headers["x-opencode-session"]
         return httpx.Response(200, json={"usage": {}})
 

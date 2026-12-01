@@ -1,12 +1,12 @@
 from pathlib import Path
 from types import SimpleNamespace
 
-from crabagent.core.agent.context import AgentContext
-from crabagent.core.agent.tools.edit import edit_file
-from crabagent.core.agent.tools.grep import grep_files
-from crabagent.core.agent.tools.path_utils import get_workspace_root, resolve_tool_path
-from crabagent.core.agent.tools.read import read_file
-from crabagent.core.agent.tools.write import write_file
+from bunnyagent.core.agent.context import AgentContext
+from bunnyagent.core.agent.tools.edit import edit_file
+from bunnyagent.core.agent.tools.grep import grep_files
+from bunnyagent.core.agent.tools.path_utils import get_workspace_root, resolve_tool_path
+from bunnyagent.core.agent.tools.read import read_file
+from bunnyagent.core.agent.tools.write import write_file
 
 
 def test_resolve_tool_path_uses_workspace_for_relative_path(tmp_path: Path):

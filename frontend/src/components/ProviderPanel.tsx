@@ -399,7 +399,7 @@ export default function ProviderPanel({
             {providers.length === 0 ? (
               <EmptyState
                 title={"No providers configured"}
-                description={"Add an LLM provider to start using CrabAgent."}
+                description={"Add an LLM provider to start using BunnyAgent."}
                 action={
                   <Button variant="brand" size="sm" onClick={() => setMode("add")}>
                     <Plus size={14} /> {"Add Provider"}

@@ -8,11 +8,11 @@ import pytest
 
 
 def test_the_meeting_feature_is_gone():
-    from crabagent.core.agent.tools.registry import registry
-    from crabagent.core.agent.tools.tool_search import GROUPS
+    from bunnyagent.core.agent.tools.registry import registry
+    from bunnyagent.core.agent.tools.tool_search import GROUPS
 
-    assert importlib.util.find_spec("crabagent.core.meeting") is None
-    assert importlib.util.find_spec("crabagent.serve.api.meeting") is None
+    assert importlib.util.find_spec("bunnyagent.core.meeting") is None
+    assert importlib.util.find_spec("bunnyagent.serve.api.meeting") is None
     assert registry.get("meeting_process") is None
     assert all("meeting_process" not in group.tools for group in GROUPS)
 
@@ -22,7 +22,7 @@ async def test_init_db_drops_the_meeting_table(tmp_path, monkeypatch):
     from sqlalchemy import text
     from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-    import crabagent.core.database as database
+    import bunnyagent.core.database as database
 
     engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path / 'with-meetings.db'}")
     # A database from before the removal, with meetings saved in it.

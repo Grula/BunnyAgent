@@ -1,9 +1,9 @@
 """Tests for per-tool invocation telemetry persistence (W1b).
 
 Contract under test:
-- ``crabagent.core.database.ToolInvocation`` -> table ``tool_invocations``
-- ``crabagent.core.agent.tool_telemetry.record_tool_invocations(db, entries)``
-- ``crabagent.core.agent.tool_telemetry.aggregate_tool_usage(db, since_days=30)``
+- ``bunnyagent.core.database.ToolInvocation`` -> table ``tool_invocations``
+- ``bunnyagent.core.agent.tool_telemetry.record_tool_invocations(db, entries)``
+- ``bunnyagent.core.agent.tool_telemetry.aggregate_tool_usage(db, since_days=30)``
 - ``RunRecorder`` stamps ``ok``/``reason_class`` on each buffered tool entry and
   accepts a ``session_mode`` keyword (default ``"interactive"``).
 
@@ -17,10 +17,10 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from crabagent.core.agent.run_recorder import RunRecorder
-from crabagent.core.agent.tool_telemetry import aggregate_tool_usage, record_tool_invocations
-from crabagent.core.database import Base, ToolInvocation
-from crabagent.core.event import AgentEvent, EventType
+from bunnyagent.core.agent.run_recorder import RunRecorder
+from bunnyagent.core.agent.tool_telemetry import aggregate_tool_usage, record_tool_invocations
+from bunnyagent.core.database import Base, ToolInvocation
+from bunnyagent.core.event import AgentEvent, EventType
 
 
 @pytest.fixture
@@ -163,8 +163,8 @@ async def test_sub_agent_tool_results_carry_the_verdict_to_the_parent(monkeypatc
     """A sub-agent's results reach the parent cut to 500 chars, so the verdict travels with them."""
     from pathlib import Path
 
-    from crabagent.core.agent import agents as agents_module
-    from crabagent.core.agent.context import AgentContext
+    from bunnyagent.core.agent import agents as agents_module
+    from bunnyagent.core.agent.context import AgentContext
 
     agent_def = {
         "name": "tester", "display_name": "Tester", "role": "r", "goal": "g", "backstory": "b",
@@ -187,7 +187,7 @@ async def test_sub_agent_tool_results_carry_the_verdict_to_the_parent(monkeypatc
         return sub_context.messages
 
     monkeypatch.setattr(agents_module, "run_agent", stub_run_agent, raising=False)
-    monkeypatch.setattr("crabagent.core.agent.loop.run_agent", stub_run_agent)
+    monkeypatch.setattr("bunnyagent.core.agent.loop.run_agent", stub_run_agent)
 
     agents_module._running_sub_agents.clear()
     parent = AgentContext(workspace=Path("/tmp"), metadata={"user_id": 0})
@@ -209,11 +209,11 @@ async def test_sub_agent_tool_results_carry_the_verdict_to_the_parent(monkeypatc
 async def test_a_successful_read_that_quotes_the_trap_phrases_is_a_success():
     """2026-11-26 audit item 28: only a result that starts with "Error" is a failure.
 
-    Reading CrabAgent's own source returns lines containing "requires an active
+    Reading BunnyAgent's own source returns lines containing "requires an active
     session" and "is not available (may be restricted"; those are content, not a
     verdict, and used to be counted as failures.
     """
-    from crabagent.core.agent.tool_telemetry import classify_tool_outcome
+    from bunnyagent.core.agent.tool_telemetry import classify_tool_outcome
 
     result = (
         "   33:     if 'requires an active session' in s or 'no user_id in context' in s:\n"
@@ -226,7 +226,7 @@ async def test_a_successful_read_that_quotes_the_trap_phrases_is_a_success():
 
 async def test_a_registry_error_still_classifies_as_a_failure():
     """A real "Error: ..." result keeps its failure class and the stored shape."""
-    from crabagent.core.agent.tool_telemetry import classify_tool_outcome
+    from bunnyagent.core.agent.tool_telemetry import classify_tool_outcome
 
     assert classify_tool_outcome(
         "agent_runs_inspect", "Error: agent_runs_inspect requires an active session"

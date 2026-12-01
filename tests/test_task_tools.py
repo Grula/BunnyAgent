@@ -5,9 +5,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from crabagent.core.agent.tools.registry import ToolRegistry
-from crabagent.core.task import tools as task_tools
-from crabagent.core.timeutil import from_local, iso_utc
+from bunnyagent.core.agent.tools.registry import ToolRegistry
+from bunnyagent.core.task import tools as task_tools
+from bunnyagent.core.timeutil import from_local, iso_utc
 
 
 def _get_tool(registry: ToolRegistry, name: str):
@@ -34,15 +34,15 @@ async def test_task_add_parses_datetime_deadline(monkeypatch: pytest.MonkeyPatch
         async def __aexit__(self, exc_type, exc, tb):
             return False
 
-    monkeypatch.setattr("crabagent.core.task.store.add_task", fake_add)
-    monkeypatch.setattr("crabagent.core.database.async_session_factory", lambda: FakeSession())
+    monkeypatch.setattr("bunnyagent.core.task.store.add_task", fake_add)
+    monkeypatch.setattr("bunnyagent.core.database.async_session_factory", lambda: FakeSession())
 
     context = SimpleNamespace(metadata={"user_id": 7, "session_id": "sess-abc"})
     result = await handler(
         title="Write report",
         deadline="2026-07-02 10:30",
         assignee="xcl",
-        project="Crab",
+        project="Bunny",
         priority="high",
         context=context,
     )
@@ -75,8 +75,8 @@ async def test_task_add_accepts_iso_t_deadline(monkeypatch: pytest.MonkeyPatch):
         async def __aexit__(self, exc_type, exc, tb):
             return False
 
-    monkeypatch.setattr("crabagent.core.task.store.add_task", fake_add)
-    monkeypatch.setattr("crabagent.core.database.async_session_factory", lambda: FakeSession())
+    monkeypatch.setattr("bunnyagent.core.task.store.add_task", fake_add)
+    monkeypatch.setattr("bunnyagent.core.database.async_session_factory", lambda: FakeSession())
 
     result = await handler(title="Ship report", deadline="2026-11-20T14:30")
 
@@ -105,8 +105,8 @@ async def test_task_add_does_not_echo_unparsed_deadline(monkeypatch: pytest.Monk
         async def __aexit__(self, exc_type, exc, tb):
             return False
 
-    monkeypatch.setattr("crabagent.core.task.store.add_task", fake_add)
-    monkeypatch.setattr("crabagent.core.database.async_session_factory", lambda: FakeSession())
+    monkeypatch.setattr("bunnyagent.core.task.store.add_task", fake_add)
+    monkeypatch.setattr("bunnyagent.core.database.async_session_factory", lambda: FakeSession())
 
     result = await handler(title="Ship report", deadline="next friday")
 
@@ -133,8 +133,8 @@ async def test_task_add_records_source_session_and_agent_source(monkeypatch: pyt
         async def __aexit__(self, exc_type, exc, tb):
             return False
 
-    monkeypatch.setattr("crabagent.core.task.store.add_task", fake_add)
-    monkeypatch.setattr("crabagent.core.database.async_session_factory", lambda: FakeSession())
+    monkeypatch.setattr("bunnyagent.core.task.store.add_task", fake_add)
+    monkeypatch.setattr("bunnyagent.core.database.async_session_factory", lambda: FakeSession())
 
     context = SimpleNamespace(metadata={"user_id": 3, "session_id": "sess-xyz"})
     await handler(title="Follow up with customer", context=context)
@@ -143,7 +143,7 @@ async def test_task_add_records_source_session_and_agent_source(monkeypatch: pyt
     assert captured["source_session"] == "sess-xyz"
     assert captured["user_id"] == 3
     assert captured["owner_type"] == "agent"
-    assert captured["owner_name"] == "CrabAgent"
+    assert captured["owner_name"] == "BunnyAgent"
 
 
 @pytest.mark.asyncio
@@ -164,8 +164,8 @@ async def test_task_add_defaults_source_session_without_context(monkeypatch: pyt
         async def __aexit__(self, exc_type, exc, tb):
             return False
 
-    monkeypatch.setattr("crabagent.core.task.store.add_task", fake_add)
-    monkeypatch.setattr("crabagent.core.database.async_session_factory", lambda: FakeSession())
+    monkeypatch.setattr("bunnyagent.core.task.store.add_task", fake_add)
+    monkeypatch.setattr("bunnyagent.core.database.async_session_factory", lambda: FakeSession())
 
     await handler(title="Task without context")
 
@@ -173,7 +173,7 @@ async def test_task_add_defaults_source_session_without_context(monkeypatch: pyt
     assert captured["source_session"] == ""
     assert captured["user_id"] == 1
     assert captured["owner_type"] == "agent"
-    assert captured["owner_name"] == "CrabAgent"
+    assert captured["owner_name"] == "BunnyAgent"
 
 
 @pytest.mark.asyncio
@@ -189,13 +189,13 @@ async def test_task_list_formats_empty_and_populated_results(monkeypatch: pytest
         async def __aexit__(self, exc_type, exc, tb):
             return False
 
-    monkeypatch.setattr("crabagent.core.database.async_session_factory", lambda: FakeSession())
-    monkeypatch.setattr("crabagent.core.task.store.list_tasks", _async_return([]))
-    empty = await handler(status="pending", project="Crab")
+    monkeypatch.setattr("bunnyagent.core.database.async_session_factory", lambda: FakeSession())
+    monkeypatch.setattr("bunnyagent.core.task.store.list_tasks", _async_return([]))
+    empty = await handler(status="pending", project="Bunny")
     assert "No pending tasks found for project" in empty
 
     monkeypatch.setattr(
-        "crabagent.core.task.store.list_tasks",
+        "bunnyagent.core.task.store.list_tasks",
         _async_return(
             [
                 {
@@ -204,7 +204,7 @@ async def test_task_list_formats_empty_and_populated_results(monkeypatch: pytest
                     "priority": "high",
                     "title": "Fix bug",
                     "deadline": "2026-07-02T00:00:00",
-                    "project": "Crab",
+                    "project": "Bunny",
                     "assignee": "xcl",
                     "description": "A" * 100,
                 }
@@ -234,9 +234,9 @@ async def test_task_list_renders_deadline_in_local_time(monkeypatch: pytest.Monk
     # 23:30 on the user's local 2026-07-02 is already 2026-07-03 in UTC on hosts
     # west of Greenwich, so a raw UTC slice would print the wrong day.
     stored = from_local(datetime.datetime(2026, 7, 2, 23, 30))
-    monkeypatch.setattr("crabagent.core.database.async_session_factory", lambda: FakeSession())
+    monkeypatch.setattr("bunnyagent.core.database.async_session_factory", lambda: FakeSession())
     monkeypatch.setattr(
-        "crabagent.core.task.store.list_tasks",
+        "bunnyagent.core.task.store.list_tasks",
         _async_return(
             [
                 {
@@ -275,9 +275,9 @@ async def test_task_done_and_delete_report_missing(monkeypatch: pytest.MonkeyPat
         async def __aexit__(self, exc_type, exc, tb):
             return False
 
-    monkeypatch.setattr("crabagent.core.database.async_session_factory", lambda: FakeSession())
-    monkeypatch.setattr("crabagent.core.task.store.update_task", _async_return(None))
-    monkeypatch.setattr("crabagent.core.task.store.delete_task", _async_return(False))
+    monkeypatch.setattr("bunnyagent.core.database.async_session_factory", lambda: FakeSession())
+    monkeypatch.setattr("bunnyagent.core.task.store.update_task", _async_return(None))
+    monkeypatch.setattr("bunnyagent.core.task.store.delete_task", _async_return(False))
 
     assert await done_handler(id=99) == "❌ Task 99 not found."
     assert await delete_handler(id=99) == "❌ Task 99 not found."
@@ -301,8 +301,8 @@ async def test_task_update_reports_changed_fields(monkeypatch: pytest.MonkeyPatc
         async def __aexit__(self, exc_type, exc, tb):
             return False
 
-    monkeypatch.setattr("crabagent.core.database.async_session_factory", lambda: FakeSession())
-    monkeypatch.setattr("crabagent.core.task.store.update_task", fake_update)
+    monkeypatch.setattr("bunnyagent.core.database.async_session_factory", lambda: FakeSession())
+    monkeypatch.setattr("bunnyagent.core.task.store.update_task", fake_update)
 
     result = await handler(id=1, deadline="2026-07-02T10:30", status="in_progress", priority="low")
 
@@ -325,8 +325,8 @@ async def test_task_update_reports_not_found(monkeypatch: pytest.MonkeyPatch):
         async def __aexit__(self, exc_type, exc, tb):
             return False
 
-    monkeypatch.setattr("crabagent.core.database.async_session_factory", lambda: FakeSession())
-    monkeypatch.setattr("crabagent.core.task.store.update_task", _async_return(None))
+    monkeypatch.setattr("bunnyagent.core.database.async_session_factory", lambda: FakeSession())
+    monkeypatch.setattr("bunnyagent.core.task.store.update_task", _async_return(None))
 
     result = await handler(id=1, title="new")
 
@@ -351,10 +351,10 @@ async def test_task_done_mid_run_defers_card(monkeypatch: pytest.MonkeyPatch):
     async def fake_update(db, task_id, user_id, **kwargs):
         return {"id": 1, "title": "Write report", "active_run_id": 42, "source_session": "s1"}
 
-    import crabagent.core.task.events as task_events
+    import bunnyagent.core.task.events as task_events
 
-    monkeypatch.setattr("crabagent.core.database.async_session_factory", lambda: FakeSession())
-    monkeypatch.setattr("crabagent.core.task.store.update_task", fake_update)
+    monkeypatch.setattr("bunnyagent.core.database.async_session_factory", lambda: FakeSession())
+    monkeypatch.setattr("bunnyagent.core.task.store.update_task", fake_update)
     monkeypatch.setattr(task_events, "broadcast_task_event", lambda t, d: broadcasts.append((t, d)))
 
     result = await done_handler(id=1)
@@ -380,10 +380,10 @@ async def test_task_done_without_active_run_broadcasts(monkeypatch: pytest.Monke
     async def fake_update(db, task_id, user_id, **kwargs):
         return {"id": 1, "title": "Write report", "active_run_id": None, "source_session": "s1"}
 
-    import crabagent.core.task.events as task_events
+    import bunnyagent.core.task.events as task_events
 
-    monkeypatch.setattr("crabagent.core.database.async_session_factory", lambda: FakeSession())
-    monkeypatch.setattr("crabagent.core.task.store.update_task", fake_update)
+    monkeypatch.setattr("bunnyagent.core.database.async_session_factory", lambda: FakeSession())
+    monkeypatch.setattr("bunnyagent.core.task.store.update_task", fake_update)
     monkeypatch.setattr(task_events, "broadcast_task_event", lambda t, d: broadcasts.append((t, d)))
 
     result = await done_handler(id=1)

@@ -1,3 +1,4 @@
+// Named before the rename to BunnyAgent; kept so images already saved in this IndexedDB stay.
 const DB_NAME = "crabagent-theme-images";
 const STORE = "images";
 export const IMAGE_PREFIX = "indexeddb:";

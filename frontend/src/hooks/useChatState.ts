@@ -499,7 +499,7 @@ export function useChatState(onEvent?: (event: SSEEvent) => void, workspace?: st
     (branchId: string) => {
       if (!activeSession || replaying) return;
       const sid = activeSession.session_id;
-      const token = localStorage.getItem("crab_token") || "";
+      const token = localStorage.getItem("bunny_token") || "";
       const url = `/api/sessions/${encodeURIComponent(sid)}/replay?branch=${encodeURIComponent(branchId)}&token=${encodeURIComponent(token)}&speed=1`;
       const es = new EventSource(url);
       es.onmessage = (e) => {

@@ -7,11 +7,11 @@ from types import SimpleNamespace
 
 import pytest
 
-import crabagent.core.agent.loop as loop
-from crabagent.core.agent.context import AgentContext
-from crabagent.core.agent.tools import tool_search as ts
-from crabagent.core.agent.tools.registry import ToolRegistry
-from crabagent.core.config import settings
+import bunnyagent.core.agent.loop as loop
+from bunnyagent.core.agent.context import AgentContext
+from bunnyagent.core.agent.tools import tool_search as ts
+from bunnyagent.core.agent.tools.registry import ToolRegistry
+from bunnyagent.core.config import settings
 from tests.test_agent_loop import _async_return, _chunk, _delta, _stream, _tool_call, _usage
 
 CORE = ["read", "bash", "web_search"]
@@ -257,7 +257,7 @@ def _patch_model(monkeypatch: pytest.MonkeyPatch, responses: list[list], seen_to
     monkeypatch.setattr(
         loop, "litellm", SimpleNamespace(acompletion=fake_acompletion, exceptions=loop.litellm.exceptions)
     )
-    monkeypatch.setattr("crabagent.core.proxy.resolve_llm_proxy", _async_return(""))
+    monkeypatch.setattr("bunnyagent.core.proxy.resolve_llm_proxy", _async_return(""))
 
 
 @pytest.mark.asyncio
@@ -344,7 +344,7 @@ def test_sub_agent_profile_text_loads_the_tools_its_role_needs():
 
 
 def test_agent_switch_note_loads_from_the_profile_but_not_from_boilerplate():
-    from crabagent.core.agent import agents
+    from bunnyagent.core.agent import agents
 
     profile = {
         "name": "optimizer",

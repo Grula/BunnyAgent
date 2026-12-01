@@ -1,4 +1,4 @@
-from crabagent.core.computer.bridge_service import BrowserBridgeService
+from bunnyagent.core.computer.bridge_service import BrowserBridgeService
 
 
 def test_authorize_local_preview_all_ports():

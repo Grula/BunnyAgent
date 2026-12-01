@@ -4,11 +4,11 @@ from pathlib import Path
 
 import pytest
 
-from crabagent.core.agent import compress
-from crabagent.core.agent.context import AgentContext
-from crabagent.core.agent.token_limits import compression_trigger_tokens
-from crabagent.core.agent.tools.plan import RUN_PLAN_KEY, plan_update, render_run_plan
-from crabagent.core.config import settings
+from bunnyagent.core.agent import compress
+from bunnyagent.core.agent.context import AgentContext
+from bunnyagent.core.agent.token_limits import compression_trigger_tokens
+from bunnyagent.core.agent.tools.plan import RUN_PLAN_KEY, plan_update, render_run_plan
+from bunnyagent.core.config import settings
 
 
 def _ctx() -> AgentContext:
@@ -63,7 +63,7 @@ async def test_compaction_summary_carries_the_checklist(monkeypatch):
 def test_agent_cap_replaces_the_global_cap(monkeypatch):
     monkeypatch.setattr(settings, "context_compression_max_tokens", 1_000_000)
     monkeypatch.setattr(settings, "context_compression_threshold", 0.8)
-    monkeypatch.setattr("crabagent.core.agent.token_limits.get_model_token_limit", lambda _m: 1_000_000)
+    monkeypatch.setattr("bunnyagent.core.agent.token_limits.get_model_token_limit", lambda _m: 1_000_000)
     assert compression_trigger_tokens("m") == 800_000
     assert compression_trigger_tokens("m", 200_000) == 200_000
     assert compression_trigger_tokens("m", None) == 800_000

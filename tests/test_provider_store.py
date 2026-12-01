@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-import crabagent.core.provider_store as provider_store
-from crabagent.core.provider_store import ProviderInfo, build_litellm_params, resolve_model_for_provider
+import bunnyagent.core.provider_store as provider_store
+from bunnyagent.core.provider_store import ProviderInfo, build_litellm_params, resolve_model_for_provider
 
 
 def test_build_litellm_params_for_chatgpt_provider_omits_api_key():
@@ -43,7 +43,7 @@ def test_build_litellm_params_for_openai_compatible_provider_includes_api_key_an
         "custom_llm_provider": "openai",
     }
     assert headers["x-opencode-session"]
-    assert headers["User-Agent"].startswith("crabagent")
+    assert headers["User-Agent"].startswith("bunnyagent")
 
 
 def test_opencode_session_id_is_used_when_provided():

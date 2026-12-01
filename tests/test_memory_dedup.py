@@ -1,11 +1,11 @@
 import pytest
 
-from crabagent.core.agent.lesson_dedup import (
+from bunnyagent.core.agent.lesson_dedup import (
     looks_like_meta_lesson,
     normalize_lesson_text,
     string_similarity_score,
 )
-from crabagent.core.agent.reflect import persist_lesson
+from bunnyagent.core.agent.reflect import persist_lesson
 
 
 def test_normalize_lesson_text_collapses_case_and_whitespace():
@@ -41,11 +41,11 @@ async def test_persist_lesson_reuses_existing_key_for_similar_content(monkeypatc
         saved.append(kwargs)
 
     monkeypatch.setattr(
-        "crabagent.core.database.agent_memory_get_by_agent",
+        "bunnyagent.core.database.agent_memory_get_by_agent",
         fake_get_by_agent,
     )
     monkeypatch.setattr(
-        "crabagent.core.database.agent_memory_upsert",
+        "bunnyagent.core.database.agent_memory_upsert",
         fake_upsert,
     )
 
@@ -82,11 +82,11 @@ async def test_persist_lesson_keeps_new_key_for_distinct_content(monkeypatch):
         saved.append(kwargs)
 
     monkeypatch.setattr(
-        "crabagent.core.database.agent_memory_get_by_agent",
+        "bunnyagent.core.database.agent_memory_get_by_agent",
         fake_get_by_agent,
     )
     monkeypatch.setattr(
-        "crabagent.core.database.agent_memory_upsert",
+        "bunnyagent.core.database.agent_memory_upsert",
         fake_upsert,
     )
 
@@ -118,11 +118,11 @@ async def test_persist_lesson_skips_meta_reflection_content(monkeypatch):
         saved.append(kwargs)
 
     monkeypatch.setattr(
-        "crabagent.core.database.agent_memory_get_by_agent",
+        "bunnyagent.core.database.agent_memory_get_by_agent",
         fake_get_by_agent,
     )
     monkeypatch.setattr(
-        "crabagent.core.database.agent_memory_upsert",
+        "bunnyagent.core.database.agent_memory_upsert",
         fake_upsert,
     )
 
@@ -154,11 +154,11 @@ async def test_persist_lesson_skips_analyze_request_meta_content(monkeypatch):
         saved.append(kwargs)
 
     monkeypatch.setattr(
-        "crabagent.core.database.agent_memory_get_by_agent",
+        "bunnyagent.core.database.agent_memory_get_by_agent",
         fake_get_by_agent,
     )
     monkeypatch.setattr(
-        "crabagent.core.database.agent_memory_upsert",
+        "bunnyagent.core.database.agent_memory_upsert",
         fake_upsert,
     )
 
@@ -206,15 +206,15 @@ async def test_persist_lesson_reuses_embedding_match_with_same_task_category(mon
         return 0.10
 
     monkeypatch.setattr(
-        "crabagent.core.database.agent_memory_get_by_agent",
+        "bunnyagent.core.database.agent_memory_get_by_agent",
         fake_get_by_agent,
     )
     monkeypatch.setattr(
-        "crabagent.core.database.agent_memory_upsert",
+        "bunnyagent.core.database.agent_memory_upsert",
         fake_upsert,
     )
     monkeypatch.setattr(
-        "crabagent.core.agent.reflect.embedding_similarity_score",
+        "bunnyagent.core.agent.reflect.embedding_similarity_score",
         fake_embedding_similarity,
     )
 
@@ -260,10 +260,10 @@ async def test_persist_lesson_evicts_when_cap_exceeded(monkeypatch):
     async def fake_enforce_cap(user_id, agent_name, cap=30):
         evicted.append((agent_name, cap))
 
-    monkeypatch.setattr("crabagent.core.database.agent_memory_get_by_agent", fake_get_by_agent)
-    monkeypatch.setattr("crabagent.core.database.agent_memory_upsert", fake_upsert)
-    monkeypatch.setattr("crabagent.core.agent.reflect.embedding_similarity_score", fake_embedding_sim)
-    monkeypatch.setattr("crabagent.core.agent.reflect._enforce_lesson_cap", fake_enforce_cap)
+    monkeypatch.setattr("bunnyagent.core.database.agent_memory_get_by_agent", fake_get_by_agent)
+    monkeypatch.setattr("bunnyagent.core.database.agent_memory_upsert", fake_upsert)
+    monkeypatch.setattr("bunnyagent.core.agent.reflect.embedding_similarity_score", fake_embedding_sim)
+    monkeypatch.setattr("bunnyagent.core.agent.reflect._enforce_lesson_cap", fake_enforce_cap)
 
     ok = await persist_lesson(
         user_id=1,

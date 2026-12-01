@@ -5,11 +5,11 @@ from pathlib import Path
 
 import pytest
 
-from crabagent.core.agent.context import AgentContext
-from crabagent.core.agent.tools import diagnostics as diag
-from crabagent.core.agent.tools.edit import edit_file
-from crabagent.core.agent.tools.read import read_file
-from crabagent.core.agent.tools.write import write_file
+from bunnyagent.core.agent.context import AgentContext
+from bunnyagent.core.agent.tools import diagnostics as diag
+from bunnyagent.core.agent.tools.edit import edit_file
+from bunnyagent.core.agent.tools.read import read_file
+from bunnyagent.core.agent.tools.write import write_file
 
 needs_ruff = pytest.mark.skipif(shutil.which("ruff") is None, reason="ruff is not installed")
 
@@ -154,8 +154,8 @@ async def test_tsc_is_never_taken_from_outside_the_workspace(tmp_path, monkeypat
 
 
 def test_diagnostics_asks_first_unless_a_profile_allows_it():
-    from crabagent.core.agent.tools.registry import registry
-    from crabagent.core.database import DEFAULT_AGENTS
+    from bunnyagent.core.agent.tools.registry import registry
+    from bunnyagent.core.database import DEFAULT_AGENTS
 
     assert registry.get("diagnostics").requires_permission
     perms = {a["name"]: a["tool_permissions"].get("diagnostics") for a in DEFAULT_AGENTS}

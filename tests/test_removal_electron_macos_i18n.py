@@ -48,18 +48,18 @@ _PY_STRING_RE = re.compile(
 def _load_full_registry():
     """Import the same modules the server does, then return the live registry.
 
-    ``crabagent.core`` registers the always-on tools; ``serve.api.prompt`` pulls
+    ``bunnyagent.core`` registers the always-on tools; ``serve.api.prompt`` pulls
     in the lazily registered capability-gated ones (browser, collaboration
     browser, computer, scheduled_task, agent, custom tool).
     """
-    import crabagent.core  # noqa: F401
+    import bunnyagent.core  # noqa: F401
 
     try:
-        import crabagent.serve.api.prompt  # noqa: F401
+        import bunnyagent.serve.api.prompt  # noqa: F401
     except Exception:  # pragma: no cover - prompt.py guards its own imports
         pass
 
-    from crabagent.core.agent.tools.registry import registry
+    from bunnyagent.core.agent.tools.registry import registry
 
     return registry
 
@@ -86,8 +86,8 @@ def test_no_macos_tool_is_registered():
 
 def test_macos_computer_tool_module_is_gone():
     """The ``tools/macos_computer`` module must no longer be importable."""
-    spec = importlib.util.find_spec("crabagent.core.agent.tools.macos_computer")
-    assert spec is None, "crabagent.core.agent.tools.macos_computer is still importable"
+    spec = importlib.util.find_spec("bunnyagent.core.agent.tools.macos_computer")
+    assert spec is None, "bunnyagent.core.agent.tools.macos_computer is still importable"
 
 
 def test_electron_desktop_shell_files_are_gone():
@@ -98,7 +98,7 @@ def test_electron_desktop_shell_files_are_gone():
             REPO_ROOT / "main.js",
             REPO_ROOT / "preload.js",
             REPO_ROOT / "electron",
-            SRC_ROOT / "crabagent" / "electron",
+            SRC_ROOT / "bunnyagent" / "electron",
         )
         if path.exists()
     ]
@@ -137,7 +137,7 @@ def test_navbar_has_no_language_switcher():
     """U6 deletes the language switcher wholesale."""
     text = (FRONTEND_SRC / "components" / "NavBar.tsx").read_text(encoding="utf-8")
     assert "LanguageSwitcher" not in text, "NavBar still defines/uses LanguageSwitcher"
-    assert "crabagent-language" not in text, "NavBar still persists a language preference"
+    assert "bunnyagent-language" not in text, "NavBar still persists a language preference"
 
 
 # ---------------------------------------------------------------------------
@@ -173,7 +173,7 @@ def test_collaboration_browser_page_and_bridge_exist():
         "browser would break"
     )
     assert (
-        SRC_ROOT / "crabagent" / "core" / "computer" / "bridge_service.py"
+        SRC_ROOT / "bunnyagent" / "core" / "computer" / "bridge_service.py"
     ).is_file(), "core/computer/bridge_service.py was deleted -- Playwright bridge gone"
 
 
@@ -184,7 +184,7 @@ def test_collaboration_browser_page_and_bridge_exist():
 
 def test_project_memory_to_prompt_renders_english_header():
     """``to_prompt()`` must emit the English ``=== Project Context ===`` block."""
-    from crabagent.core.project_memory import ProjectProfile
+    from bunnyagent.core.project_memory import ProjectProfile
 
     memory = ProjectProfile(
         workspace=".",
@@ -201,7 +201,7 @@ def test_project_memory_to_prompt_renders_english_header():
 
 def test_project_memory_to_prompt_is_empty_without_data():
     """An empty memory must still render to ``""`` (no stray header)."""
-    from crabagent.core.project_memory import ProjectProfile
+    from bunnyagent.core.project_memory import ProjectProfile
 
     memory = ProjectProfile(workspace=".", tech_stack=["(unknown)"])
     assert memory.to_prompt() == ""
@@ -209,10 +209,10 @@ def test_project_memory_to_prompt_is_empty_without_data():
 
 def test_scheduled_task_messages_are_english_regardless_of_locale():
     """U6 removes the locale pipeline: output must be English for every locale."""
-    import crabagent.core  # noqa: F401
-    import crabagent.serve.api.prompt  # noqa: F401
+    import bunnyagent.core  # noqa: F401
+    import bunnyagent.serve.api.prompt  # noqa: F401
 
-    from crabagent.core.agent.tools import scheduled_task as st
+    from bunnyagent.core.agent.tools import scheduled_task as st
 
     for locale in ("en", "zh-CN", "zh_CN", "zh"):
         message = st._t("scheduled_task_not_found", locale, id=1)
@@ -225,8 +225,8 @@ def test_scheduled_task_messages_are_english_regardless_of_locale():
 
 def test_message_service_task_result_card_is_english():
     """The task-result card injected into the LLM prompt must be English."""
-    from crabagent.core.database import Message
-    from crabagent.serve.services import message as message_service
+    from bunnyagent.core.database import Message
+    from bunnyagent.serve.services import message as message_service
 
     payload = {
         "task_id": 22,

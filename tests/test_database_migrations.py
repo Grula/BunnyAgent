@@ -6,7 +6,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from crabagent.core.database import ensure_column
+from bunnyagent.core.database import ensure_column
 
 
 @pytest.fixture

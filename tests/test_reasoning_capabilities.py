@@ -2,7 +2,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from crabagent.serve.api import chatgpt_auth, provider
+from bunnyagent.serve.api import chatgpt_auth, provider
 
 
 @pytest.mark.asyncio

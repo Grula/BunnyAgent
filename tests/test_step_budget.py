@@ -2,8 +2,8 @@
 
 from pathlib import Path
 
-from crabagent.core.agent.context import AgentContext
-from crabagent.core.agent.loop import step_budget_note, with_step_note
+from bunnyagent.core.agent.context import AgentContext
+from bunnyagent.core.agent.loop import step_budget_note, with_step_note
 
 _TOOL_TAIL = [
     {"role": "user", "content": "do it"},

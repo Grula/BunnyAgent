@@ -145,13 +145,13 @@ def test_repo_task_copies_the_working_tree_and_links_node_modules(tmp_path, monk
     (repo / "src" / "a.py").write_text("x = 1\n")
     (repo / "notes.txt").write_text("untracked but not ignored\n")
     (repo / "secret.env").write_text("TOKEN=1\n")
-    (repo / ".crabagent" / "skills" / "run-app").mkdir(parents=True)
-    (repo / ".crabagent" / "skills" / "run-app" / "SKILL.md").write_text("how to run\n")
+    (repo / ".bunnyagent" / "skills" / "run-app").mkdir(parents=True)
+    (repo / ".bunnyagent" / "skills" / "run-app" / "SKILL.md").write_text("how to run\n")
     (repo / "AGENTS.md").write_text("rules\n")
     (repo / "scripts" / "evals" / "t" / "acceptance").mkdir(parents=True)
     (repo / "scripts" / "evals" / "t" / "acceptance" / "test_hidden.py").write_text("x\n")
     (repo / "scripts" / "keep.py").write_text("y\n")
-    (repo / ".gitignore").write_text("node_modules/\nsecret.env\nAGENTS.md\n.crabagent/\n")
+    (repo / ".gitignore").write_text("node_modules/\nsecret.env\nAGENTS.md\n.bunnyagent/\n")
     agent_eval._git(repo, "init", "-q")
     agent_eval._git(repo, "add", "src", ".gitignore")
     agent_eval._git(repo, "commit", "-qm", "init")
@@ -165,7 +165,7 @@ def test_repo_task_copies_the_working_tree_and_links_node_modules(tmp_path, monk
     assert (workspace / "notes.txt").exists()          # untracked files come along
     assert not (workspace / "secret.env").exists()     # ignored files don't
     assert (workspace / "AGENTS.md").read_text() == "rules\n"  # ...except agent instructions
-    assert (workspace / ".crabagent" / "skills" / "run-app" / "SKILL.md").exists()
+    assert (workspace / ".bunnyagent" / "skills" / "run-app" / "SKILL.md").exists()
     assert not (workspace / "scripts" / "evals").exists()  # the hidden tests never leak
     assert (workspace / "scripts" / "keep.py").exists()
     copied = workspace / "frontend" / "node_modules"

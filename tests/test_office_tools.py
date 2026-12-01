@@ -6,9 +6,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from crabagent.core.agent.context import AgentContext
-from crabagent.core.agent.tools import office as office_tools
-from crabagent.core.agent.tools.office import (
+from bunnyagent.core.agent.context import AgentContext
+from bunnyagent.core.agent.tools import office as office_tools
+from bunnyagent.core.agent.tools.office import (
     _check_extension,
     _collect_formulas,
     _describe_op,

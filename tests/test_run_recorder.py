@@ -6,8 +6,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from crabagent.core.agent.run_recorder import RunRecorder
-from crabagent.core.event import AgentEvent, EventType
+from bunnyagent.core.agent.run_recorder import RunRecorder
+from bunnyagent.core.event import AgentEvent, EventType
 
 
 @pytest.fixture
@@ -23,7 +23,7 @@ async def test_on_event_handles_agent_start(recorder, monkeypatch: pytest.Monkey
         called.update(kwargs)
         return 42
 
-    monkeypatch.setattr("crabagent.core.database.run_record_create", fake_create)
+    monkeypatch.setattr("bunnyagent.core.database.run_record_create", fake_create)
 
     await recorder.on_event(AgentEvent(type=EventType.AGENT_START, data={"model": "gpt-4o", "query": "hello"}))
 
@@ -38,7 +38,7 @@ async def test_on_event_handles_tool_call(recorder, monkeypatch: pytest.MonkeyPa
     async def fake_create(**kwargs):
         return 99
 
-    monkeypatch.setattr("crabagent.core.database.run_record_create", fake_create)
+    monkeypatch.setattr("bunnyagent.core.database.run_record_create", fake_create)
 
     await recorder.on_event(AgentEvent(type=EventType.TOOL_CALL, data={"name": "bash", "arguments": {"command": "ls"}}))
 
@@ -90,7 +90,7 @@ async def test_on_event_swallows_exceptions(recorder, monkeypatch: pytest.Monkey
     async def fake_create(**kwargs):
         raise RuntimeError("DB error")
 
-    monkeypatch.setattr("crabagent.core.database.run_record_create", fake_create)
+    monkeypatch.setattr("bunnyagent.core.database.run_record_create", fake_create)
 
     # Should not raise
     await recorder.on_event(AgentEvent(type=EventType.AGENT_START, data={"query": "test"}))
@@ -108,12 +108,12 @@ async def test_on_event_finalizes_agent_end(recorder, monkeypatch: pytest.Monkey
     recorder._main_started_at = 100.0
     recorder._main_tool_buf = [{"name": "bash", "result_summary": "done"}]
 
-    monkeypatch.setattr("crabagent.core.agent.run_recorder._time", SimpleNamespace(time=lambda: 103.24))
+    monkeypatch.setattr("bunnyagent.core.agent.run_recorder._time", SimpleNamespace(time=lambda: 103.24))
 
     async def fake_finalize(**kwargs):
         captured.update(kwargs)
 
-    monkeypatch.setattr("crabagent.core.database.run_record_finalize", fake_finalize)
+    monkeypatch.setattr("bunnyagent.core.database.run_record_finalize", fake_finalize)
 
     await recorder.on_event(
         AgentEvent(
@@ -141,12 +141,12 @@ async def test_on_event_finalizes_cancelled_agent_end(recorder, monkeypatch: pyt
     recorder._main_run_id = 8
     recorder._main_started_at = 100.0
 
-    monkeypatch.setattr("crabagent.core.agent.run_recorder._time", SimpleNamespace(time=lambda: 101.0))
+    monkeypatch.setattr("bunnyagent.core.agent.run_recorder._time", SimpleNamespace(time=lambda: 101.0))
 
     async def fake_finalize(**kwargs):
         captured.update(kwargs)
 
-    monkeypatch.setattr("crabagent.core.database.run_record_finalize", fake_finalize)
+    monkeypatch.setattr("bunnyagent.core.database.run_record_finalize", fake_finalize)
 
     await recorder.on_event(
         AgentEvent(type=EventType.AGENT_END, data={"cancelled": True, "tokens": 4, "iterations": 1})
@@ -165,7 +165,7 @@ async def test_on_event_marks_budget_exhausted(recorder, monkeypatch: pytest.Mon
     async def fake_update(**kwargs):
         captured.update(kwargs)
 
-    monkeypatch.setattr("crabagent.core.database.run_record_update", fake_update)
+    monkeypatch.setattr("bunnyagent.core.database.run_record_update", fake_update)
 
     await recorder.on_event(AgentEvent(type=EventType.BUDGET_EXHAUSTED, data={"reason": "too many tokens"}))
 
@@ -181,7 +181,7 @@ async def test_on_event_records_sub_agent_lifecycle(recorder, monkeypatch: pytes
     finalized = {}
     recorder._pipeline_run_id = 500
 
-    monkeypatch.setattr("crabagent.core.agent.run_recorder._time", SimpleNamespace(time=lambda: 205.55))
+    monkeypatch.setattr("bunnyagent.core.agent.run_recorder._time", SimpleNamespace(time=lambda: 205.55))
 
     async def fake_create(**kwargs):
         created.update(kwargs)
@@ -190,8 +190,8 @@ async def test_on_event_records_sub_agent_lifecycle(recorder, monkeypatch: pytes
     async def fake_finalize(**kwargs):
         finalized.update(kwargs)
 
-    monkeypatch.setattr("crabagent.core.database.run_record_create", fake_create)
-    monkeypatch.setattr("crabagent.core.database.run_record_finalize", fake_finalize)
+    monkeypatch.setattr("bunnyagent.core.database.run_record_create", fake_create)
+    monkeypatch.setattr("bunnyagent.core.database.run_record_finalize", fake_finalize)
 
     await recorder.on_event(
         AgentEvent(
@@ -244,8 +244,8 @@ async def test_on_event_creates_pipeline_run_and_marks_end(recorder, monkeypatch
     async def fake_update(**kwargs):
         updated.update(kwargs)
 
-    monkeypatch.setattr("crabagent.core.database.run_record_create", fake_create)
-    monkeypatch.setattr("crabagent.core.database.run_record_update", fake_update)
+    monkeypatch.setattr("bunnyagent.core.database.run_record_create", fake_create)
+    monkeypatch.setattr("bunnyagent.core.database.run_record_update", fake_update)
 
     await recorder.on_event(
         AgentEvent(
@@ -296,7 +296,7 @@ async def test_main_run_steps_are_saved_before_the_run_ends(recorder, monkeypatc
     async def fake_update(run_id, **kwargs):
         saved.append((run_id, kwargs["tool_calls"]))
 
-    monkeypatch.setattr("crabagent.core.database.run_record_update", fake_update)
+    monkeypatch.setattr("bunnyagent.core.database.run_record_update", fake_update)
     recorder._main_run_id = 5
 
     await recorder.on_event(AgentEvent(type=EventType.TOOL_CALL, data={"name": "bash", "arguments": {"command": "pytest -q"}}))
@@ -320,9 +320,9 @@ async def test_a_failed_sub_agent_keeps_the_steps_it_took(recorder, monkeypatch:
     async def fake_finalize(**kwargs):
         finalized.update(kwargs)
 
-    monkeypatch.setattr("crabagent.core.database.run_record_create", fake_create)
-    monkeypatch.setattr("crabagent.core.database.run_record_update", fake_update)
-    monkeypatch.setattr("crabagent.core.database.run_record_finalize", fake_finalize)
+    monkeypatch.setattr("bunnyagent.core.database.run_record_create", fake_create)
+    monkeypatch.setattr("bunnyagent.core.database.run_record_update", fake_update)
+    monkeypatch.setattr("bunnyagent.core.database.run_record_finalize", fake_finalize)
 
     await recorder.on_event(AgentEvent(type=EventType.SUB_AGENT_START, data={"sub_agent_id": "a", "agent_name": "coder"}))
     await recorder.on_event(AgentEvent(type=EventType.SUB_AGENT_TOOL_CALL,
@@ -349,9 +349,9 @@ def _stub_sub_run_db(recorder, monkeypatch: pytest.MonkeyPatch):
     async def fake_flush(run_id, agent_name, buf):
         flushed.append((run_id, agent_name, [t.get("name") for t in buf]))
 
-    monkeypatch.setattr("crabagent.core.database.run_record_create", fake_create)
-    monkeypatch.setattr("crabagent.core.database.run_record_update", fake_update)
-    monkeypatch.setattr("crabagent.core.database.run_record_finalize", fake_finalize)
+    monkeypatch.setattr("bunnyagent.core.database.run_record_create", fake_create)
+    monkeypatch.setattr("bunnyagent.core.database.run_record_update", fake_update)
+    monkeypatch.setattr("bunnyagent.core.database.run_record_finalize", fake_finalize)
     monkeypatch.setattr(recorder, "_flush_tool_invocations", fake_flush)
     return finalized, flushed
 
@@ -408,8 +408,8 @@ def _stub_main_run_db(recorder, monkeypatch: pytest.MonkeyPatch):
     async def fake_finalize(**kwargs):
         finalized.update(kwargs)
 
-    monkeypatch.setattr("crabagent.core.database.run_record_update", fake_update)
-    monkeypatch.setattr("crabagent.core.database.run_record_finalize", fake_finalize)
+    monkeypatch.setattr("bunnyagent.core.database.run_record_update", fake_update)
+    monkeypatch.setattr("bunnyagent.core.database.run_record_finalize", fake_finalize)
     recorder._main_run_id = 1
     return saved, finalized
 
@@ -536,8 +536,8 @@ def _stub_bridged_sub_agent(recorder, monkeypatch: pytest.MonkeyPatch):
     """A real spawn_sub_agent run with a stubbed loop, wired into a real RunRecorder."""
     from pathlib import Path
 
-    from crabagent.core.agent import agents as agents_module
-    from crabagent.core.agent.context import AgentContext
+    from bunnyagent.core.agent import agents as agents_module
+    from bunnyagent.core.agent.context import AgentContext
 
     agent_def = {
         "name": "scout", "display_name": "Scout", "role": "r", "goal": "g", "backstory": "b",
@@ -566,9 +566,9 @@ def _stub_bridged_sub_agent(recorder, monkeypatch: pytest.MonkeyPatch):
     async def fake_flush(run_id, agent_name, buf):
         pass
 
-    monkeypatch.setattr("crabagent.core.database.run_record_create", fake_create)
-    monkeypatch.setattr("crabagent.core.database.run_record_update", fake_update)
-    monkeypatch.setattr("crabagent.core.database.run_record_finalize", fake_finalize)
+    monkeypatch.setattr("bunnyagent.core.database.run_record_create", fake_create)
+    monkeypatch.setattr("bunnyagent.core.database.run_record_update", fake_update)
+    monkeypatch.setattr("bunnyagent.core.database.run_record_finalize", fake_finalize)
     monkeypatch.setattr(recorder, "_flush_tool_invocations", fake_flush)
 
     parent = AgentContext(workspace=Path("/tmp"), metadata={"user_id": 0})
@@ -588,7 +588,7 @@ async def _run_bridged_sub_agent(recorder, monkeypatch: pytest.MonkeyPatch, sub_
         return sub_context.messages
 
     monkeypatch.setattr(harness.module, "run_agent", stub_run_agent, raising=False)
-    monkeypatch.setattr("crabagent.core.agent.loop.run_agent", stub_run_agent)
+    monkeypatch.setattr("bunnyagent.core.agent.loop.run_agent", stub_run_agent)
 
     await harness.module.spawn_sub_agent(
         harness.parent, agent_name="scout", task="x", agent_def=harness.agent_def
@@ -682,7 +682,7 @@ async def test_each_sub_agents_results_land_in_its_own_run(recorder, monkeypatch
             return sub_context.messages
 
         monkeypatch.setattr(harness.module, "run_agent", stub_run_agent, raising=False)
-        monkeypatch.setattr("crabagent.core.agent.loop.run_agent", stub_run_agent)
+        monkeypatch.setattr("bunnyagent.core.agent.loop.run_agent", stub_run_agent)
         await harness.module.spawn_sub_agent(
             harness.parent, agent_name=agent_name, task="x", agent_def=harness.agent_def
         )

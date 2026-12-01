@@ -1,4 +1,4 @@
-# GitHub Copilot Chat to CrabAgent: parity and hardening plan
+# GitHub Copilot Chat to BunnyAgent: parity and hardening plan
 
 Owner: System Architect. Last updated: 2026-11-25. This file is the durable copy of the approved plan; re-read it before planning any step.
 
@@ -18,15 +18,15 @@ Status legend: **done** | **partly** (what is missing is stated) | **not started
 - 37 tools declared in `package.json` under `contributes.languageModelTools`, registered with `vscode.lm.registerTool(getContributedToolName(name), tool)` (`tools/vscode-node/tools.ts:36-39`).
 - Arguments are validated with Ajv using `coerceTypes`, plus a repair pass that parses nested stringified JSON (`tools/common/toolsService.ts:140-246`).
 - The loop (`intents/node/toolCallingLoop.ts`) is abstract; the round cap is injected (`chat.agent.maxRequests`, default 200). Stop / subagent-stop hooks can force another round. Cancellation is a single `CancellationToken`. Per-tool errors become retryable tool messages. There is **no** token budget in the loop, only a per-result truncation at `MAX_TOOL_RESPONSE_PCT = 0.5` of the window.
-- MCP lives in VS Code core and is client-only. Neither VS Code nor CrabAgent implements ACP or an MCP server.
+- MCP lives in VS Code core and is client-only. Neither VS Code nor BunnyAgent implements ACP or an MCP server.
 
 ## 3. Architecture decision
 
-Adapt, do not rebuild. CrabAgent already has the equivalent machinery: one `ToolRegistry` (~105 tools), one loop (`run_agent`), parallel tool execution, iteration budget plus grace summary, LLM compaction, sub-agent delegation with a permission-filtered registry, skills via a model-pulled tool, deferred tool groups, an MCP client. The gaps are three, not thirty: tool-contract hardening, two real capabilities (semantic code search, batch multi-file edit), and an MCP server surface.
+Adapt, do not rebuild. BunnyAgent already has the equivalent machinery: one `ToolRegistry` (~105 tools), one loop (`run_agent`), parallel tool execution, iteration budget plus grace summary, LLM compaction, sub-agent delegation with a permission-filtered registry, skills via a model-pulled tool, deferred tool groups, an MCP client. The gaps are three, not thirty: tool-contract hardening, two real capabilities (semantic code search, batch multi-file edit), and an MCP server surface.
 
 ## 4. Parity matrix (capability families)
 
-| CrabAgent capability | Copilot Chat equivalent | Status | Action |
+| BunnyAgent capability | Copilot Chat equivalent | Status | Action |
 |---|---|---|---|
 | `read`, `write`, `edit`, `glob`, `grep` | readFile / editFiles / fileSearch / textSearch | equivalent | Description alignment only (T1) |
 | `bash`, `run_tests` | runInTerminal / testFailure | equivalent | none |
@@ -43,16 +43,16 @@ Adapt, do not rebuild. CrabAgent already has the equivalent machinery: one `Tool
 | In-loop cancellation | CancellationToken | **done** | T4, extended to running tools |
 | Stop / continuation hook | stop and subagent-stop hooks | **done** | T4 |
 | Before-tool hook | pre-tool policy hook | **done** | added during T4 follow-up |
-| MCP server surface (expose CrabAgent tools) | not offered | **done** | Read-only stdio server, `--mcp-server` (T5) |
-| Code editor UI | VS Code itself | **done** (CrabAgent-specific) | T6 |
+| MCP server surface (expose BunnyAgent tools) | not offered | **done** | Read-only stdio server, `--mcp-server` (T5) |
+| Code editor UI | VS Code itself | **done** (BunnyAgent-specific) | T6 |
 | Result truncation by window fraction | `MAX_TOOL_RESPONSE_PCT` | **dropped** | See section 7 |
 
 ## 5. Integration decision matrix
 
 | Option | Verdict | Why |
 |---|---|---|
-| In-process pattern parity (adapt CrabAgent) | **primary** | No new runtime, no TypeScript, no `vscode.*` coupling |
-| MCP server mode (CrabAgent as server) | **secondary** | Lets other clients use CrabAgent tools; read-only allowlist keeps it safe |
+| In-process pattern parity (adapt BunnyAgent) | **primary** | No new runtime, no TypeScript, no `vscode.*` coupling |
+| MCP server mode (BunnyAgent as server) | **secondary** | Lets other clients use BunnyAgent tools; read-only allowlist keeps it safe |
 | Vendoring Copilot modules | rejected | TypeScript bound to `vscode.*`; useless outside the extension host |
 | ACP server | deferred | No mature consumer for this use case yet |
 
@@ -62,7 +62,7 @@ Reuse (port the idea, write the Python): schema validation with coercion and rep
 
 Reimplement nothing wholesale: no Copilot module is portable, so every item above is a design port, not a code copy.
 
-Never propose a tool that duplicates an existing CrabAgent capability; every task below either hardens an existing seam or adds a capability the matrix marks missing.
+Never propose a tool that duplicates an existing BunnyAgent capability; every task below either hardens an existing seam or adds a capability the matrix marks missing.
 
 ## 7. Tasks
 
@@ -87,9 +87,9 @@ Acceptance: every provider failure yields one short actionable message naming th
 Status: **done**. Dropped from T4: run-level token budget (see section 8) and window-fraction truncation. A cancel that lands inside `bash`'s timeout window now kills the process group instead of reporting the job moved to the background.
 
 ### T5 - MCP server mode
-Deliverables: `crabagent --mcp-server` exposing the read-only tool allowlist over MCP; mutating tools refused.
+Deliverables: `bunnyagent --mcp-server` exposing the read-only tool allowlist over MCP; mutating tools refused.
 Acceptance: a real MCP client session lists the allowlisted tools and calls one successfully; a mutating tool call is refused with a clear error; no filesystem write is possible through the server.
-Status: **done** — `crabagent --mcp-server`, a dependency-free stdio JSON-RPC server, exposes an allowlist of exactly `read`, `glob` and `grep`; every other tool is refused before a handler runs, and path escapes are contained. Verified with a real MCP SDK client session (handshake, list, read, refused write that wrote nothing); 21 tests.
+Status: **done** — `bunnyagent --mcp-server`, a dependency-free stdio JSON-RPC server, exposes an allowlist of exactly `read`, `glob` and `grep`; every other tool is refused before a handler runs, and path escapes are contained. Verified with a real MCP SDK client session (handshake, list, read, refused write that wrote nothing); 21 tests.
 
 ### T6 - Editor UI and agent integration
 Deliverables: CodeMirror 6 editor in the Work tab, file tree, tabs, save, backend tree/read/write endpoints, `file_updated` sync without losing the cursor, active file injected into agent context, dirty-buffer banner (Reload / Show diff) with no auto-merge, graceful read-only state for binary and oversized files.
@@ -115,7 +115,7 @@ Status: **done** — built and browser-verified; both tab holes are closed, and 
 
 ## 10. T3 design (symbol / RAG-lite index)
 
-**Status: built.** `crabagent/core/code_index` (storage and extraction) plus the `code_search` tool implement this design. Measured on this repository: cold build 1.52 s, warm `ensure_indexed` 16.8 ms, 634 files / 7549 symbols / 2956 chunks, index file 12.6 MB, query latency 26–53 ms. Tests: 25 for storage and extraction, 23 for the tool and ranking.
+**Status: built.** `bunnyagent/core/code_index` (storage and extraction) plus the `code_search` tool implement this design. Measured on this repository: cold build 1.52 s, warm `ensure_indexed` 16.8 ms, 634 files / 7549 symbols / 2956 chunks, index file 12.6 MB, query latency 26–53 ms. Tests: 25 for storage and extraction, 23 for the tool and ranking.
 
 Decision: a symbol and text index over the workspace, built from SQLite FTS5 with no new dependency. Local embeddings are deferred; `core/memory_embed.py` already shows the guarded shape such a path would take.
 
@@ -143,7 +143,7 @@ code_index_meta(key, value)  -- schema version, last full build, workspace finge
 
 No migration framework is used: new tables need only the model classes, since `create_all` builds them. The FTS5 tables and their triggers are created in `init_db()` the same way `messages_fts_cjk` already is.
 
-Where the tables live was decided by the user, overriding the original draft: the index is its **own SQLite file**, `~/.crabagent/code_index.db`, in **WAL** mode, opened and created by the index module itself and never in `crabagent.db`, because code text plus FTS per workspace would bloat the main database and a bulk build would hold its single write lock while chats and events are being saved; deleting the file simply causes a rebuild.
+Where the tables live was decided by the user, overriding the original draft: the index is its **own SQLite file**, `~/.bunnyagent/code_index.db`, in **WAL** mode, opened and created by the index module itself and never in `bunnyagent.db`, because code text plus FTS per workspace would bloat the main database and a bulk build would hold its single write lock while chats and events are being saved; deleting the file simply causes a rebuild.
 
 ### How FTS5 is reused
 
@@ -172,7 +172,7 @@ Two decisions, as implemented: `reindex` stays a **parameter, not a separate too
 Result shape, one line per hit plus a short snippet:
 
 ```
-src/crabagent/core/agent/tools/registry.py:352-448  method ToolRegistry.execute  — "Return the permission-filtered..."
+src/bunnyagent/core/agent/tools/registry.py:352-448  method ToolRegistry.execute  — "Return the permission-filtered..."
   def execute(self, name, arguments, context=None):
 ```
 
@@ -189,7 +189,7 @@ The exact-name tier used to win for any one matching token, so a multi-word quer
 - 2026-11-24: document created (reconstruction). T1 partly, T4 done, T6 partly. Token budget removed. Window-fraction truncation dropped.
 - 2026-11-24: diff preview now persisted with the confirmation (backend) and restored on reload in the UI. Cancel-versus-auto-background race fixed: a cancel that lands inside `bash`'s timeout window kills the process group. `grep.include` accepts directory-scoped globs. T1 now misses only the size-capped workspace tree.
 - 2026-11-24: full Python suite 1383 passing; frontend 222 tests passing.
-- 2026-11-25: T1, T2, T5 and T6 done. Workspace tree in the system prompt (176 entries, 3951 chars, about 990 tokens here; cap 200 entries / 4000 chars). T2 batch replacements on `edit`: one write, one confirmation, one molt snapshot, per-item results. T5 `crabagent --mcp-server`: read-only stdio MCP server over `read`/`glob`/`grep`. T6 tab edge cases closed, plus the Markdown preview read fix (`isAbsolutePath(path)` and the session id); Markdown save still to do. Full Python suite 1434 passing; frontend 234 tests passing.
-- 2026-11-25: T3 built — the code index lives in its own WAL database (`~/.crabagent/code_index.db`), builds are serialized by a per-workspace lock, and the `code_search` tool ranks by exact match, then prefix, then `bm25`. Measured cold build 1.52 s, warm `ensure_indexed` 16.8 ms, query latency 26–53 ms on this repository. 48 new tests (25 storage/extraction, 23 tool/ranking); Python suite 1483 passing, frontend 238 tests passing.
+- 2026-11-25: T1, T2, T5 and T6 done. Workspace tree in the system prompt (176 entries, 3951 chars, about 990 tokens here; cap 200 entries / 4000 chars). T2 batch replacements on `edit`: one write, one confirmation, one molt snapshot, per-item results. T5 `bunnyagent --mcp-server`: read-only stdio MCP server over `read`/`glob`/`grep`. T6 tab edge cases closed, plus the Markdown preview read fix (`isAbsolutePath(path)` and the session id); Markdown save still to do. Full Python suite 1434 passing; frontend 234 tests passing.
+- 2026-11-25: T3 built — the code index lives in its own WAL database (`~/.bunnyagent/code_index.db`), builds are serialized by a per-workspace lock, and the `code_search` tool ranks by exact match, then prefix, then `bm25`. Measured cold build 1.52 s, warm `ensure_indexed` 16.8 ms, query latency 26–53 ms on this repository. 48 new tests (25 storage/extraction, 23 tool/ranking); Python suite 1483 passing, frontend 238 tests passing.
 - 2026-11-25: `code_search` ranking tightened — the exact and prefix tiers now need a strict majority of the query words, which fixes the two multi-word cases above (`workspace tree` and `diff preview`). The seeded scout and coder goals route a definition, a symbol or a question of where something lives to `code_search` first (`kind="symbol"` for a definition by name), and keep `grep` for exact strings, error messages, regexes and paraphrased questions. 6 new tests (5 in `tests/test_code_search.py`, 1 in `tests/test_default_agent.py`); Python suite 1489 passing.
 - 2026-11-25: stale workspaces are pruned from `code_index.db` — `prune_stale_workspaces()` removes the files/symbols/chunks/FTS rows and the `last_build:` meta of every workspace whose folder is gone. Lazy (the first `ensure_indexed()` of a process sweeps once, `force=True` again), lock-aware (a workspace with a build in flight is skipped, never waited for) and per-workspace transactional. Children are deleted explicitly before `code_files` so the `*_ad` triggers clear the external-content FTS index; a `MATCH` test pins that. 5 new tests in `tests/test_code_index.py` (30 there); Python suite 1494 passing.

@@ -1,7 +1,7 @@
 """Tests for the workmode self-inspection tool (atomic task W6).
 
 Contract under test:
-- ``crabagent.core.agent.capability_manifest.build_inspection_report(
+- ``bunnyagent.core.agent.capability_manifest.build_inspection_report(
       active_tools, unavailable, token_estimate, used_tools)`` is a pure function
   returning ``{"active_tools", "unavailable", "token_estimate", "dead_config"}``
   where ``dead_config`` is the sorted list of active tools that were never used.
@@ -18,7 +18,7 @@ from __future__ import annotations
 import json
 from types import SimpleNamespace
 
-from crabagent.core.agent.capability_manifest import (
+from bunnyagent.core.agent.capability_manifest import (
     build_inspection_report,
     workmode_inspect,
 )
@@ -83,18 +83,18 @@ async def test_workmode_inspect_returns_json(monkeypatch):
     # Function-local imports inside workmode_inspect resolve against these
     # modules at call time; also cover a module-level binding if one is used.
     monkeypatch.setattr(
-        "crabagent.core.database.async_session_factory", lambda: _FakeSession()
+        "bunnyagent.core.database.async_session_factory", lambda: _FakeSession()
     )
     monkeypatch.setattr(
-        "crabagent.core.agent.tool_telemetry.aggregate_tool_usage", _fake_aggregate
+        "bunnyagent.core.agent.tool_telemetry.aggregate_tool_usage", _fake_aggregate
     )
     monkeypatch.setattr(
-        "crabagent.core.agent.capability_manifest.async_session_factory",
+        "bunnyagent.core.agent.capability_manifest.async_session_factory",
         lambda: _FakeSession(),
         raising=False,
     )
     monkeypatch.setattr(
-        "crabagent.core.agent.capability_manifest.aggregate_tool_usage",
+        "bunnyagent.core.agent.capability_manifest.aggregate_tool_usage",
         _fake_aggregate,
         raising=False,
     )

@@ -8,8 +8,8 @@ memory tools. The default ``"interactive"`` mode keeps today's behaviour.
 
 from __future__ import annotations
 
-from crabagent.core.agent.agent_switch import filter_tool_registry
-from crabagent.core.agent.tools.registry import ToolRegistry
+from bunnyagent.core.agent.agent_switch import filter_tool_registry
+from bunnyagent.core.agent.tools.registry import ToolRegistry
 
 PARAMS = {"type": "object", "properties": {}}
 

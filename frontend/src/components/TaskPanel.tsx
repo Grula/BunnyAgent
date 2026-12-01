@@ -57,7 +57,7 @@ const ACTION_GROUPS: TaskGroup[] = [
   { key: "attention", label: "Needs attention", match: (t) => t.status === "failed" || t.status === "partial" },
   {
     key: "agent",
-    label: "CrabAgent is working",
+    label: "BunnyAgent is working",
     match: (t) => t.status === "in_progress" && (t.owner_type ?? "human") === "agent",
   },
   {

@@ -16,11 +16,11 @@ from pathlib import Path
 
 import pytest
 
-import crabagent.core.agent.agents as agents_module
-from crabagent.core.agent.agent_switch import filter_tool_registry
-from crabagent.core.agent.agents import get_delegation_tools
-from crabagent.core.agent.context import AgentContext
-from crabagent.core.agent.tools.registry import ToolRegistry
+import bunnyagent.core.agent.agents as agents_module
+from bunnyagent.core.agent.agent_switch import filter_tool_registry
+from bunnyagent.core.agent.agents import get_delegation_tools
+from bunnyagent.core.agent.context import AgentContext
+from bunnyagent.core.agent.tools.registry import ToolRegistry
 
 ALL_TOOLS = [
     "bash",
@@ -121,7 +121,7 @@ class TestSubAgentInheritsUnprunedPool:
             context.messages.append({"role": "assistant", "content": "done"})
             return context.messages
 
-        monkeypatch.setattr("crabagent.core.agent.loop.run_agent", fake_run_agent)
+        monkeypatch.setattr("bunnyagent.core.agent.loop.run_agent", fake_run_agent)
 
         full = _registry()
         # Parent (coder) narrowed its own view: browser denied by coder's profile.
@@ -162,7 +162,7 @@ class TestSubAgentInheritsUnprunedPool:
             context.messages.append({"role": "assistant", "content": "done"})
             return context.messages
 
-        monkeypatch.setattr("crabagent.core.agent.loop.run_agent", fake_run_agent)
+        monkeypatch.setattr("bunnyagent.core.agent.loop.run_agent", fake_run_agent)
 
         parent = AgentContext(workspace=Path.cwd(), tool_registry=_registry(["bash", "read"]))
         await agents_module.spawn_sub_agent("coder", "do it", parent)
@@ -178,7 +178,7 @@ def _patch_spawn(monkeypatch: pytest.MonkeyPatch, profile: dict, run_agent):
     monkeypatch.setattr(agents_module, "_classify_task", lambda task: "code")
     monkeypatch.setattr(agents_module, "inject_agent_lessons", _async_return("prompt"))
     monkeypatch.setattr(agents_module, "_load_shared_context", _async_return(""))
-    monkeypatch.setattr("crabagent.core.agent.loop.run_agent", run_agent)
+    monkeypatch.setattr("bunnyagent.core.agent.loop.run_agent", run_agent)
 
 
 def _profile(name: str, permissions: dict[str, str]) -> dict:
@@ -266,7 +266,7 @@ class TestSubAgentConfirmation:
 
 class TestBrowserFamilyPermission:
     def test_browser_key_covers_the_browser_tools_but_exact_entries_win(self):
-        from crabagent.core.agent.tools.registry import resolve_permission
+        from bunnyagent.core.agent.tools.registry import resolve_permission
 
         permissions = {"browser": "deny", "browser_screenshot": "auto"}
 

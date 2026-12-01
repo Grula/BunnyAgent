@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from crabagent.core.agent.tools import edit as edit_tool
+from bunnyagent.core.agent.tools import edit as edit_tool
 
 
 @pytest.fixture

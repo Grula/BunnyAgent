@@ -6,10 +6,10 @@ from pathlib import Path
 
 import pytest
 
-from crabagent.core.agent import agents as agents_module
-from crabagent.core.agent.agents import parse_agent_skills
-from crabagent.core.agent.skill.loader import SkillInfo, register_skill_tool, scope_skill_tool
-from crabagent.core.agent.tools.registry import ToolRegistry
+from bunnyagent.core.agent import agents as agents_module
+from bunnyagent.core.agent.agents import parse_agent_skills
+from bunnyagent.core.agent.skill.loader import SkillInfo, register_skill_tool, scope_skill_tool
+from bunnyagent.core.agent.tools.registry import ToolRegistry
 
 
 def _skills(*names: str) -> dict[str, SkillInfo]:
@@ -76,7 +76,7 @@ def test_parse_agent_skills(raw, expected):
 
 
 async def test_sub_agent_gets_only_its_own_skills(monkeypatch: pytest.MonkeyPatch):
-    from crabagent.core.agent.context import AgentContext
+    from bunnyagent.core.agent.context import AgentContext
 
     agent_def = {
         "name": "the_reviewer", "display_name": "Reviewer", "role": "r", "goal": "g", "backstory": "b",
@@ -97,7 +97,7 @@ async def test_sub_agent_gets_only_its_own_skills(monkeypatch: pytest.MonkeyPatc
         return sub_context.messages
 
     monkeypatch.setattr(agents_module, "run_agent", run_agent, raising=False)
-    monkeypatch.setattr("crabagent.core.agent.loop.run_agent", run_agent)
+    monkeypatch.setattr("bunnyagent.core.agent.loop.run_agent", run_agent)
     agents_module._running_sub_agents.clear()
     parent = AgentContext(workspace=Path("/tmp"), metadata={"user_id": 0})
     parent.tool_registry = _registry("plan", "docx", "strict-review", "code-review")
@@ -109,7 +109,7 @@ async def test_sub_agent_gets_only_its_own_skills(monkeypatch: pytest.MonkeyPatc
 
 
 async def test_sub_agent_inherits_unsaved_editor_warning_and_its_compaction_cap(monkeypatch: pytest.MonkeyPatch):
-    from crabagent.core.agent.context import AgentContext
+    from bunnyagent.core.agent.context import AgentContext
 
     agent_def = {
         "name": "coder", "display_name": "Coder", "role": "r", "goal": "g", "backstory": "",
@@ -128,7 +128,7 @@ async def test_sub_agent_inherits_unsaved_editor_warning_and_its_compaction_cap(
         sub_context.messages.append({"role": "assistant", "content": "done"})
         return sub_context.messages
 
-    monkeypatch.setattr("crabagent.core.agent.loop.run_agent", run_agent)
+    monkeypatch.setattr("bunnyagent.core.agent.loop.run_agent", run_agent)
     agents_module._running_sub_agents.clear()
     parent = AgentContext(workspace=Path("/tmp"), metadata={"user_id": 0, "unsaved_editor_file": "src/app.py"})
     parent.tool_registry = _registry()
@@ -154,7 +154,7 @@ async def test_sub_agent_inherits_unsaved_editor_warning_and_its_compaction_cap(
 async def agents_db(tmp_path, monkeypatch: pytest.MonkeyPatch):
     from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-    from crabagent.core import database as db
+    from bunnyagent.core import database as db
 
     engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path / 'agents.db'}")
     async with engine.begin() as conn:
@@ -165,7 +165,7 @@ async def agents_db(tmp_path, monkeypatch: pytest.MonkeyPatch):
 
 
 async def test_api_sets_narrows_and_resets_skills(agents_db):
-    from crabagent.serve.api import agent as api
+    from bunnyagent.serve.api import agent as api
 
     async with agents_db() as session:
         created = await api.create_agent_profile(
@@ -190,7 +190,7 @@ async def test_api_sets_narrows_and_resets_skills(agents_db):
 async def test_api_sets_and_clears_the_compaction_cap(agents_db):
     from fastapi import HTTPException
 
-    from crabagent.serve.api import agent as api
+    from bunnyagent.serve.api import agent as api
 
     async with agents_db() as session:
         created = await api.create_agent_profile(
@@ -218,8 +218,8 @@ async def test_api_sets_and_clears_the_compaction_cap(agents_db):
 
 
 async def test_profile_cap_reaches_the_chat_context(monkeypatch: pytest.MonkeyPatch):
-    from crabagent.core.agent.context import AgentContext
-    from crabagent.serve.api import prompt as prompt_api
+    from bunnyagent.core.agent.context import AgentContext
+    from bunnyagent.serve.api import prompt as prompt_api
 
     async def fake_get_agent(name):
         return {"name": name, "tool_permissions": {}, "skills": None, "compaction_max_tokens": 150_000}
@@ -245,8 +245,8 @@ async def test_profile_cap_reaches_the_chat_context(monkeypatch: pytest.MonkeyPa
     ],
 )
 async def test_chat_agent_sees_only_its_skills(monkeypatch: pytest.MonkeyPatch, agent, profile, offered, sub_pool):
-    from crabagent.core.agent.context import AgentContext
-    from crabagent.serve.api import prompt as prompt_api
+    from bunnyagent.core.agent.context import AgentContext
+    from bunnyagent.serve.api import prompt as prompt_api
 
     async def get_agent(name):
         return profile
@@ -269,15 +269,15 @@ async def test_chat_agent_sees_only_its_skills(monkeypatch: pytest.MonkeyPatch, 
 
 
 def test_project_skills_follow_the_chats_workspace(tmp_path, monkeypatch: pytest.MonkeyPatch):
-    from crabagent.core.config import settings
+    from bunnyagent.core.config import settings
 
     monkeypatch.setenv("HOME", str(tmp_path / "home"))  # no global skills in the way
 
     for project in ("alpha", "beta"):
-        skill = tmp_path / project / ".crabagent" / "skills" / "run-app"
+        skill = tmp_path / project / ".bunnyagent" / "skills" / "run-app"
         skill.mkdir(parents=True)
         (skill / "SKILL.md").write_text(f"---\nname: run-app\ndescription: run {project}\n---\nbody")
-    from crabagent.core.agent.skill.loader import discover_skills
+    from bunnyagent.core.agent.skill.loader import discover_skills
 
     alpha = discover_skills(settings.skill_discovery_dirs(tmp_path / "alpha"))
     beta = discover_skills(settings.skill_discovery_dirs(tmp_path / "beta"))
@@ -285,7 +285,7 @@ def test_project_skills_follow_the_chats_workspace(tmp_path, monkeypatch: pytest
 
     assert alpha["run-app"].description == "run alpha"
     assert beta["run-app"].description == "run beta"
-    # a project without its own run guide gets the general one CrabAgent ships
+    # a project without its own run guide gets the general one BunnyAgent ships
     assert empty["run-app"].location.parent.name == "skills"
     assert tmp_path not in empty["run-app"].location.parents
 
@@ -294,8 +294,8 @@ def test_project_skills_follow_the_chats_workspace(tmp_path, monkeypatch: pytest
 
 
 async def test_delegated_agent_can_ask_a_teammate_once(monkeypatch: pytest.MonkeyPatch):
-    from crabagent.core.agent.context import AgentContext
-    from crabagent.core.agent.tools import agent as agent_tools
+    from bunnyagent.core.agent.context import AgentContext
+    from bunnyagent.core.agent.tools import agent as agent_tools
 
     team = {
         "coder": {"name": "coder", "display_name": "Coder", "role": "Software Engineer", "goal": "g",
@@ -332,7 +332,7 @@ async def test_delegated_agent_can_ask_a_teammate_once(monkeypatch: pytest.Monke
         return sub_context.messages
 
     monkeypatch.setattr(agents_module, "run_agent", run_agent, raising=False)
-    monkeypatch.setattr("crabagent.core.agent.loop.run_agent", run_agent)
+    monkeypatch.setattr("bunnyagent.core.agent.loop.run_agent", run_agent)
     agents_module._running_sub_agents.clear()
     parent = AgentContext(workspace=Path("/tmp"), metadata={"user_id": 0})
     parent.tool_registry = ToolRegistry()
@@ -359,7 +359,7 @@ def _memory_registry() -> ToolRegistry:
 
 
 def test_chat_agent_does_not_get_a_denied_memory_tool():
-    from crabagent.core.agent.agent_switch import filter_tool_registry
+    from bunnyagent.core.agent.agent_switch import filter_tool_registry
 
     narrowed = filter_tool_registry(_memory_registry(), tool_permissions={"memory_forget": "deny"}, allow_delegation=True)
 
@@ -368,7 +368,7 @@ def test_chat_agent_does_not_get_a_denied_memory_tool():
 
 
 def test_memory_tools_still_survive_a_tool_whitelist():
-    from crabagent.core.agent.agent_switch import filter_tool_registry
+    from bunnyagent.core.agent.agent_switch import filter_tool_registry
 
     narrowed = filter_tool_registry(_memory_registry(), agent_tools=["read"], allow_delegation=True)
 
@@ -376,7 +376,7 @@ def test_memory_tools_still_survive_a_tool_whitelist():
 
 
 async def test_sub_agent_does_not_get_a_denied_memory_tool(monkeypatch: pytest.MonkeyPatch):
-    from crabagent.core.agent.context import AgentContext
+    from bunnyagent.core.agent.context import AgentContext
 
     agent_def = {"name": "coder", "display_name": "Coder", "role": "r", "goal": "g", "backstory": "",
                  "tool_permissions": {"memory_forget": "deny"}, "allow_delegation": False}
@@ -395,7 +395,7 @@ async def test_sub_agent_does_not_get_a_denied_memory_tool(monkeypatch: pytest.M
         return sub_context.messages
 
     monkeypatch.setattr(agents_module, "run_agent", run_agent, raising=False)
-    monkeypatch.setattr("crabagent.core.agent.loop.run_agent", run_agent)
+    monkeypatch.setattr("bunnyagent.core.agent.loop.run_agent", run_agent)
     agents_module._running_sub_agents.clear()
     parent = AgentContext(workspace=Path("/tmp"), metadata={"user_id": 0})
     parent.tool_registry = _memory_registry()
@@ -407,7 +407,7 @@ async def test_sub_agent_does_not_get_a_denied_memory_tool(monkeypatch: pytest.M
 
 
 def test_each_missing_capability_goes_to_one_specialist():
-    from crabagent.core.agent.agents import helpers_for
+    from bunnyagent.core.agent.agents import helpers_for
 
     no_web = {"web_search": "deny", "web_scrape": "deny", "browser": "deny", "create_tool": "deny"}
     coder = {"name": "coder", "tool_permissions": no_web}
@@ -433,13 +433,13 @@ def test_each_missing_capability_goes_to_one_specialist():
 
 
 def test_an_agent_that_lacks_nothing_gets_no_helper_line():
-    from crabagent.core.agent.agents import helpers_for
+    from bunnyagent.core.agent.agents import helpers_for
 
     assert helpers_for({"name": "a", "tool_permissions": {}}, [{"name": "b", "tool_permissions": {"bash": "deny"}}]) == []
 
 
 def test_the_natural_owner_wins_a_tie():
-    from crabagent.core.agent.agents import helpers_for
+    from bunnyagent.core.agent.agents import helpers_for
 
     coder = {"name": "coder", "tool_permissions": {"web_search": "deny", "web_scrape": "deny"}}
     same_size = {"bash": "deny", "edit": "deny", "write": "deny"}
@@ -449,7 +449,7 @@ def test_the_natural_owner_wins_a_tie():
 
 
 def test_a_read_only_agent_is_not_offered_someone_to_edit_files():
-    from crabagent.core.agent.agents import helpers_for
+    from bunnyagent.core.agent.agents import helpers_for
 
     reviewer = {"name": "the_reviewer", "tool_permissions": {"edit": "deny", "write": "deny"}}
     coder = {"name": "coder", "tool_permissions": {}}
@@ -458,7 +458,7 @@ def test_a_read_only_agent_is_not_offered_someone_to_edit_files():
 
 
 def test_nobody_is_offered_as_a_git_diff_helper():
-    from crabagent.core.agent.agents import helpers_for
+    from bunnyagent.core.agent.agents import helpers_for
 
     researcher = {"name": "ml_researcher", "tool_permissions": {"git_diff": "deny", "bash": "deny"}}
     architect = {"name": "architect", "tool_permissions": {"bash": "deny", "edit": "deny", "write": "deny"}}
@@ -475,7 +475,7 @@ async def test_shared_notes_keep_the_newest_within_a_budget(monkeypatch: pytest.
     async def get_all(session_id):
         return notes
 
-    monkeypatch.setattr("crabagent.core.database.shared_memory_get_all", get_all)
+    monkeypatch.setattr("bunnyagent.core.database.shared_memory_get_all", get_all)
     block = await agents_module._load_shared_context("s")
 
     assert "### note-19" in block and "### note-15" in block  # newest kept
@@ -488,7 +488,7 @@ async def test_a_single_huge_note_is_cut_with_a_pointer(monkeypatch: pytest.Monk
     async def get_all(session_id):
         return [{"key": "dump", "value": "y" * 20000, "author": ""}]
 
-    monkeypatch.setattr("crabagent.core.database.shared_memory_get_all", get_all)
+    monkeypatch.setattr("bunnyagent.core.database.shared_memory_get_all", get_all)
     block = await agents_module._load_shared_context("s")
 
     assert "shared_get('dump')" in block
@@ -499,7 +499,7 @@ async def test_small_sessions_are_unchanged(monkeypatch: pytest.MonkeyPatch):
     async def get_all(session_id):
         return [{"key": "scope", "value": "Only src/api.", "author": "architect"}]
 
-    monkeypatch.setattr("crabagent.core.database.shared_memory_get_all", get_all)
+    monkeypatch.setattr("bunnyagent.core.database.shared_memory_get_all", get_all)
     block = await agents_module._load_shared_context("s")
 
     assert "### scope (by architect)\nOnly src/api." in block

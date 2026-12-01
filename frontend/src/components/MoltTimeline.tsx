@@ -123,7 +123,7 @@ export default function MoltTimeline({ sessionId, collapsible }: Props) {
               )}
             >
               <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                <span className="text-[var(--brand)]">🦀</span>
+                <span className="text-[var(--brand)]">🐰</span>
                 <span className="truncate text-[var(--text-primary)]">
                   {m.description}
                 </span>

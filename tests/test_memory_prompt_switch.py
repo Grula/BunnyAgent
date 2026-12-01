@@ -5,9 +5,9 @@ from __future__ import annotations
 import pytest
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from crabagent.core import database as db
-from crabagent.core.agent import agents
-from crabagent.core.config import settings
+from bunnyagent.core import database as db
+from bunnyagent.core.agent import agents
+from bunnyagent.core.config import settings
 
 
 @pytest.fixture

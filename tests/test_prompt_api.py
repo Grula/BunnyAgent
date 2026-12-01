@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from crabagent.serve.api import prompt as prompt_api
+from bunnyagent.serve.api import prompt as prompt_api
 
 
 def test_save_image_temp_writes_file_and_returns_metadata(tmp_path: Path, monkeypatch):
@@ -69,7 +69,7 @@ async def _owned_conversation(*args):
 async def test_running_prompt_accepts_followup_without_starting_second_run(monkeypatch):
     from types import SimpleNamespace
 
-    from crabagent.core.agent.context import AgentContext
+    from bunnyagent.core.agent.context import AgentContext
 
     context = AgentContext(workspace=Path.cwd())
     context.metadata["_accept_followups"] = True
@@ -90,7 +90,7 @@ async def test_running_prompt_accepts_followup_without_starting_second_run(monke
     assert context.metadata["attached_image_paths"] == [block["file_path"]]
     context.model = "gpt-4o"
     context.messages = [{"role": "user", "content": context.metadata["_pending_user_messages"][0]}]
-    from crabagent.core.agent.loop import _build_messages
+    from bunnyagent.core.agent.loop import _build_messages
     assert block["file_path"] in _build_messages(context)[0]["content"][2]["text"]
 
 
@@ -99,7 +99,7 @@ async def test_running_prompt_followup_carries_the_open_editor_file(monkeypatch,
     """A follow-up sent mid-run must keep the open-file block the new-run path adds."""
     from types import SimpleNamespace
 
-    from crabagent.core.agent.context import AgentContext
+    from bunnyagent.core.agent.context import AgentContext
 
     (tmp_path / "app.py").write_text("print('disk')\n", encoding="utf-8")
     context = AgentContext(workspace=tmp_path)
@@ -134,7 +134,7 @@ async def test_running_prompt_followup_carries_the_open_editor_file(monkeypatch,
 async def test_running_prompt_followup_without_open_file_is_unchanged(monkeypatch):
     from types import SimpleNamespace
 
-    from crabagent.core.agent.context import AgentContext
+    from bunnyagent.core.agent.context import AgentContext
 
     context = AgentContext(workspace=Path.cwd())
     context.metadata["_accept_followups"] = True
@@ -156,7 +156,7 @@ async def test_finishing_prompt_does_not_accept_followup(monkeypatch):
 
     from fastapi import HTTPException
 
-    from crabagent.core.agent.context import AgentContext
+    from bunnyagent.core.agent.context import AgentContext
 
     context = AgentContext(workspace=Path.cwd())
     monkeypatch.setattr(prompt_api, "get_owned_conversation", _owned_conversation)
@@ -170,7 +170,7 @@ async def test_finishing_prompt_does_not_accept_followup(monkeypatch):
 def test_chat_route_is_served_by_prompt_async():
     """A helper inserted above prompt_async once took over its @router.post decorator,
     and every chat message failed with 422 'query.context: Field required'."""
-    from crabagent.serve.api import prompt as prompt_api
+    from bunnyagent.serve.api import prompt as prompt_api
 
     routes = {
         (route.path, method): route.endpoint
@@ -183,8 +183,8 @@ def test_chat_route_is_served_by_prompt_async():
 
 def test_switch_message_hints_follow_the_agents_own_tools(monkeypatch):
     """The saved agent-switch message describes the profile's tools, not the global pool."""
-    from crabagent.core.agent.agents import _CAPABILITY_BROWSER, _CAPABILITY_NO_HANDS, capability_hint_lines
-    from crabagent.core.agent.tools.registry import ToolRegistry
+    from bunnyagent.core.agent.agents import _CAPABILITY_BROWSER, _CAPABILITY_NO_HANDS, capability_hint_lines
+    from bunnyagent.core.agent.tools.registry import ToolRegistry
 
     pool = ToolRegistry()
     for name in ("read", "grep", "edit", "write", "bash", "computer_observe", "computer_act", "delegate_task"):

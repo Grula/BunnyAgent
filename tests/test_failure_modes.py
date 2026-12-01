@@ -1,6 +1,6 @@
 """Tests for the known failure-modes preamble (W5).
 
-Contract under test: ``crabagent.core.agent.failure_modes``
+Contract under test: ``bunnyagent.core.agent.failure_modes``
 
 * ``known_failure_modes(max_items=5)`` -> list of ``{"anti_pattern", "alternative"}``
   dicts, capped at ``max_items`` and never more than 5 total.
@@ -12,7 +12,7 @@ One test per behaviour rule in the spec.
 
 from __future__ import annotations
 
-from crabagent.core.agent.failure_modes import inject_failure_modes, known_failure_modes
+from bunnyagent.core.agent.failure_modes import inject_failure_modes, known_failure_modes
 
 HEADING = "Known failure modes to avoid:"
 

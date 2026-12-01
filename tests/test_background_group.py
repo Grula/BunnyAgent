@@ -6,8 +6,8 @@ import pytest
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from crabagent.core import database as db
-from crabagent.core.agent import agents, background, background_group
+from bunnyagent.core import database as db
+from bunnyagent.core.agent import agents, background, background_group
 from tests.test_background_delegation import context
 
 
@@ -161,7 +161,7 @@ async def test_cancel_during_start(session_factory, monkeypatch):
 
 
 async def test_recovery_and_tools(session_factory, monkeypatch):
-    from crabagent.core.agent.tools.agent import background_group_start, background_group_status
+    from bunnyagent.core.agent.tools.agent import background_group_start, background_group_status
     async def agent(_): return {"name": "a"}
     monkeypatch.setattr(agents, "get_agent", agent)
     async with session_factory() as conn:
@@ -424,9 +424,9 @@ async def test_cross_process_group_cancel_waits_for_cleanup(session_factory, tmp
 import asyncio, sys
 from pathlib import Path
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
-from crabagent.core import database as db
-from crabagent.core.agent import background_group
-from crabagent.core.agent.context import AgentContext
+from bunnyagent.core import database as db
+from bunnyagent.core.agent import background_group
+from bunnyagent.core.agent.context import AgentContext
 async def main():
     engine = create_async_engine("sqlite+aiosqlite:///" + sys.argv[1])
     db.async_session_factory = async_sessionmaker(engine, expire_on_commit=False)
@@ -462,8 +462,8 @@ async def test_forwarded_group_start_executed_by_owner_process(session_factory, 
 import asyncio, sys
 from pathlib import Path
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-from crabagent.core import database as db
-from crabagent.core.agent import agents, background
+from bunnyagent.core import database as db
+from bunnyagent.core.agent import agents, background
 
 
 async def agent(_):
@@ -492,7 +492,7 @@ asyncio.run(main())
     proc = subprocess.Popen([sys.executable, "-c", code, str(database), str(owner_ready)],
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     try:
-        # The child's import of crabagent.core.database alone costs ~2s (mostly
+        # The child's import of bunnyagent.core.database alone costs ~2s (mostly
         # litellm), so an idle start takes ~3.5s and a machine at 2x CPU
         # oversubscription has been measured at 12-25s. Wait on a generous
         # deadline instead of a fixed 5s budget, and report a child that dies

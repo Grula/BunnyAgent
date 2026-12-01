@@ -5,9 +5,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from crabagent.core.agent.context import AgentContext
-from crabagent.core.agent.tools.registry import ToolRegistry
-from crabagent.core.goals import scheduler, service, tools
+from bunnyagent.core.agent.context import AgentContext
+from bunnyagent.core.agent.tools.registry import ToolRegistry
+from bunnyagent.core.goals import scheduler, service, tools
 
 
 @pytest.mark.asyncio
@@ -237,13 +237,13 @@ async def test_account_goal_usage_records_normal_turn_and_ignores_negative_token
     ],
 )
 def test_goal_continuation_stops_after_failed_turn(snapshot, metadata, expected):
-    from crabagent.serve.api.prompt import _should_continue_goal
+    from bunnyagent.serve.api.prompt import _should_continue_goal
 
     assert _should_continue_goal(snapshot, metadata) is expected
 
 
 def test_a_stopped_turn_does_not_finalize_the_goal():
-    from crabagent.serve.api.prompt import _should_finalize_goal
+    from bunnyagent.serve.api.prompt import _should_finalize_goal
 
     assert _should_finalize_goal({"goal_id": 1}) is True
     assert _should_finalize_goal({"goal_id": 1, "_goal_status_updated": True}) is False
@@ -251,7 +251,7 @@ def test_a_stopped_turn_does_not_finalize_the_goal():
 
 
 def test_goal_continuation_preserves_selected_model_and_provider():
-    from crabagent.serve.api.prompt import PromptRequest, _goal_continuation_request
+    from bunnyagent.serve.api.prompt import PromptRequest, _goal_continuation_request
 
     request = PromptRequest(
         message="Initial goal request",
@@ -305,7 +305,7 @@ async def test_goal_tools_register_and_checkpoint_emit_event(monkeypatch: pytest
     async def fake_emit(event):
         emitted.append(event)
 
-    monkeypatch.setattr("crabagent.core.database.async_session_factory", lambda: FakeSession())
+    monkeypatch.setattr("bunnyagent.core.database.async_session_factory", lambda: FakeSession())
     monkeypatch.setattr(tools, "get_current_goal", fake_current)
     monkeypatch.setattr(tools, "checkpoint_goal", fake_checkpoint)
     context.event_bus.emit = fake_emit

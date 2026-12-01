@@ -8,8 +8,8 @@ import datetime
 import pytest
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from crabagent.core.database import Base
-from crabagent.core.task import request_service as rs
+from bunnyagent.core.database import Base
+from bunnyagent.core.task import request_service as rs
 
 
 @pytest.fixture

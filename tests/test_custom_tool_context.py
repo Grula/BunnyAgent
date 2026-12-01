@@ -6,7 +6,7 @@ Two behaviours are pinned here:
     parameter and receive the live execution context (``AgentContext``-shaped)
     when it is invoked through ``ToolRegistry.execute(..., context=...)``.
 (B) The ``create_tool`` / ``update_tool`` schemas must advertise the supported
-    authoring surface: ``async def`` is allowed, ``crabagent`` imports are
+    authoring surface: ``async def`` is allowed, ``bunnyagent`` imports are
     allowed, and an optional ``context`` parameter is available.
 
 Written before the implementation: tests 1, 2, 4 and 5 are expected to fail.
@@ -19,8 +19,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from crabagent.core.agent.tools.registry import ToolRegistry
-from crabagent.core.tool_loader import _make_tool_handler
+from bunnyagent.core.agent.tools.registry import ToolRegistry
+from bunnyagent.core.tool_loader import _make_tool_handler
 
 PARAMS_X = {
     "type": "object",
@@ -99,9 +99,9 @@ async def test_tool_without_context_param_still_works():
 
 
 def _code_description(tool_name: str) -> str:
-    from crabagent.core.agent.tools import custom_tool  # noqa: F401  (ensures registration)
+    from bunnyagent.core.agent.tools import custom_tool  # noqa: F401  (ensures registration)
 
-    from crabagent.core.agent.tools.registry import registry
+    from bunnyagent.core.agent.tools.registry import registry
 
     info = registry.get(tool_name)
     assert info is not None, f"{tool_name} is not registered"
@@ -111,7 +111,7 @@ def _code_description(tool_name: str) -> str:
 
 
 def test_create_tool_description_documents_async_and_context():
-    """(B) create_tool must advertise async run(), crabagent imports and context."""
+    """(B) create_tool must advertise async run(), bunnyagent imports and context."""
     desc = _code_description("create_tool")
     lowered = desc.lower()
 

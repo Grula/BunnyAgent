@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from crabagent.core.agent.context import AgentContext
-from crabagent.core.agent.tools.registry import ToolRegistry
+from bunnyagent.core.agent.context import AgentContext
+from bunnyagent.core.agent.tools.registry import ToolRegistry
 
 
 @pytest.mark.asyncio
@@ -369,7 +369,7 @@ async def test_invalid_arguments_never_confirm_and_never_snapshot(tmp_path):
     assert confirmed == []
     assert calls == []
     assert "_pending_molt_files" not in ctx.metadata
-    assert not (tmp_path / ".crabagent").exists(), "no staged copy for a rejected call"
+    assert not (tmp_path / ".bunnyagent").exists(), "no staged copy for a rejected call"
 
 
 @pytest.mark.asyncio
@@ -407,7 +407,7 @@ async def test_valid_call_confirms_then_snapshots_exactly_once(tmp_path):
     assert calls == ["handler"]
     assert len(snapshots) == 1
     assert snapshots[0]["file_path"] == str(tmp_path / "notes.txt")
-    staged = list((tmp_path / ".crabagent" / "molts" / "_staging").rglob("notes.txt"))
+    staged = list((tmp_path / ".bunnyagent" / "molts" / "_staging").rglob("notes.txt"))
     assert len(staged) == 1
     assert staged[0].read_text(encoding="utf-8") == "old\n"
 
@@ -436,7 +436,7 @@ async def test_snapshot_stages_a_workspace_relative_path_when_cwd_differs(tmp_pa
 
     await registry.execute("write", {"file_path": "sub/notes.txt", "content": "new\n"}, context=ctx)
 
-    staged = list((workspace / ".crabagent" / "molts" / "_staging").rglob("notes.txt"))
+    staged = list((workspace / ".bunnyagent" / "molts" / "_staging").rglob("notes.txt"))
     assert len(staged) == 1
     assert staged[0].read_text(encoding="utf-8") == "old\n"
     assert "_pending_molt_files" in ctx.metadata
@@ -452,7 +452,7 @@ async def test_snapshot_stages_a_home_relative_path_inside_the_workspace(tmp_pat
 
     await registry.execute("write", {"file_path": "~/notes.txt", "content": "new\n"}, context=ctx)
 
-    staged = list((tmp_path / ".crabagent" / "molts" / "_staging").rglob("notes.txt"))
+    staged = list((tmp_path / ".bunnyagent" / "molts" / "_staging").rglob("notes.txt"))
     assert len(staged) == 1
     assert staged[0].read_text(encoding="utf-8") == "old\n"
 
@@ -472,4 +472,4 @@ async def test_snapshot_stages_nothing_for_a_path_outside_the_workspace(tmp_path
 
         assert result == "ok"  # staging never raises
         assert "_pending_molt_files" not in ctx.metadata
-    assert not (workspace / ".crabagent").exists()
+    assert not (workspace / ".bunnyagent").exists()

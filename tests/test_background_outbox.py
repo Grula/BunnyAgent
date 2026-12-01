@@ -1,7 +1,7 @@
 import pytest
 
-from crabagent.core import database as db
-from crabagent.core.agent import background_outbox
+from bunnyagent.core import database as db
+from bunnyagent.core.agent import background_outbox
 from tests.test_background_delegation import session_factory  # noqa: F401
 
 
@@ -66,7 +66,7 @@ async def test_authorization_races_terminal_commit(session_factory):
 
 
 async def test_revoke_and_recovery_are_scoped(session_factory):
-    from crabagent.core.agent import background
+    from bunnyagent.core.agent import background
     scope = (1, "session", "main")
     async with session_factory() as conn:
         for group_id in ("keep", "revoke"):

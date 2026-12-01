@@ -1,6 +1,6 @@
 """Tests for the read-only ``agent_runs_inspect`` builtin tool.
 
-The tool lives in ``src/crabagent/core/agent/tools/agent_runs.py`` and must:
+The tool lives in ``src/bunnyagent/core/agent/tools/agent_runs.py`` and must:
 - register itself as ``agent_runs_inspect`` in the global tool registry,
 - SELECT (read-only) from the ``agent_runs`` table for the current user,
 - render a markdown table plus an aggregate header,
@@ -17,11 +17,11 @@ from pathlib import Path
 import pytest
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from crabagent.core import database as db
-from crabagent.core.agent.context import AgentContext
-from crabagent.core.agent.tools.registry import registry
+from bunnyagent.core import database as db
+from bunnyagent.core.agent.context import AgentContext
+from bunnyagent.core.agent.tools.registry import registry
 
-_MODULE = "crabagent.core.agent.tools.agent_runs"
+_MODULE = "bunnyagent.core.agent.tools.agent_runs"
 
 # Long enough to be truncated to 80 chars by the tool.
 _LONG_SUMMARY = (

@@ -2,8 +2,8 @@
 
 These tests deliberately do not enable automatic delivery.
 """
-from crabagent.core.database import Message
-from crabagent.serve.services.message import message_to_dict
+from bunnyagent.core.database import Message
+from bunnyagent.serve.services.message import message_to_dict
 
 
 def test_task_result_card_is_not_a_safe_background_payload_channel():

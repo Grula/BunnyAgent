@@ -13,8 +13,8 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from crabagent.core import database as db_module
-from crabagent.core.fts import sync_index
+from bunnyagent.core import database as db_module
+from bunnyagent.core.fts import sync_index
 
 _SCHEMA = [
     """CREATE TABLE app_settings (
@@ -119,7 +119,7 @@ async def test_scheduler_process_lock_persists_updated_at(session_factory):
     It must set the NOT NULL updated_at column, otherwise every lock
     acquisition fails with IntegrityError and dedup breaks.
     """
-    from crabagent.serve.scheduler import SchedulerService
+    from bunnyagent.serve.scheduler import SchedulerService
 
     sched = SchedulerService.__new__(SchedulerService)  # skip __init__ (no real scheduler)
     sched._own_pid = 424242
@@ -140,7 +140,7 @@ async def test_interactive_write_tracker_counts_only_api_writes():
     import asyncio
     from types import SimpleNamespace
 
-    from crabagent.serve.app import InteractiveWriteTrackerMiddleware
+    from bunnyagent.serve.app import InteractiveWriteTrackerMiddleware
 
     state = SimpleNamespace(interactive_busy=0)
     seen = []

@@ -4,11 +4,11 @@ from pathlib import Path
 
 import pytest
 
-from crabagent.core.agent import agents as agents_module
-from crabagent.core.agent.context import AgentContext
-from crabagent.core.agent.recent_failures import MAX_AGE_SECONDS, STORE_KEY, failures_block, note_check_result
-from crabagent.core.agent.tools.registry import ToolRegistry
-from crabagent.core.event import AgentEvent, EventType
+from bunnyagent.core.agent import agents as agents_module
+from bunnyagent.core.agent.context import AgentContext
+from bunnyagent.core.agent.recent_failures import MAX_AGE_SECONDS, STORE_KEY, failures_block, note_check_result
+from bunnyagent.core.agent.tools.registry import ToolRegistry
+from bunnyagent.core.event import AgentEvent, EventType
 
 FAILED = "FAILED: 1 failed, 3 passed in 0.2s (pytest, exit code 1)\n\n1. tests/test_x.py::test_y\n   assert 1 == 2"
 
@@ -74,7 +74,7 @@ async def test_the_next_coder_brief_gets_the_last_failure(monkeypatch: pytest.Mo
         sub_context.messages.append({"role": "assistant", "content": "done"})
         return sub_context.messages
 
-    monkeypatch.setattr("crabagent.core.agent.loop.run_agent", run_agent)
+    monkeypatch.setattr("bunnyagent.core.agent.loop.run_agent", run_agent)
     agents_module._running_sub_agents.clear()
 
     def coder_registry():

@@ -3,9 +3,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from crabagent.core.agent.tools import bash as bash_tool
-from crabagent.core.agent.tools.read import read_file
-from crabagent.core.agent.tools.text_encoding import StreamDecoder, decode_file
+from bunnyagent.core.agent.tools import bash as bash_tool
+from bunnyagent.core.agent.tools.read import read_file
+from bunnyagent.core.agent.tools.text_encoding import StreamDecoder, decode_file
 
 
 @pytest.mark.parametrize("encoding", ["utf-8", "utf-8-sig", "utf-16", "utf-32", "gb18030"])

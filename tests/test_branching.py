@@ -2,7 +2,7 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from crabagent.core.database import Base, Conversation, Message
+from bunnyagent.core.database import Base, Conversation, Message
 
 
 @pytest.fixture

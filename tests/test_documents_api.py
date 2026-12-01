@@ -7,7 +7,7 @@ import pytest
 from fastapi import HTTPException
 from fastapi.responses import JSONResponse
 
-from crabagent.serve.api import documents
+from bunnyagent.serve.api import documents
 
 
 class FakeOfficeManager:

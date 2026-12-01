@@ -13,17 +13,17 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 COPY pyproject.toml Makefile ./
 COPY src/ ./src/
-COPY --from=frontend /app/frontend/dist /app/src/crabagent/static
+COPY --from=frontend /app/frontend/dist /app/src/bunnyagent/static
 
 RUN pip install --no-cache-dir '.[serve]'
 
 EXPOSE 5210
 
 VOLUME ["/data"]
-ENV CRAB_DB_URL=sqlite+aiosqlite:////data/crabagent.db
+ENV BUNNY_DB_URL=sqlite+aiosqlite:////data/bunnyagent.db
 
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
     CMD curl -f http://localhost:5210/health || exit 1
 
-ENTRYPOINT ["crabagent"]
+ENTRYPOINT ["bunnyagent"]
 CMD ["--serve"]

@@ -5,9 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from crabagent.core.agent import agents as agents_module
-from crabagent.core.agent.context import AgentContext
-from crabagent.core.agent.tools.registry import ToolRegistry
+from bunnyagent.core.agent import agents as agents_module
+from bunnyagent.core.agent.context import AgentContext
+from bunnyagent.core.agent.tools.registry import ToolRegistry
 
 
 # ── tool sets ─────────────────────────────────────────────────────────
@@ -188,8 +188,8 @@ class TestInjectAgentLessons:
         async def fake_search_vector(*a, **kw):
             return []
 
-        monkeypatch.setattr("crabagent.core.database.agent_memory_get_by_agent", fake_get_by_agent)
-        monkeypatch.setattr("crabagent.core.database.agent_memory_search_vector", fake_search_vector)
+        monkeypatch.setattr("bunnyagent.core.database.agent_memory_get_by_agent", fake_get_by_agent)
+        monkeypatch.setattr("bunnyagent.core.database.agent_memory_search_vector", fake_search_vector)
 
         result = await agents_module.inject_agent_lessons("original", user_id=1, agent_name="coder")
         assert result == "original"
@@ -205,8 +205,8 @@ class TestInjectAgentLessons:
         async def fake_search_vector(*a, **kw):
             return []
 
-        monkeypatch.setattr("crabagent.core.database.agent_memory_get_by_agent", fake_get_by_agent)
-        monkeypatch.setattr("crabagent.core.database.agent_memory_search_vector", fake_search_vector)
+        monkeypatch.setattr("bunnyagent.core.database.agent_memory_get_by_agent", fake_get_by_agent)
+        monkeypatch.setattr("bunnyagent.core.database.agent_memory_search_vector", fake_search_vector)
 
         result = await agents_module.inject_agent_lessons("base prompt", user_id=1, agent_name="coder")
 
@@ -223,7 +223,7 @@ class TestInjectAgentLessons:
 class TestBuildMemoryPrompt:
     @pytest.fixture(autouse=True)
     def _switched_on(self, monkeypatch: pytest.MonkeyPatch):
-        from crabagent.core.config import settings
+        from bunnyagent.core.config import settings
 
         monkeypatch.setattr(settings, "memory_prompt_enabled", True)
 
@@ -242,8 +242,8 @@ class TestBuildMemoryPrompt:
         async def fake_search_vector(*a, **kw):
             return []
 
-        monkeypatch.setattr("crabagent.core.database.agent_memory_get_by_type", fake_get_by_type)
-        monkeypatch.setattr("crabagent.core.database.agent_memory_search_vector", fake_search_vector)
+        monkeypatch.setattr("bunnyagent.core.database.agent_memory_get_by_type", fake_get_by_type)
+        monkeypatch.setattr("bunnyagent.core.database.agent_memory_search_vector", fake_search_vector)
 
         result = await agents_module.build_memory_prompt(user_id=1, query="test")
 
@@ -260,8 +260,8 @@ class TestBuildMemoryPrompt:
                 {"key": "pref:lang", "content": "Prefer Python.", "memory_type": "user_preference", "importance": 0.9},
             ]
 
-        monkeypatch.setattr("crabagent.core.database.agent_memory_get_by_type", fake_get_by_type)
-        monkeypatch.setattr("crabagent.core.database.agent_memory_search_vector", fake_search_vector)
+        monkeypatch.setattr("bunnyagent.core.database.agent_memory_get_by_type", fake_get_by_type)
+        monkeypatch.setattr("bunnyagent.core.database.agent_memory_search_vector", fake_search_vector)
 
         result = await agents_module.build_memory_prompt(user_id=1, query="how to code")
 
@@ -280,7 +280,7 @@ class TestSubAgentUsage:
         async def fake_batch_create(records):
             captured.extend(records)
 
-        monkeypatch.setattr("crabagent.core.database.token_usage_batch_create", fake_batch_create)
+        monkeypatch.setattr("bunnyagent.core.database.token_usage_batch_create", fake_batch_create)
 
         parent = AgentContext(workspace=Path.cwd())
         parent.metadata.update({"user_id": 7, "session_id": "sess-1", "branch_id": "feature"})
@@ -322,7 +322,7 @@ class TestSubAgentUsage:
             nonlocal called
             called = True
 
-        monkeypatch.setattr("crabagent.core.database.token_usage_batch_create", fake_batch_create)
+        monkeypatch.setattr("bunnyagent.core.database.token_usage_batch_create", fake_batch_create)
         parent = AgentContext(workspace=Path.cwd())
         child = AgentContext(workspace=Path.cwd())
         child.usage_records = [{"prompt_tokens": 1, "completion_tokens": 1}]
@@ -369,7 +369,7 @@ class TestSpawnSubAgent:
             context.messages.append({"role": "assistant", "content": "done"})
             return context.messages
 
-        monkeypatch.setattr("crabagent.core.agent.loop.run_agent", fake_run_agent)
+        monkeypatch.setattr("bunnyagent.core.agent.loop.run_agent", fake_run_agent)
 
         project = tmp_path / "project"
         project.mkdir()
@@ -403,7 +403,7 @@ class TestSpawnSubAgent:
             context.messages.append({"role": "assistant", "content": "task done"})
             return context.messages
 
-        monkeypatch.setattr("crabagent.core.agent.loop.run_agent", fake_run_agent)
+        monkeypatch.setattr("bunnyagent.core.agent.loop.run_agent", fake_run_agent)
 
         parent = AgentContext(workspace=Path.cwd())
         parent.metadata["session_id"] = "sess-1"
@@ -429,7 +429,7 @@ class TestSpawnSubAgent:
             context.messages.append({"role": "assistant", "content": "done"})
             return context.messages
 
-        monkeypatch.setattr("crabagent.core.agent.loop.run_agent", fake_run_agent)
+        monkeypatch.setattr("bunnyagent.core.agent.loop.run_agent", fake_run_agent)
         parent = AgentContext(workspace=Path.cwd(), tool_registry=ToolRegistry())
         parent.metadata["session_id"] = "background-test-session"
         await agents_module.spawn_sub_agent("coder", "task", parent, background=True)
@@ -452,9 +452,9 @@ class TestSpawnSubAgent:
         monkeypatch.setattr(agents_module, "_classify_task", lambda task: "code")
         monkeypatch.setattr(agents_module, "inject_agent_lessons", _async_return("prompt with lessons"))
         monkeypatch.setattr(agents_module, "_load_shared_context", _async_return("shared facts"))
-        monkeypatch.setattr("crabagent.core.database.shared_memory_put", _async_return(None))
-        monkeypatch.setattr("crabagent.core.database.agent_memory_upsert", _async_return(None))
-        monkeypatch.setattr("crabagent.core.database.task_record_create", _async_return(None))
+        monkeypatch.setattr("bunnyagent.core.database.shared_memory_put", _async_return(None))
+        monkeypatch.setattr("bunnyagent.core.database.agent_memory_upsert", _async_return(None))
+        monkeypatch.setattr("bunnyagent.core.database.task_record_create", _async_return(None))
         monkeypatch.setattr(agents_module, "_llm_reflect_lesson", _async_return(None))
 
         async def fake_run_agent(context, query):
@@ -463,7 +463,7 @@ class TestSpawnSubAgent:
             context.messages.append({"role": "assistant", "content": "task done"})
             return context.messages
 
-        monkeypatch.setattr("crabagent.core.agent.loop.run_agent", fake_run_agent)
+        monkeypatch.setattr("bunnyagent.core.agent.loop.run_agent", fake_run_agent)
 
         parent = AgentContext(workspace=Path.cwd(), tool_registry=ToolRegistry())
         parent.messages = [
@@ -498,14 +498,14 @@ class TestSpawnSubAgent:
         monkeypatch.setattr(agents_module, "_classify_task", lambda task: "code")
         monkeypatch.setattr(agents_module, "inject_agent_lessons", _async_return("prompt with lessons"))
         monkeypatch.setattr(agents_module, "_load_shared_context", _async_return(""))
-        monkeypatch.setattr("crabagent.core.database.task_record_create", _async_return(None))
-        monkeypatch.setattr("crabagent.core.database.agent_memory_upsert", _async_return(None))
+        monkeypatch.setattr("bunnyagent.core.database.task_record_create", _async_return(None))
+        monkeypatch.setattr("bunnyagent.core.database.agent_memory_upsert", _async_return(None))
         monkeypatch.setattr(agents_module, "_llm_reflect_lesson", _async_return(None))
 
         async def failing_run_agent(context, query):
             raise RuntimeError("sub failed")
 
-        monkeypatch.setattr("crabagent.core.agent.loop.run_agent", failing_run_agent)
+        monkeypatch.setattr("bunnyagent.core.agent.loop.run_agent", failing_run_agent)
 
         parent = AgentContext(workspace=Path.cwd())
         parent.metadata["session_id"] = "sess-1"
@@ -540,12 +540,12 @@ class TestSpawnSubAgent:
         async def fake_task_record(**kwargs):
             recorded["task_record"] = kwargs
 
-        monkeypatch.setattr("crabagent.core.database.task_record_create", fake_task_record)
-        monkeypatch.setattr("crabagent.core.database.agent_memory_upsert", _async_return(None))
+        monkeypatch.setattr("bunnyagent.core.database.task_record_create", fake_task_record)
+        monkeypatch.setattr("bunnyagent.core.database.agent_memory_upsert", _async_return(None))
         monkeypatch.setattr(agents_module, "_llm_reflect_lesson", _async_return(None))
 
         async def setup_failed_run_agent(context, query):
-            from crabagent.core.event import AgentEvent, EventType
+            from bunnyagent.core.event import AgentEvent, EventType
 
             context.metadata["_run_error"] = True
             await context.event_bus.emit(
@@ -556,7 +556,7 @@ class TestSpawnSubAgent:
             )
             return context.messages
 
-        monkeypatch.setattr("crabagent.core.agent.loop.run_agent", setup_failed_run_agent)
+        monkeypatch.setattr("bunnyagent.core.agent.loop.run_agent", setup_failed_run_agent)
 
         parent = AgentContext(workspace=Path.cwd())
         parent.metadata["session_id"] = "sess-1"
@@ -597,8 +597,8 @@ class TestLessonsStayInTheirWorkspace:
                  "category": "failed_approach", "workspace_path": "", "importance": 0.9, "_similarity": 0.9},
             ]
 
-        monkeypatch.setattr("crabagent.core.database.agent_memory_get_by_agent", fake_get_by_agent)
-        monkeypatch.setattr("crabagent.core.database.agent_memory_search_vector", fake_search_vector)
+        monkeypatch.setattr("bunnyagent.core.database.agent_memory_get_by_agent", fake_get_by_agent)
+        monkeypatch.setattr("bunnyagent.core.database.agent_memory_search_vector", fake_search_vector)
 
         out = await agents_module.inject_agent_lessons(
             "", user_id=1, agent_name="coder", task_hint="tests", workspace_path="/proj/go")
@@ -611,7 +611,7 @@ class TestLessonsStayInTheirWorkspace:
     async def test_own_lessons_query_keeps_this_workspace_and_general_ones(self, monkeypatch: pytest.MonkeyPatch):
         from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-        from crabagent.core import database as db
+        from bunnyagent.core import database as db
 
         engine = create_async_engine("sqlite+aiosqlite:///:memory:")
         async with engine.begin() as conn:

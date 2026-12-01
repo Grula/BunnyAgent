@@ -5,9 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from crabagent.core.agent.context import AgentContext
-from crabagent.core.agent.tools.registry import ToolRegistry
-from crabagent.core.agent.tools import memory as memory_tools
+from bunnyagent.core.agent.context import AgentContext
+from bunnyagent.core.agent.tools.registry import ToolRegistry
+from bunnyagent.core.agent.tools import memory as memory_tools
 
 
 def _get_tool(registry: ToolRegistry, name: str):
@@ -30,7 +30,7 @@ async def test_memory_save_requires_session():
 async def test_memory_save_requires_user_id():
     ctx = AgentContext(workspace=Path.cwd())
     # No user_id in metadata
-    from crabagent.core.agent.tools.memory import memory_save
+    from bunnyagent.core.agent.tools.memory import memory_save
 
     result = await memory_save(
         memory_type="team", category="tech_stack", key="k", content="v", context=ctx,
@@ -47,7 +47,7 @@ async def test_memory_save_truncates_long_content(monkeypatch: pytest.MonkeyPatc
     async def fake_upsert(**kwargs):
         saved.update(kwargs)
 
-    monkeypatch.setattr("crabagent.core.database.agent_memory_upsert", fake_upsert)
+    monkeypatch.setattr("bunnyagent.core.database.agent_memory_upsert", fake_upsert)
 
     long = "A" * 5000
     await memory_tools.memory_save(
@@ -66,7 +66,7 @@ async def test_memory_save_clamps_importance_and_confidence(monkeypatch: pytest.
     async def fake_upsert(**kwargs):
         saved.update(kwargs)
 
-    monkeypatch.setattr("crabagent.core.database.agent_memory_upsert", fake_upsert)
+    monkeypatch.setattr("bunnyagent.core.database.agent_memory_upsert", fake_upsert)
 
     await memory_tools.memory_save(
         memory_type="team", category="x", key="k", content="v",
@@ -88,7 +88,7 @@ async def test_memory_save_success(monkeypatch: pytest.MonkeyPatch):
     async def fake_upsert(**kwargs):
         saved.update(kwargs)
 
-    monkeypatch.setattr("crabagent.core.database.agent_memory_upsert", fake_upsert)
+    monkeypatch.setattr("bunnyagent.core.database.agent_memory_upsert", fake_upsert)
 
     result = await memory_tools.memory_save(
         memory_type="lesson", category="effective_strategy", key="lesson:1",
@@ -108,7 +108,7 @@ async def test_team_note_stays_with_its_project(monkeypatch: pytest.MonkeyPatch)
     async def fake_upsert(**kwargs):
         saved.update(kwargs)
 
-    monkeypatch.setattr("crabagent.core.database.agent_memory_upsert", fake_upsert)
+    monkeypatch.setattr("bunnyagent.core.database.agent_memory_upsert", fake_upsert)
 
     ctx = AgentContext(workspace=Path("/home/x/projects/splitbill"))
     ctx.metadata["user_id"] = 1
@@ -133,7 +133,7 @@ async def test_team_note_without_a_workspace_is_global(monkeypatch: pytest.Monke
     async def fake_upsert(**kwargs):
         saved.update(kwargs)
 
-    monkeypatch.setattr("crabagent.core.database.agent_memory_upsert", fake_upsert)
+    monkeypatch.setattr("bunnyagent.core.database.agent_memory_upsert", fake_upsert)
 
     ctx = AgentContext(workspace=Path.cwd())
     ctx.workspace = ""  # type: ignore[assignment]
@@ -146,7 +146,7 @@ async def test_team_note_without_a_workspace_is_global(monkeypatch: pytest.Monke
 
 
 def test_memory_save_does_not_promise_automatic_loading():
-    from crabagent.core.agent.tools.registry import registry
+    from bunnyagent.core.agent.tools.registry import registry
 
     description = registry.get("memory_save").description
     assert "automatically loaded" not in description
@@ -162,7 +162,7 @@ async def test_memory_recall_no_results(monkeypatch: pytest.MonkeyPatch):
     async def fake_search(*a, **kw):
         return []
 
-    monkeypatch.setattr("crabagent.core.database.agent_memory_search_vector", fake_search)
+    monkeypatch.setattr("bunnyagent.core.database.agent_memory_search_vector", fake_search)
 
     result = await memory_tools.memory_recall("test", context=ctx)
     assert "No memories found" in result
@@ -179,7 +179,7 @@ async def test_memory_recall_formats_results(monkeypatch: pytest.MonkeyPatch):
             {"key": "k2", "memory_type": "lesson", "agent_name": "coder", "importance": 0.7, "content": "val2"},
         ]
 
-    monkeypatch.setattr("crabagent.core.database.agent_memory_search_vector", fake_search)
+    monkeypatch.setattr("bunnyagent.core.database.agent_memory_search_vector", fake_search)
 
     result = await memory_tools.memory_recall("test", context=ctx)
     assert "k1" in result
@@ -201,7 +201,7 @@ async def test_memory_replace_success(monkeypatch: pytest.MonkeyPatch):
     async def fake_replace(*a, **kw):
         return True
 
-    monkeypatch.setattr("crabagent.core.database.agent_memory_replace", fake_replace)
+    monkeypatch.setattr("bunnyagent.core.database.agent_memory_replace", fake_replace)
 
     result = await memory_tools.memory_replace("key1", "old", "new", context=ctx)
     assert "Memory updated" in result
@@ -215,7 +215,7 @@ async def test_memory_replace_not_found(monkeypatch: pytest.MonkeyPatch):
     async def fake_replace(*a, **kw):
         return False
 
-    monkeypatch.setattr("crabagent.core.database.agent_memory_replace", fake_replace)
+    monkeypatch.setattr("bunnyagent.core.database.agent_memory_replace", fake_replace)
 
     result = await memory_tools.memory_replace("key1", "old", "new", context=ctx)
     assert "not found" in result
@@ -229,7 +229,7 @@ async def test_memory_list_empty(monkeypatch: pytest.MonkeyPatch):
     async def fake_list(*a, **kw):
         return []
 
-    monkeypatch.setattr("crabagent.core.database.agent_memory_list_all", fake_list)
+    monkeypatch.setattr("bunnyagent.core.database.agent_memory_list_all", fake_list)
 
     result = await memory_tools.memory_list(context=ctx)
     assert "No memories" in result
@@ -246,7 +246,7 @@ async def test_memory_list_formats_items(monkeypatch: pytest.MonkeyPatch):
             {"key": "k2", "memory_type": "lesson", "agent_name": "coder", "importance": 0.5, "content": "A" * 200},
         ]
 
-    monkeypatch.setattr("crabagent.core.database.agent_memory_list_all", fake_list)
+    monkeypatch.setattr("bunnyagent.core.database.agent_memory_list_all", fake_list)
 
     result = await memory_tools.memory_list(context=ctx)
     assert "k1" in result
@@ -261,7 +261,7 @@ async def test_memory_forget_success(monkeypatch: pytest.MonkeyPatch):
     async def fake_delete(*a, **kw):
         return True
 
-    monkeypatch.setattr("crabagent.core.database.agent_memory_delete", fake_delete)
+    monkeypatch.setattr("bunnyagent.core.database.agent_memory_delete", fake_delete)
 
     result = await memory_tools.memory_forget("key1", context=ctx)
     assert "Memory deleted" in result
@@ -275,7 +275,7 @@ async def test_memory_forget_not_found(monkeypatch: pytest.MonkeyPatch):
     async def fake_delete(*a, **kw):
         return False
 
-    monkeypatch.setattr("crabagent.core.database.agent_memory_delete", fake_delete)
+    monkeypatch.setattr("bunnyagent.core.database.agent_memory_delete", fake_delete)
 
     result = await memory_tools.memory_forget("key1", context=ctx)
     assert "not found" in result

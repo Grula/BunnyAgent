@@ -16,9 +16,9 @@ from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from crabagent.core import database as db
-from crabagent.serve.api import scheduled_task as scheduled_task_api
-from crabagent.serve.deps import get_current_user
+from bunnyagent.core import database as db
+from bunnyagent.serve.api import scheduled_task as scheduled_task_api
+from bunnyagent.serve.deps import get_current_user
 
 VALID_CRON = "0 9 * * 1-5"
 

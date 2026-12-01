@@ -1,4 +1,4 @@
-"""Run a feature request through the CrabAgent team end to end and score the result.
+"""Run a feature request through the BunnyAgent team end to end and score the result.
 
 Usage (from the repository root):
 
@@ -28,7 +28,7 @@ A task folder holds:
                  bug-fix task starts from a broken state that git history doesn't reveal.
 
 What happens:
-1. a preview server starts on a copy of ~/.crabagent/crabagent.db (scripts/ui_check.py
+1. a preview server starts on a copy of ~/.bunnyagent/bunnyagent.db (scripts/ui_check.py
    does the copy, the known password, 127.0.0.1 and the cleanup);
 2. a chat is created on the scratch workspace and the request is sent to the agent;
 3. while it runs, every pending question or tool confirmation is answered automatically
@@ -99,8 +99,8 @@ def _git(workspace: Path, *args: str) -> str:
 
 
 # Agent instructions a repository may keep out of git (this one ignores AGENTS.md
-# and .crabagent/): copied anyway, since the agents read them in the real workspace.
-AGENT_FILES = ("AGENTS.md", "CLAUDE.md", ".crabagent/skills")
+# and .bunnyagent/): copied anyway, since the agents read them in the real workspace.
+AGENT_FILES = ("AGENTS.md", "CLAUDE.md", ".bunnyagent/skills")
 # The eval tasks themselves: their hidden acceptance tests must not be in the
 # workspace (a run found and ran them before this).
 EXCLUDED_FROM_COPY = ("scripts/evals/",)
@@ -133,7 +133,7 @@ def _copy_repo(workspace: Path) -> None:
             shutil.copy2(source, target)
 
 
-REPO_CACHE = Path(tempfile.gettempdir()) / "crabagent-eval-repos"
+REPO_CACHE = Path(tempfile.gettempdir()) / "bunnyagent-eval-repos"
 
 
 def _export_git_snapshot(url: str, commit: str, workspace: Path) -> None:
@@ -533,7 +533,7 @@ def main(argv: list[str] | None = None) -> int:
         port = ui_check._free_port()
         base_url = f"http://127.0.0.1:{port}"
         # Started in an empty folder: nothing in the agents' environment points at this
-        # repo, and the server's startup seeding (.crabagent/skills, tools) can't land in
+        # repo, and the server's startup seeding (.bunnyagent/skills, tools) can't land in
         # the workspace being scored.
         server_cwd = tmp / "server-cwd"
         server_cwd.mkdir()

@@ -38,7 +38,7 @@
     </div>
     <script>
       (function () {
-        function token() { return localStorage.getItem('crab_token') || ''; }
+        function token() { return localStorage.getItem('bunny_token') || ''; }
         var img = document.getElementById('frame');
         var status = document.getElementById('status');
         var urlInput = document.getElementById('url');
@@ -64,7 +64,7 @@
         // Turn the bridge's error codes into something a person can act on.
         function explain(detail) {
           var d = String(detail || '');
-          if (d.indexOf('LOCAL_PREVIEW_RESERVED') === 0) return 'That port belongs to CrabAgent itself and cannot be opened here.';
+          if (d.indexOf('LOCAL_PREVIEW_RESERVED') === 0) return 'That port belongs to BunnyAgent itself and cannot be opened here.';
           if (d.indexOf('PRIVATE_NETWORK_BLOCKED') === 0) return 'That address is on a private network and is not allowed. To open a local dev server, type its localhost, 127.0.0.1 or [::1] address in the address bar.';
           if (d.indexOf('NAVIGATION_FAILED') === 0) {
             if (/ERR_CONNECTION_REFUSED/.test(d)) return 'Nothing is answering at that address. Is the server running?';

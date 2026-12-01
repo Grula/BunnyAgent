@@ -6,9 +6,9 @@ frontend:
 	cd frontend && npm ci && npm run build
 
 static: frontend
-	@mkdir -p src/crabagent/static
-	rm -rf src/crabagent/static/assets
-	cp -R frontend/dist/index.html frontend/dist/collab-browser.html frontend/dist/assets src/crabagent/static/
+	@mkdir -p src/bunnyagent/static
+	rm -rf src/bunnyagent/static/assets
+	cp -R frontend/dist/index.html frontend/dist/collab-browser.html frontend/dist/assets src/bunnyagent/static/
 
 install: static
 	pip install -e '.[dev]'
@@ -20,7 +20,7 @@ build: static
 	python -m build
 
 clean:
-	rm -rf src/crabagent/static
+	rm -rf src/bunnyagent/static
 	rm -rf frontend/dist
 
 distclean: clean

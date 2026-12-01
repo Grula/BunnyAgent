@@ -7,8 +7,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from crabagent.core.agent.context import AgentContext
-from crabagent.core.agent.tools import image as image_module
+from bunnyagent.core.agent.context import AgentContext
+from bunnyagent.core.agent.tools import image as image_module
 
 
 class TestResolveModel:
@@ -30,7 +30,7 @@ class TestImageDir:
         ctx = AgentContext(workspace=tmp_path)
         result = image_module._image_dir(ctx)
         assert result.exists()
-        assert result == tmp_path / ".crabagent" / "assets" / "images"
+        assert result == tmp_path / ".bunnyagent" / "assets" / "images"
 
     def test_uses_cwd_when_no_workspace(self):
         ctx = SimpleNamespace()
@@ -116,7 +116,7 @@ class TestImageEdit:
     def setup_edit(self, tmp_path, monkeypatch):
         from unittest.mock import AsyncMock
 
-        from crabagent.core import provider_store
+        from bunnyagent.core import provider_store
 
         paths = [tmp_path / "scene.png", tmp_path / "person.jpg"]
         for index, path in enumerate(paths):
@@ -194,7 +194,7 @@ class TestImageEdit:
 
         import httpx
 
-        from crabagent.serve.api import chatgpt_auth
+        from bunnyagent.serve.api import chatgpt_auth
 
         _, paths, _ = setup_edit
         monkeypatch.setattr(chatgpt_auth, "get_codex_request_headers", AsyncMock(return_value={}))
@@ -258,7 +258,7 @@ class TestImageModelRouting:
 
         import litellm
 
-        from crabagent.core import provider_store
+        from bunnyagent.core import provider_store
 
         provider = SimpleNamespace(provider_type=provider_type, name="test")
         monkeypatch.setattr(provider_store, "get_default_provider", AsyncMock(return_value=provider))

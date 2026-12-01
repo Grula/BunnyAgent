@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from crabagent.core.agent.tools.registry import ToolRegistry
-from crabagent.core.agent.tools.schema_validation import coerce_args, validate_args
+from bunnyagent.core.agent.tools.registry import ToolRegistry
+from bunnyagent.core.agent.tools.schema_validation import coerce_args, validate_args
 
 INVALID_PREFIX = "Error: invalid arguments for tool"
 
@@ -220,7 +220,7 @@ def test_validate_args_without_dollar_schema_defaults_to_2020_12():
 
 def test_validate_args_caches_the_validator_class_per_schema(monkeypatch):
     """Repeated validation of one schema looks its dialect up only once."""
-    from crabagent.core.agent.tools import schema_validation
+    from bunnyagent.core.agent.tools import schema_validation
 
     schema = _schema(n={"type": "integer", "exclusiveMinimum": 5})
     calls: list = []

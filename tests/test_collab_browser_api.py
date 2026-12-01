@@ -7,8 +7,8 @@ from typing import Any
 import pytest
 from fastapi import HTTPException
 
-from crabagent.core.computer.bridge_service import BrowserBridgeService
-from crabagent.serve.api import collab_browser as api
+from bunnyagent.core.computer.bridge_service import BrowserBridgeService
+from bunnyagent.serve.api import collab_browser as api
 
 
 class _Bridge:
@@ -25,8 +25,8 @@ class _Bridge:
 
 @pytest.fixture
 def bridge(monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setenv("CRAB_COLLAB_BROWSER_PORT", "8765")
-    monkeypatch.setenv("CRAB_COLLAB_BROWSER_TOKEN", "test-token")
+    monkeypatch.setenv("BUNNY_COLLAB_BROWSER_PORT", "8765")
+    monkeypatch.setenv("BUNNY_COLLAB_BROWSER_TOKEN", "test-token")
 
     def install(replies: dict[str, tuple[int, dict[str, Any]]] | None = None) -> _Bridge:
         fake = _Bridge(replies or {})
@@ -64,7 +64,7 @@ async def test_bare_public_host_keeps_bridge_default(bridge):
 
 
 async def test_reserved_port_reports_reason_and_does_not_navigate(bridge):
-    reason = "LOCAL_PREVIEW_RESERVED: CrabAgent service ports cannot be authorized"
+    reason = "LOCAL_PREVIEW_RESERVED: BunnyAgent service ports cannot be authorized"
     fake = bridge({"authorize_local_preview": (400, {"detail": reason})})
 
     with pytest.raises(HTTPException) as exc:
@@ -109,8 +109,8 @@ async def test_frame_failure_separates_busy_from_down(monkeypatch: pytest.Monkey
     site = web.TCPSite(runner, "127.0.0.1", 0)
     await site.start()
     port = site._server.sockets[0].getsockname()[1]
-    monkeypatch.setenv("CRAB_COLLAB_BROWSER_PORT", str(port))
-    monkeypatch.setenv("CRAB_COLLAB_BROWSER_TOKEN", "test-token")
+    monkeypatch.setenv("BUNNY_COLLAB_BROWSER_PORT", str(port))
+    monkeypatch.setenv("BUNNY_COLLAB_BROWSER_TOKEN", "test-token")
     try:
         with pytest.raises(HTTPException) as exc:
             await api.get_collab_browser_frame(user=None)
@@ -119,16 +119,16 @@ async def test_frame_failure_separates_busy_from_down(monkeypatch: pytest.Monkey
         await runner.cleanup()
 
 
-def test_crabagent_port_is_reserved_without_env(monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.delenv("CRAB_APP_PORT", raising=False)
+def test_bunnyagent_port_is_reserved_without_env(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.delenv("BUNNY_APP_PORT", raising=False)
     service = BrowserBridgeService(headless=True)
 
     with pytest.raises(ValueError, match="LOCAL_PREVIEW_RESERVED"):
         service.local_preview_policy.grant("http://localhost:5210")
 
 
-def test_crabagent_port_is_never_allowed_by_wildcard_grant(monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.delenv("CRAB_APP_PORT", raising=False)
+def test_bunnyagent_port_is_never_allowed_by_wildcard_grant(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.delenv("BUNNY_APP_PORT", raising=False)
     service = BrowserBridgeService(headless=True)
     service.local_preview_policy.grant("http://localhost", all_ports=True)
 
@@ -152,6 +152,6 @@ async def test_status_reports_paused(bridge):
 
 
 async def test_viewer_commands_speak_for_the_person():
-    from crabagent.core.computer.bridge_service import USER_TASK_ID
+    from bunnyagent.core.computer.bridge_service import USER_TASK_ID
 
     assert api._envelope("navigate", {})["task_id"] == USER_TASK_ID

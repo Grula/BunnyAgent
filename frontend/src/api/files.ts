@@ -128,7 +128,7 @@ export function isImageFile(path: string): boolean {
 }
 
 export function getImageUrl(path: string, absolute: boolean = false): string {
-  const token = localStorage.getItem("crab_token") || "";
+  const token = localStorage.getItem("bunny_token") || "";
   const params = new URLSearchParams();
   params.set("path", path);
   params.set("absolute", String(absolute));

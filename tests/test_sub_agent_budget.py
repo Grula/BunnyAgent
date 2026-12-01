@@ -18,9 +18,9 @@ from typing import Any
 
 import pytest
 
-from crabagent.core.agent import agents as agents_module
-from crabagent.core.agent.context import AgentContext
-from crabagent.core.event import EventType
+from bunnyagent.core.agent import agents as agents_module
+from bunnyagent.core.agent.context import AgentContext
+from bunnyagent.core.event import EventType
 
 AGENT_DEF = {
     "name": "implementer",
@@ -87,7 +87,7 @@ def _install_run_agent_stub(
     # while the old function-local import is still in place; the loop patch keeps
     # that path offline too.
     monkeypatch.setattr(agents_module, "run_agent", stub_run_agent, raising=False)
-    monkeypatch.setattr("crabagent.core.agent.loop.run_agent", stub_run_agent)
+    monkeypatch.setattr("bunnyagent.core.agent.loop.run_agent", stub_run_agent)
     return invocations
 
 

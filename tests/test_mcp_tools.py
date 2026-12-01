@@ -6,9 +6,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from crabagent.core.agent.tools.registry import ToolRegistry
-from crabagent.core.mcp import tools as mcp_tools
-from crabagent.core.mcp.client import McpConnection
+from bunnyagent.core.agent.tools.registry import ToolRegistry
+from bunnyagent.core.mcp import tools as mcp_tools
+from bunnyagent.core.mcp.client import McpConnection
 
 
 class FakeMcpTool:

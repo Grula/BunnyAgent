@@ -3,9 +3,9 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from crabagent.core.agent.context import AgentContext
-from crabagent.core.event import AgentEvent, EventType
-from crabagent.serve.services.usage import UsagePersistenceListener
+from bunnyagent.core.agent.context import AgentContext
+from bunnyagent.core.event import AgentEvent, EventType
+from bunnyagent.serve.services.usage import UsagePersistenceListener
 
 
 @pytest.mark.asyncio
@@ -14,7 +14,7 @@ async def test_usage_flush_retries_without_duplicates(monkeypatch):
     context.metadata.update(resolved_model="actual-model", resolved_provider="provider")
     context.usage_records.append({"prompt_tokens": 10, "completion_tokens": 3})
     save = AsyncMock(side_effect=[RuntimeError("busy"), None, None])
-    monkeypatch.setattr("crabagent.serve.services.usage.token_usage_batch_create", save)
+    monkeypatch.setattr("bunnyagent.serve.services.usage.token_usage_batch_create", save)
     listener = UsagePersistenceListener(context, 7, "wechat-session")
     await listener.on_event(AgentEvent(type=EventType.ITERATION_END))
     assert listener.cursor == 0

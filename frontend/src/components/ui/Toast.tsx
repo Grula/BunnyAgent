@@ -21,7 +21,7 @@ export function Toaster() {
           boxShadow: "var(--shadow-lg)",
           fontSize: "13px",
         },
-        className: "crabagent-toast",
+        className: "bunnyagent-toast",
       }}
     />
   );

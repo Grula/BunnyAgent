@@ -2,7 +2,7 @@
 
 Every test indexes a throwaway workspace into a throwaway database: the index
 store's module-level ``DB_PATH`` is monkeypatched, so nothing touches
-``~/.crabagent/code_index.db`` or the real repository.
+``~/.bunnyagent/code_index.db`` or the real repository.
 """
 
 from __future__ import annotations
@@ -16,9 +16,9 @@ from pathlib import Path
 
 import pytest
 
-from crabagent.core.agent.tools import code_search as cs
-from crabagent.core.agent.tools.registry import registry
-from crabagent.core.code_index import Match, store
+from bunnyagent.core.agent.tools import code_search as cs
+from bunnyagent.core.agent.tools.registry import registry
+from bunnyagent.core.code_index import Match, store
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -177,7 +177,7 @@ def multiword_workspace(tmp_path: Path) -> Path:
     root = tmp_path / "multi"
     _write(
         root,
-        "src/crabagent/core/agent/workspace_tree.py",
+        "src/bunnyagent/core/agent/workspace_tree.py",
         "def build_workspace_tree(workspace: str, max_entries: int = 200) -> str:\n"
         '    """Render the workspace as an indented tree, capped at max_entries."""\n'
         "    return workspace\n"
@@ -200,7 +200,7 @@ def multiword_workspace(tmp_path: Path) -> Path:
     )
     _write(
         root,
-        "src/crabagent/core/agent/tools/diff_preview.py",
+        "src/bunnyagent/core/agent/tools/diff_preview.py",
         "class DiffPreview:\n"
         '    """A rendered diff plus its counters."""\n'
         "\n"
@@ -261,7 +261,7 @@ async def test_two_word_query_prefers_the_module_over_a_one_word_function(multiw
     output = await _run(multiword_context, query="workspace tree")
 
     headers = _headers(output)
-    assert headers[0].startswith("src/crabagent/core/agent/workspace_tree.py"), output
+    assert headers[0].startswith("src/bunnyagent/core/agent/workspace_tree.py"), output
     assert "build_workspace_tree" in headers[0]
     # The one-word function is still a hit, just no longer the first one.
     assert any("function workspace" in header for header in headers), output
@@ -271,12 +271,12 @@ async def test_two_word_query_prefers_the_module_over_a_script_function(multiwor
     output = await _run(multiword_context, query="diff preview")
 
     headers = _headers(output)
-    assert headers[0].startswith("src/crabagent/core/agent/tools/diff_preview.py"), output
+    assert headers[0].startswith("src/bunnyagent/core/agent/tools/diff_preview.py"), output
     script = [i for i, header in enumerate(headers) if header.startswith("src/skills/")]
     preview = [
         i
         for i, header in enumerate(headers)
-        if header.startswith("src/crabagent/core/agent/tools/diff_preview.py")
+        if header.startswith("src/bunnyagent/core/agent/tools/diff_preview.py")
     ]
     assert preview and (not script or script[0] > preview[0]), output
 
@@ -518,10 +518,10 @@ def test_tool_is_registered_with_the_documented_parameters():
 
 
 def test_core_init_imports_the_tool_module():
-    """A tool is inert without the import in ``crabagent.core`` (see AGENTS.md)."""
+    """A tool is inert without the import in ``bunnyagent.core`` (see AGENTS.md)."""
     code = (
-        "import crabagent.core\n"
-        "from crabagent.core.agent.tools.registry import registry\n"
+        "import bunnyagent.core\n"
+        "from bunnyagent.core.agent.tools.registry import registry\n"
         "tool = registry.get('code_search')\n"
         "assert tool is not None, 'code_search not registered'\n"
         "assert tool.requires_permission is False\n"

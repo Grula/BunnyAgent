@@ -2,7 +2,7 @@
 
 Every test runs against a real SQLite file under ``tmp_path``: the store's
 module-level ``DB_PATH`` is monkeypatched, so nothing touches
-``~/.crabagent/code_index.db``.
+``~/.bunnyagent/code_index.db``.
 """
 from __future__ import annotations
 
@@ -15,15 +15,15 @@ from pathlib import Path
 
 import pytest
 
-from crabagent.core.code_index import (
+from bunnyagent.core.code_index import (
     connect,
     ensure_indexed,
     fts_query,
     iter_matches,
     prune_stale_workspaces,
 )
-from crabagent.core.code_index import extract as ex
-from crabagent.core.code_index import store
+from bunnyagent.core.code_index import extract as ex
+from bunnyagent.core.code_index import store
 
 
 @pytest.fixture(autouse=True)
@@ -374,7 +374,7 @@ async def test_noise_directories_are_not_indexed(tmp_path, index_db):
     _write(root, "node_modules/pkg/index.js", "function dep() {}\n")
     _write(root, "dist/bundle.js", "function bundled() {}\n")
     _write(root, "__pycache__/cached.py", "def cached():\n    return 1\n")
-    _write(root, "src/crabagent/static/assets/app-123.js", "function generated() {}\n")
+    _write(root, "src/bunnyagent/static/assets/app-123.js", "function generated() {}\n")
     stats = await ensure_indexed(root)
     assert [row["path"] for row in await _rows("SELECT path FROM code_files")] == ["src/keep.py"]
     assert stats.symbols == 1
@@ -653,7 +653,7 @@ async def test_a_concurrent_sweep_from_another_process_retries_instead_of_raisin
 ):
     """Two processes sweeping one workspace: no ``IntegrityError``, coherent rows.
 
-    The per-workspace lock is in-process only, so a second CrabAgent process can
+    The per-workspace lock is in-process only, so a second BunnyAgent process can
     commit a file row between our read of the existing rows and our write; the
     write then trips ``UNIQUE(workspace, path)``. The hook below plays that
     second process: it lets the real read finish, then inserts ``b.py`` through

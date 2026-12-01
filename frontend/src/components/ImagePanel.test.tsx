@@ -10,7 +10,7 @@ let root: Root | null = null;
 let host: HTMLElement;
 
 beforeEach(() => {
-  localStorage.setItem("crab_token", "tok-123");
+  localStorage.setItem("bunny_token", "tok-123");
   host = document.createElement("div");
   document.body.appendChild(host);
   root = createRoot(host);

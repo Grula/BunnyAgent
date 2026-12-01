@@ -375,9 +375,9 @@ const ChatPanel = forwardRef<HTMLDivElement, Props>(
         })}
 
         {sending && !replaying && (
-          <div className="crab-walk-track px-1 py-2" role="status" aria-label="Working">
-            <span className="crab-walk" aria-hidden="true">
-              <span className="crab-walk-body text-lg select-none">🦀</span>
+          <div className="bunny-walk-track px-1 py-2" role="status" aria-label="Working">
+            <span className="bunny-walk" aria-hidden="true">
+              <span className="bunny-walk-body text-lg select-none">🐰</span>
             </span>
           </div>
         )}

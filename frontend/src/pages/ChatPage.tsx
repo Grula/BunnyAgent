@@ -160,7 +160,7 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
   // With a default agent configured, the plain "default" assistant is not offered.
   const agentChoices: { name: string; icon?: string; display_name: string }[] = defaultAgent
     ? enabledAgents
-    : [{ name: "default", icon: "🦀", display_name: "default" }, ...enabledAgents];
+    : [{ name: "default", icon: "🐰", display_name: "default" }, ...enabledAgents];
   // A chat's agent that was deleted or disabled falls back to the default one.
   const effectiveAgent = agentChoices.some((a) => a.name === selectedAgent)
     ? selectedAgent
@@ -212,7 +212,7 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
   // We must keep chat area >= 380px so the drag handle is always reachable.
   const DOC_PANEL_MIN = 360;
   const DOC_PANEL_DEFAULT = 520;
-  const DOC_PANEL_STORAGE_KEY = "crabagent_doc_panel_width";
+  const DOC_PANEL_STORAGE_KEY = "bunnyagent_doc_panel_width";
   const SESSION_LIST_W = 256; // w-64 = 16rem = 256px
   // The composer and stats bar fit on one row from about 512px; below that they wrap.
   const CHAT_MIN_W = 460;
@@ -236,7 +236,7 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
   // ── Work view chat column (resizable + persistent; full width on phones) ──
   const WORK_CHAT_MIN = 320;
   const WORK_CHAT_DEFAULT = 440;
-  const WORK_CHAT_STORAGE_KEY = "crabagent_work_chat_width";
+  const WORK_CHAT_STORAGE_KEY = "bunnyagent_work_chat_width";
   const workChatMax = () => Math.max(WORK_CHAT_MIN, Math.floor(window.innerWidth * 0.5));
   const [workChatWidth, setWorkChatWidth] = useState<number>(() => {
     try {
@@ -1524,7 +1524,7 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
       .replace(/^[-.]+/, "")
       .slice(0, 60)
       .replace(/[-.]+$/, "");
-    return slug ? `${slug}.md` : `crabagent-chat-${session.session_id.slice(0, 8)}.md`;
+    return slug ? `${slug}.md` : `bunnyagent-chat-${session.session_id.slice(0, 8)}.md`;
   };
 
   const handleExportChat = async () => {
@@ -1541,7 +1541,7 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
     if (!activeSession) return;
     try {
       const text = await sessionsApi.getSessionReport(activeSession.session_id);
-      downloadMarkdown(text, `crabagent-report-${activeSession.session_id.slice(0, 8)}.md`);
+      downloadMarkdown(text, `bunnyagent-report-${activeSession.session_id.slice(0, 8)}.md`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Report export failed");
     }
@@ -2078,7 +2078,7 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
               ) : (
                 <div className="flex-1 flex items-center justify-center px-4">
                   <div className="text-center">
-                    <div aria-hidden="true" className="mb-2 text-3xl">🦀</div>
+                    <div aria-hidden="true" className="mb-2 text-3xl">🐰</div>
                     <p className="font-display text-xl text-[var(--text-primary)]">{greeting}</p>
                     <button type="button" onClick={onNewSession} className="mt-3 text-[13px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline underline-offset-4 decoration-[var(--border-strong)]">
                       {"Start a new conversation"}
@@ -2447,7 +2447,7 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
           <div className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-6">
             <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col justify-center pt-6 pb-[12vh] animate-fade-in">
               <h1 className="font-display mb-7 sm:mb-9 flex items-center justify-center gap-3 text-center text-[1.9rem] sm:text-[2.5rem] leading-tight text-[var(--text-primary)]">
-                <span aria-hidden="true" className="text-[0.85em]">🦀</span>
+                <span aria-hidden="true" className="text-[0.85em]">🐰</span>
                 <span>{greeting}</span>
               </h1>
               <div onDrop={handleDrop} onDragOver={handleDragOver}>
@@ -2597,7 +2597,7 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
         <Modal
           open={true}
           onOpenChange={() => {}}
-          title={"Welcome to CrabAgent"}
+          title={"Welcome to BunnyAgent"}
           description={"Add Provider"}
           size="sm"
           hideClose
@@ -2611,7 +2611,7 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
           <div className="text-center py-2">
             <div className="text-4xl mb-3">🔑</div>
             <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-              CrabAgent needs at least one LLM provider to function. Add your API
+              BunnyAgent needs at least one LLM provider to function. Add your API
               key to start chatting.
             </p>
           </div>

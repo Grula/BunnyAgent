@@ -5,10 +5,10 @@ from __future__ import annotations
 import pytest
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from crabagent.core.database import Base
-from crabagent.core.task import service as task_service
-from crabagent.core.task import store as task_store
-from crabagent.core.task.recovery import recover_interrupted_state
+from bunnyagent.core.database import Base
+from bunnyagent.core.task import service as task_service
+from bunnyagent.core.task import store as task_store
+from bunnyagent.core.task.recovery import recover_interrupted_state
 
 
 @pytest.fixture
@@ -24,9 +24,9 @@ async def db():
 
 @pytest.mark.asyncio
 async def test_add_task_classifies_owner(db):
-    t1 = await task_store.add_task(db, user_id=1, title="agent work", assignee="crabagent")
+    t1 = await task_store.add_task(db, user_id=1, title="agent work", assignee="bunnyagent")
     assert t1["owner_type"] == "agent"
-    assert t1["owner_name"] == "CrabAgent"
+    assert t1["owner_name"] == "BunnyAgent"
 
     t2 = await task_store.add_task(db, user_id=1, title="human work", assignee="xcl")
     assert t2["owner_type"] == "human"
@@ -160,7 +160,7 @@ async def test_finish_run_broadcasts_task_updated_with_session(db, monkeypatch):
     the session_id so the creating conversation receives a card."""
     events: list[tuple[str, dict]] = []
     monkeypatch.setattr(
-        "crabagent.core.task.service.broadcast_task_event",
+        "bunnyagent.core.task.service.broadcast_task_event",
         lambda t, d: events.append((t, d)),
     )
 
@@ -206,7 +206,7 @@ async def test_recompletion_rearms_unread_result(db):
 
     from sqlalchemy import select
 
-    from crabagent.core.database import Task
+    from bunnyagent.core.database import Task
 
     task = await task_store.add_task(db, user_id=1, title="Generate report")
     tid = task["id"]
@@ -238,8 +238,8 @@ async def test_judge_task_recompletion_rearms_unread_result(db):
 
     from sqlalchemy import select
 
-    from crabagent.core.database import Task
-    from crabagent.core.task.completion import judge_task
+    from bunnyagent.core.database import Task
+    from bunnyagent.core.task.completion import judge_task
 
     task = await task_store.add_task(db, user_id=1, title="Generate report")
     tid = task["id"]

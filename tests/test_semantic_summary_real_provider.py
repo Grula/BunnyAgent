@@ -1,6 +1,6 @@
 """Real-provider acceptance for the semantic summary chain.
 
-Runs only when the local ~/.crabagent database has a Deepseek provider
+Runs only when the local ~/.bunnyagent database has a Deepseek provider
 configured; otherwise skipped. Verifies the real litellm call, the proxy
 authorization binding, and that requests traverse a configured proxy.
 """
@@ -15,16 +15,16 @@ from pathlib import Path
 import pytest
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from crabagent.core import database as db
+from bunnyagent.core import database as db
 from sqlalchemy import select
 
-from crabagent.core import provider_store
-from crabagent.core.agent import background, background_group, semantic_summary
-from crabagent.core.agent import agents
-from crabagent.core.agent.context import AgentContext
-from crabagent.core.agent.tools.registry import ToolRegistry
+from bunnyagent.core import provider_store
+from bunnyagent.core.agent import background, background_group, semantic_summary
+from bunnyagent.core.agent import agents
+from bunnyagent.core.agent.context import AgentContext
+from bunnyagent.core.agent.tools.registry import ToolRegistry
 
-HOME_DB = Path.home() / ".crabagent" / "crabagent.db"
+HOME_DB = Path.home() / ".bunnyagent" / "bunnyagent.db"
 
 
 def _real_deepseek():
@@ -154,7 +154,7 @@ class _ConnectProxy(threading.Thread):
 @pytest.fixture(autouse=True)
 async def _release_executor():
     yield
-    from crabagent.core.agent import background_group as bg
+    from bunnyagent.core.agent import background_group as bg
     for job in list(bg._groups.values()):
         job.cancel()
         await asyncio.gather(job, return_exceptions=True)

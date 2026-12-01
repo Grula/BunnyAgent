@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from crabagent.core.agent.context import AgentContext
-from crabagent.core.agent.tools import conversation as conversation_tools
-from crabagent.core.conversations.history import HistoryConversation, HistoryMessage, HistorySearchResult
+from bunnyagent.core.agent.context import AgentContext
+from bunnyagent.core.agent.tools import conversation as conversation_tools
+from bunnyagent.core.conversations.history import HistoryConversation, HistoryMessage, HistorySearchResult
 
 
 def _context(*, enabled: bool = True) -> AgentContext:

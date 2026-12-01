@@ -14,17 +14,17 @@ class ApiClient {
   private token: string | null = null;
 
   constructor() {
-    this.token = localStorage.getItem("crab_token");
+    this.token = localStorage.getItem("bunny_token");
   }
 
   setToken(token: string) {
     this.token = token;
-    localStorage.setItem("crab_token", token);
+    localStorage.setItem("bunny_token", token);
   }
 
   clearToken() {
     this.token = null;
-    localStorage.removeItem("crab_token");
+    localStorage.removeItem("bunny_token");
   }
 
   getToken(): string | null {

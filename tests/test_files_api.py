@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import pytest
 from fastapi import HTTPException
 
-from crabagent.serve.api.files import _is_relative_to
+from bunnyagent.serve.api.files import _is_relative_to
 
 
 def test_is_relative_to_detects_nested_path(tmp_path: Path):
@@ -22,8 +22,8 @@ def test_is_relative_to_detects_nested_path(tmp_path: Path):
 
 
 def test_relative_path_resolution_blocks_workspace_escape(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    from crabagent.serve.api import files
-    from crabagent.core.config import settings
+    from bunnyagent.serve.api import files
+    from bunnyagent.core.config import settings
 
     monkeypatch.setattr(settings, "workspace", tmp_path)
     with pytest.raises(HTTPException, match="Path outside workspace"):
@@ -60,12 +60,12 @@ def _drain(*queues: asyncio.Queue) -> list:
 
 def _staged_copies(ws: Path, name: str) -> list[Path]:
     """Every copy of `name` staged for a molt flush, whatever batch dir holds it."""
-    root = ws / ".crabagent" / "molts" / "_staging"
+    root = ws / ".bunnyagent" / "molts" / "_staging"
     return sorted(root.rglob(name)) if root.exists() else []
 
 
 def _patch_conversation(monkeypatch: pytest.MonkeyPatch, conv: SimpleNamespace | None) -> None:
-    from crabagent.serve.services import conversation as conv_svc
+    from bunnyagent.serve.services import conversation as conv_svc
 
     async def _get_conversation(db, session_id):
         return conv
@@ -81,7 +81,7 @@ def backends(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     under home (or the server workspace), and in production a chat workspace is
     an ordinary folder under the user's home.
     """
-    from crabagent.core.config import settings
+    from bunnyagent.core.config import settings
 
     home = tmp_path / "home"
     home.mkdir()
@@ -99,7 +99,7 @@ async def molt_factory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     """Point the app's async_session_factory at a throwaway SQLite file."""
     from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-    import crabagent.core.database as database
+    import bunnyagent.core.database as database
 
     engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path / 'molts.db'}")
     async with engine.begin() as conn:
@@ -115,7 +115,7 @@ async def molt_factory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
 
 @pytest.mark.asyncio
 async def test_tree_read_write_use_the_chat_workspace(backends, monkeypatch):
-    from crabagent.serve.api import files
+    from bunnyagent.serve.api import files
 
     (backends.server / "server_only.py").write_text("server\n", encoding="utf-8")
     (backends.chat / "chat_only.py").write_text("print(1)\n", encoding="utf-8")
@@ -156,7 +156,7 @@ async def test_tree_read_write_use_the_chat_workspace(backends, monkeypatch):
 
 @pytest.mark.asyncio
 async def test_unknown_session_falls_back_to_server_workspace(backends, monkeypatch):
-    from crabagent.serve.api import files
+    from bunnyagent.serve.api import files
 
     (backends.server / "server_only.py").write_text("server\n", encoding="utf-8")
     (backends.chat / "chat_only.py").write_text("chat\n", encoding="utf-8")
@@ -176,7 +176,7 @@ async def test_unknown_session_falls_back_to_server_workspace(backends, monkeypa
 
 @pytest.mark.asyncio
 async def test_foreign_session_does_not_leak_its_workspace(backends, monkeypatch):
-    from crabagent.serve.api import files
+    from bunnyagent.serve.api import files
 
     (backends.chat / "chat_only.py").write_text("chat\n", encoding="utf-8")
     _patch_conversation(monkeypatch, SimpleNamespace(user_id=999, workspace=str(backends.chat)))
@@ -198,7 +198,7 @@ async def test_foreign_session_does_not_leak_its_workspace(backends, monkeypatch
 
 @pytest.mark.asyncio
 async def test_binary_file_returns_binary_without_content(backends, monkeypatch):
-    from crabagent.serve.api import files
+    from bunnyagent.serve.api import files
 
     (backends.chat / "blob.bin").write_bytes(b"\x00\x01\x02binary")
     _patch_conversation(monkeypatch, SimpleNamespace(user_id=7, workspace=str(backends.chat)))
@@ -221,7 +221,7 @@ async def test_binary_file_returns_binary_without_content(backends, monkeypatch)
 
 @pytest.mark.asyncio
 async def test_read_pages_with_start_and_end_line(backends, monkeypatch):
-    from crabagent.serve.api import files
+    from bunnyagent.serve.api import files
 
     (backends.chat / "big.txt").write_text(
         "".join(f"line {i}\n" for i in range(1, 6)), encoding="utf-8"
@@ -260,7 +260,7 @@ async def test_read_pages_with_start_and_end_line(backends, monkeypatch):
 
 @pytest.mark.asyncio
 async def test_paged_read_starting_past_eof_does_not_invert_the_range(backends, monkeypatch):
-    from crabagent.serve.api import files
+    from bunnyagent.serve.api import files
 
     (backends.chat / "short.txt").write_text("one\ntwo\n", encoding="utf-8")
     _patch_conversation(monkeypatch, SimpleNamespace(user_id=7, workspace=str(backends.chat)))
@@ -286,7 +286,7 @@ async def test_paged_read_starting_past_eof_does_not_invert_the_range(backends, 
 @pytest.mark.asyncio
 async def test_paged_read_of_a_single_huge_line_stays_bounded(backends, monkeypatch):
     """start_line/end_line must not materialise a huge single-line file."""
-    from crabagent.serve.api import files
+    from bunnyagent.serve.api import files
 
     line = "a" * (4 * 1024 * 1024)  # one 4 MB line: far above the page byte cap
     big = backends.chat / "oneline.txt"
@@ -346,7 +346,7 @@ async def test_paged_read_with_start_line_does_not_buffer_an_earlier_huge_line(
     backends, monkeypatch
 ):
     """start_line > 1 still pages: the skipped prefix is capped like the body."""
-    from crabagent.serve.api import files
+    from bunnyagent.serve.api import files
 
     target = backends.chat / "skip_oneline.txt"
     target.write_text("a" * (4 * 1024 * 1024), encoding="utf-8")  # one 4 MB line
@@ -420,7 +420,7 @@ async def test_paged_read_with_start_line_does_not_buffer_an_earlier_huge_line(
 
 @pytest.mark.asyncio
 async def test_non_utf8_read_round_trips_through_write(backends, monkeypatch):
-    from crabagent.serve.api import files
+    from bunnyagent.serve.api import files
 
     raw = b"caf\xe9\n"
     (backends.chat / "latin.txt").write_bytes(raw)
@@ -457,7 +457,7 @@ async def test_non_utf8_read_round_trips_through_write(backends, monkeypatch):
 
 @pytest.mark.asyncio
 async def test_write_rejects_stale_expected_mtime_with_409(backends, monkeypatch):
-    from crabagent.serve.api import files
+    from bunnyagent.serve.api import files
 
     target = backends.chat / "edit_me.py"
     target.write_text("v = 1\n", encoding="utf-8")
@@ -494,9 +494,9 @@ async def test_write_rejects_stale_expected_mtime_with_409(backends, monkeypatch
 
 @pytest.mark.asyncio
 async def test_ui_write_creates_molt_row_and_rollback_restores(backends, molt_factory, monkeypatch):
-    from crabagent.core.molt.rollback import rollback
-    from crabagent.core.molt.store import list_molts
-    from crabagent.serve.api import files
+    from bunnyagent.core.molt.rollback import rollback
+    from bunnyagent.core.molt.store import list_molts
+    from bunnyagent.serve.api import files
 
     target = backends.chat / "app.py"
     target.write_text("before\n", encoding="utf-8")
@@ -524,9 +524,9 @@ async def test_ui_write_creates_molt_row_and_rollback_restores(backends, molt_fa
 @pytest.mark.asyncio
 async def test_editor_save_does_not_destroy_an_agent_staged_snapshot(backends, molt_factory, monkeypatch):
     """A save in the editor must not wipe a snapshot an agent staged but not flushed."""
-    from crabagent.core.agent.tools.registry import registry as tool_registry
-    from crabagent.core.molt.store import get_snapshot_content, list_molts
-    from crabagent.serve.api import files
+    from bunnyagent.core.agent.tools.registry import registry as tool_registry
+    from bunnyagent.core.molt.store import get_snapshot_content, list_molts
+    from bunnyagent.serve.api import files
 
     target = backends.chat / "shared.py"
     target.write_text("agent version\n", encoding="utf-8")
@@ -572,8 +572,8 @@ async def test_editor_save_does_not_destroy_an_agent_staged_snapshot(backends, m
 
 @pytest.mark.asyncio
 async def test_ui_write_emits_one_file_updated_event(backends, monkeypatch):
-    from crabagent.core.event import EventType
-    from crabagent.serve.api import files
+    from bunnyagent.core.event import EventType
+    from bunnyagent.serve.api import files
 
     _patch_conversation(monkeypatch, SimpleNamespace(user_id=7, workspace=str(backends.chat)))
     request, stream = _fake_request("sess-1")
@@ -603,7 +603,7 @@ async def test_ui_write_emits_one_file_updated_event(backends, monkeypatch):
 
 @pytest.mark.asyncio
 async def test_absolute_read_outside_home_is_forbidden(backends, monkeypatch):
-    from crabagent.serve.api import files
+    from bunnyagent.serve.api import files
 
     home = backends.home
     outside = backends.tmp / "outside"
@@ -611,14 +611,14 @@ async def test_absolute_read_outside_home_is_forbidden(backends, monkeypatch):
     (outside / "secret.txt").write_text("top secret\n", encoding="utf-8")
     (home / ".ssh").mkdir()
     (home / ".ssh" / "id_rsa").write_text("PRIVATE KEY\n", encoding="utf-8")
-    (home / ".crabagent").mkdir()
-    (home / ".crabagent" / "encryption_key").write_text("k3y\n", encoding="utf-8")
+    (home / ".bunnyagent").mkdir()
+    (home / ".bunnyagent" / "encryption_key").write_text("k3y\n", encoding="utf-8")
     user = _user()
 
     for path in (
         str(outside / "secret.txt"),
         str(home / ".ssh" / "id_rsa"),
-        str(home / ".crabagent" / "encryption_key"),
+        str(home / ".bunnyagent" / "encryption_key"),
         "/etc/passwd",
     ):
         with pytest.raises(HTTPException) as exc:
@@ -636,7 +636,7 @@ async def test_absolute_read_outside_home_is_forbidden(backends, monkeypatch):
 
 @pytest.mark.asyncio
 async def test_absolute_tree_and_search_outside_home_are_forbidden(backends, monkeypatch):
-    from crabagent.serve.api import files
+    from bunnyagent.serve.api import files
 
     home = backends.home
     (home / ".ssh").mkdir()
@@ -657,19 +657,19 @@ async def test_absolute_tree_and_search_outside_home_are_forbidden(backends, mon
 
 @pytest.mark.asyncio
 async def test_relative_search_of_a_denied_directory_is_forbidden(backends, monkeypatch):
-    """A $HOME workspace must not expose .crabagent through the relative branch."""
-    from crabagent.core.config import settings
-    from crabagent.serve.api import files
+    """A $HOME workspace must not expose .bunnyagent through the relative branch."""
+    from bunnyagent.core.config import settings
+    from bunnyagent.serve.api import files
 
     monkeypatch.setattr(settings, "workspace", backends.home)
-    (backends.home / ".crabagent").mkdir()
-    (backends.home / ".crabagent" / "secret.db").write_text("x", encoding="utf-8")
+    (backends.home / ".bunnyagent").mkdir()
+    (backends.home / ".bunnyagent" / "secret.db").write_text("x", encoding="utf-8")
     (backends.home / "notes.txt").write_text("hello\n", encoding="utf-8")
     user = _user()
 
     with pytest.raises(HTTPException) as exc:
         await files.search_files(
-            q="secret", path=".crabagent", absolute=False, limit=10, user=user, db=None
+            q="secret", path=".bunnyagent", absolute=False, limit=10, user=user, db=None
         )
     assert exc.value.status_code == 403
 
@@ -683,7 +683,7 @@ async def test_relative_search_of_a_denied_directory_is_forbidden(backends, monk
 @pytest.mark.asyncio
 async def test_absolute_tree_without_path_lists_home(backends, monkeypatch):
     """The workspace picker starts at home: no path means home, not the filesystem root."""
-    from crabagent.serve.api import files
+    from bunnyagent.serve.api import files
 
     home = backends.home
     (home / "projects").mkdir()
@@ -720,7 +720,7 @@ async def test_absolute_tree_without_path_lists_home(backends, monkeypatch):
 
 @pytest.mark.asyncio
 async def test_absolute_guard_is_not_a_string_prefix_check(backends, monkeypatch):
-    from crabagent.serve.api import files
+    from bunnyagent.serve.api import files
 
     home = backends.home  # tmp_path/home
     evil = backends.tmp / "home-evil" / "secret.txt"  # string-prefix sibling
@@ -747,7 +747,7 @@ async def test_absolute_guard_is_not_a_string_prefix_check(backends, monkeypatch
 
 @pytest.mark.asyncio
 async def test_session_workspace_at_root_cannot_write_outside_home(backends, monkeypatch):
-    from crabagent.serve.api import files
+    from bunnyagent.serve.api import files
 
     home = backends.home
     escaped = backends.tmp / "escaped.txt"  # outside the fake home
@@ -772,9 +772,9 @@ async def test_session_workspace_at_root_cannot_write_outside_home(backends, mon
 async def test_foreign_session_id_on_write_gets_no_broadcast_and_no_molt(
     backends, molt_factory, monkeypatch
 ):
-    from crabagent.core.database import Molt
-    from crabagent.core.event import EventType
-    from crabagent.serve.api import files
+    from bunnyagent.core.database import Molt
+    from bunnyagent.core.event import EventType
+    from bunnyagent.serve.api import files
     from sqlalchemy import func, select
 
     _patch_conversation(
@@ -805,8 +805,8 @@ async def test_foreign_session_id_on_write_gets_no_broadcast_and_no_molt(
 
 @pytest.mark.asyncio
 async def test_image_and_download_reject_paths_outside_home(backends, monkeypatch):
-    import crabagent.serve.services.auth as auth_svc
-    from crabagent.serve.api import files
+    import bunnyagent.serve.services.auth as auth_svc
+    from bunnyagent.serve.api import files
 
     home = backends.home
     outside = backends.tmp / "outside"
@@ -837,7 +837,7 @@ async def test_image_and_download_reject_paths_outside_home(backends, monkeypatc
 
 @pytest.mark.asyncio
 async def test_absolute_and_session_relative_paths_inside_home_still_work(backends, monkeypatch):
-    from crabagent.serve.api import files
+    from bunnyagent.serve.api import files
 
     home = backends.home
     (home / "notes.md").write_text("hello home\n", encoding="utf-8")
@@ -898,9 +898,9 @@ async def test_owned_session_without_a_workspace_keeps_its_event_and_molt(
     """
     from sqlalchemy import select
 
-    from crabagent.core.database import Molt
-    from crabagent.core.event import EventType
-    from crabagent.serve.api import files
+    from bunnyagent.core.database import Molt
+    from bunnyagent.core.event import EventType
+    from bunnyagent.serve.api import files
 
     _patch_conversation(monkeypatch, SimpleNamespace(user_id=7, workspace=""))
     request, stream = _fake_request("sess-new")
@@ -938,17 +938,17 @@ async def test_denied_roots_are_refused_through_relative_paths_from_home(
     The relative branch of _resolve_file_path must apply the deny list, not just
     the absolute branch, or ".ssh/id_rsa" is reachable via download/delete.
     """
-    import crabagent.serve.services.auth as auth_svc
-    from crabagent.core.config import settings
-    from crabagent.serve.api import files
+    import bunnyagent.serve.services.auth as auth_svc
+    from bunnyagent.core.config import settings
+    from bunnyagent.serve.api import files
 
     home = backends.home
     monkeypatch.setattr(settings, "workspace", home)
     (home / ".ssh").mkdir()
     key = home / ".ssh" / "id_rsa"
     key.write_text("PRIVATE KEY\n", encoding="utf-8")
-    (home / ".crabagent").mkdir()
-    (home / ".crabagent" / "encryption_key").write_text("k\n", encoding="utf-8")
+    (home / ".bunnyagent").mkdir()
+    (home / ".bunnyagent" / "encryption_key").write_text("k\n", encoding="utf-8")
 
     monkeypatch.setattr(auth_svc, "decode_access_token", lambda token: {"sub": "7"})
 
@@ -957,17 +957,17 @@ async def test_denied_roots_are_refused_through_relative_paths_from_home(
 
     monkeypatch.setattr(auth_svc, "get_user_by_id", _get_user_by_id)
 
-    for relative in (".ssh/id_rsa", ".crabagent/encryption_key"):
+    for relative in (".ssh/id_rsa", ".bunnyagent/encryption_key"):
         with pytest.raises(HTTPException) as exc:
             await files.download_file(path=relative, absolute=False, token="t", db=None)
         assert exc.value.status_code == 403
 
     with pytest.raises(HTTPException) as exc:
-        await files.delete_entry(files.DeleteRequest(path=".crabagent"), user=_user())
+        await files.delete_entry(files.DeleteRequest(path=".bunnyagent"), user=_user())
     assert exc.value.status_code == 403
 
     assert key.read_text(encoding="utf-8") == "PRIVATE KEY\n"
-    assert (home / ".crabagent" / "encryption_key").exists()
+    assert (home / ".bunnyagent" / "encryption_key").exists()
 
 
 @pytest.mark.asyncio
@@ -975,16 +975,16 @@ async def test_serve_dir_pins_only_an_allowed_directory(backends, monkeypatch):
     """The preview token is self-authenticating, so its root must be validated."""
     from pathlib import Path as _Path
 
-    from crabagent.serve.api import files
+    from bunnyagent.serve.api import files
 
     home = backends.home
     (home / ".ssh").mkdir()
     (home / ".ssh" / "id_rsa").write_text("PRIVATE KEY\n", encoding="utf-8")
-    (home / ".crabagent").mkdir()
-    (home / ".crabagent" / "encryption_key").write_text("k\n", encoding="utf-8")
+    (home / ".bunnyagent").mkdir()
+    (home / ".bunnyagent" / "encryption_key").write_text("k\n", encoding="utf-8")
     known_tokens = dict(files._html_servers)
 
-    for blocked in ("/etc", str(home / ".ssh"), str(home / ".crabagent")):
+    for blocked in ("/etc", str(home / ".ssh"), str(home / ".bunnyagent")):
         with pytest.raises(HTTPException) as exc:
             await files.start_preview_session(path=blocked, user=_user())
         assert exc.value.status_code == 403
@@ -1008,7 +1008,7 @@ async def test_serve_dir_pins_only_an_allowed_directory(backends, monkeypatch):
 
 @pytest.mark.asyncio
 async def test_git_endpoints_refuse_a_workspace_outside_the_allowed_roots(backends):
-    from crabagent.serve.api import files
+    from bunnyagent.serve.api import files
 
     outside = backends.tmp / "someone-elses-repo"
     (outside / ".git").mkdir(parents=True)
@@ -1024,10 +1024,10 @@ async def test_git_endpoints_refuse_a_workspace_outside_the_allowed_roots(backen
 
 @pytest.mark.asyncio
 async def test_home_tree_does_not_offer_denied_directories(backends):
-    from crabagent.serve.api import files
+    from bunnyagent.serve.api import files
 
     home = backends.home
-    (home / ".crabagent").mkdir()
+    (home / ".bunnyagent").mkdir()
     (home / ".ssh").mkdir()
     (home / "visible").mkdir()
 
@@ -1038,7 +1038,7 @@ async def test_home_tree_does_not_offer_denied_directories(backends):
     names = {entry["name"] for entry in tree}
     assert "visible" in names
     # Both would 403 on click, so the tree must not advertise them.
-    assert ".crabagent" not in names
+    assert ".bunnyagent" not in names
     assert ".ssh" not in names
 
 
@@ -1046,9 +1046,9 @@ async def test_home_tree_does_not_offer_denied_directories(backends):
 
 @pytest.mark.asyncio
 async def test_agent_edit_emits_exactly_one_file_updated(tmp_path: Path):
-    from crabagent.core.agent.context import AgentContext
-    from crabagent.core.agent.tools.registry import registry
-    from crabagent.core.event import EventBus, EventType
+    from bunnyagent.core.agent.context import AgentContext
+    from bunnyagent.core.agent.tools.registry import registry
+    from bunnyagent.core.event import EventBus, EventType
 
     workspace = tmp_path / "ws"
     (workspace / "pkg").mkdir(parents=True)
@@ -1111,7 +1111,7 @@ async def test_agent_edit_emits_exactly_one_file_updated(tmp_path: Path):
 
 
 def test_file_context_block_mentions_path_and_language(tmp_path: Path):
-    from crabagent.serve.api.files import build_file_context_block
+    from bunnyagent.serve.api.files import build_file_context_block
 
     (tmp_path / "main.py").write_text("print(1)\n", encoding="utf-8")
     block = build_file_context_block("main.py", tmp_path, workspace_type="code")
@@ -1124,7 +1124,7 @@ def test_file_context_block_mentions_path_and_language(tmp_path: Path):
 
 
 def test_file_context_block_includes_dirty_buffer(tmp_path: Path):
-    from crabagent.serve.api.files import build_file_context_block
+    from bunnyagent.serve.api.files import build_file_context_block
 
     block = build_file_context_block(
         "main.py", tmp_path, dirty=True, content="print('unsaved')\n"
@@ -1136,7 +1136,7 @@ def test_file_context_block_includes_dirty_buffer(tmp_path: Path):
 
 
 def test_file_context_block_is_path_only_for_binary(tmp_path: Path):
-    from crabagent.serve.api.files import build_file_context_block
+    from bunnyagent.serve.api.files import build_file_context_block
 
     (tmp_path / "logo.png").write_bytes(b"\x89PNG\x00\x01")
     block = build_file_context_block("logo.png", tmp_path)
@@ -1150,7 +1150,7 @@ def test_file_context_block_is_path_only_for_binary(tmp_path: Path):
 async def test_plan_files_lists_docs_plans_newest_first(backends):
     import os
 
-    from crabagent.serve.api import files
+    from bunnyagent.serve.api import files
 
     docs = backends.chat / "docs"
     docs.mkdir()
@@ -1172,7 +1172,7 @@ async def test_plan_files_lists_docs_plans_newest_first(backends):
 
 @pytest.mark.asyncio
 async def test_plan_files_refuses_a_workspace_outside_the_allowed_roots(backends):
-    from crabagent.serve.api import files
+    from bunnyagent.serve.api import files
 
     outside = backends.tmp / "elsewhere"
     (outside / "docs").mkdir(parents=True)

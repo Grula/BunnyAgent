@@ -4,8 +4,8 @@ from __future__ import annotations
 import pytest
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from crabagent.core.database import Base
-from crabagent.core.todo import store as todo_store
+from bunnyagent.core.database import Base
+from bunnyagent.core.todo import store as todo_store
 
 
 @pytest.fixture

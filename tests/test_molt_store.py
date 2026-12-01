@@ -11,8 +11,8 @@ from pathlib import Path
 import pytest
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from crabagent.core.database import Base
-from crabagent.core.molt import store as molt_store
+from bunnyagent.core.database import Base
+from bunnyagent.core.molt import store as molt_store
 
 
 @pytest.fixture
@@ -58,7 +58,7 @@ async def test_list_molts_returns_sorted(db):
 
 def test_molt_dir_uses_workspace(tmp_path: Path):
     result = molt_store.molt_dir(tmp_path)
-    assert result == tmp_path / ".crabagent" / "molts"
+    assert result == tmp_path / ".bunnyagent" / "molts"
 
 
 def test_snapshot_path_builds_correctly(tmp_path: Path):
@@ -95,7 +95,7 @@ def test_get_current_content_reads_file(tmp_path: Path):
 
 def _batch(tmp_path: Path, name: str, age_seconds: float = 7200) -> tuple[Path, Path]:
     """Create ``_staging/<name>`` holding one staged file, aged past the window."""
-    md_base = tmp_path / ".crabagent" / "molts"
+    md_base = tmp_path / ".bunnyagent" / "molts"
     batch = md_base / "_staging" / name
     batch.mkdir(parents=True)
     (batch / "staged.py").write_text("before\n", encoding="utf-8")
@@ -155,7 +155,7 @@ def test_recent_staging_batch_is_never_pruned(tmp_path: Path):
 
 @pytest.mark.asyncio
 async def test_prune_keeps_staging_and_drops_orphan_molts(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    import crabagent.core.database as database
+    import bunnyagent.core.database as database
 
     engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path / 'prune.db'}")
     async with engine.begin() as conn:
@@ -178,9 +178,9 @@ async def test_prune_keeps_staging_and_drops_orphan_molts(tmp_path: Path, monkey
 
 
 def test_ensure_molt_root_makes_the_folder_ignore_itself(tmp_path: Path):
-    from crabagent.core.molt.store import ensure_molt_root
+    from bunnyagent.core.molt.store import ensure_molt_root
 
-    molts = tmp_path / ".crabagent" / "molts"
+    molts = tmp_path / ".bunnyagent" / "molts"
     ensure_molt_root(molts)
     assert (molts / ".gitignore").read_text().splitlines()[-1] == "*"
     (molts / ".gitignore").write_text("custom\n")
@@ -196,8 +196,8 @@ async def test_an_agent_edit_leaves_only_the_edited_file_in_git_status(tmp_path:
 
     if shutil.which("git") is None:
         pytest.skip("git is not installed")
-    from crabagent.core.agent.context import AgentContext
-    from crabagent.core.agent.tools.registry import registry
+    from bunnyagent.core.agent.context import AgentContext
+    from bunnyagent.core.agent.tools.registry import registry
 
     import contextlib
 
@@ -210,9 +210,9 @@ async def test_an_agent_edit_leaves_only_the_edited_file_in_git_status(tmp_path:
 
     # The molt row goes to the database (imported inside the flush); this test
     # is only about the files, which are deleted again if that write fails.
-    monkeypatch.setattr("crabagent.core.molt.store.create_molt", no_db)
-    monkeypatch.setattr("crabagent.core.molt.store.prune_molts", no_db)
-    monkeypatch.setattr("crabagent.core.database.async_session_factory", fake_session)
+    monkeypatch.setattr("bunnyagent.core.molt.store.create_molt", no_db)
+    monkeypatch.setattr("bunnyagent.core.molt.store.prune_molts", no_db)
+    monkeypatch.setattr("bunnyagent.core.database.async_session_factory", fake_session)
     git = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
     subprocess.run([*git, "init", "-q"], cwd=tmp_path, check=True)
     (tmp_path / "a.py").write_text("x = 1\n")
@@ -225,7 +225,7 @@ async def test_an_agent_edit_leaves_only_the_edited_file_in_git_status(tmp_path:
                                     context=context)
 
     assert result.startswith("Successfully")
-    snapshots = [p for p in (tmp_path / ".crabagent" / "molts").rglob("*") if p.is_file() and p.name != ".gitignore"]
+    snapshots = [p for p in (tmp_path / ".bunnyagent" / "molts").rglob("*") if p.is_file() and p.name != ".gitignore"]
     assert snapshots  # a snapshot with files was really written
     status = subprocess.run(["git", "status", "--short", "--untracked-files=all"], cwd=tmp_path,
                             capture_output=True, text=True, check=True).stdout

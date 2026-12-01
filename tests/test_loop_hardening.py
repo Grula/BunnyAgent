@@ -10,12 +10,12 @@ from types import SimpleNamespace
 
 import pytest
 
-import crabagent.core.agent.loop as loop
-from crabagent.core.agent.context import AgentContext
-from crabagent.core.agent.middlewares import MiddlewareChain
-from crabagent.core.agent.tools.registry import ToolRegistry
-from crabagent.core.event import EventType
-from crabagent.serve.api import prompt as prompt_api
+import bunnyagent.core.agent.loop as loop
+from bunnyagent.core.agent.context import AgentContext
+from bunnyagent.core.agent.middlewares import MiddlewareChain
+from bunnyagent.core.agent.tools.registry import ToolRegistry
+from bunnyagent.core.event import EventType
+from bunnyagent.serve.api import prompt as prompt_api
 
 
 # ── fixtures / helpers (same shape as tests/test_agent_loop.py) ──────
@@ -86,7 +86,7 @@ def _patch_litellm(monkeypatch, acompletion):
     monkeypatch.setattr(
         loop, "litellm", SimpleNamespace(acompletion=acompletion, exceptions=loop.litellm.exceptions)
     )
-    monkeypatch.setattr("crabagent.core.proxy.resolve_llm_proxy", _async_return(""))
+    monkeypatch.setattr("bunnyagent.core.proxy.resolve_llm_proxy", _async_return(""))
 
 
 def _first(events, event_type):

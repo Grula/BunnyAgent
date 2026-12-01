@@ -6,10 +6,10 @@ from types import SimpleNamespace
 import litellm
 import pytest
 
-from crabagent.core.agent import compress
-from crabagent.core.agent.context import AgentContext
-from crabagent.core.event import EventType
-from crabagent.core.fts import extract_indexable_text
+from bunnyagent.core.agent import compress
+from bunnyagent.core.agent.context import AgentContext
+from bunnyagent.core.event import EventType
+from bunnyagent.core.fts import extract_indexable_text
 
 
 class FakeChunk:
@@ -99,7 +99,7 @@ async def test_a_compacted_thinking_run_sends_reasoning_on_every_assistant_messa
     # 2026-11-23: two DeepSeek runs crossed the 150k compaction cap and their next request failed
     # with "The `reasoning_content` in the thinking mode must be passed back to the API": the
     # acknowledgement inserted after the summary was the only assistant message without it.
-    from crabagent.core.agent.loop import _build_messages
+    from bunnyagent.core.agent.loop import _build_messages
 
     context = AgentContext(workspace=Path.cwd(), system_prompt="sys", messages=_tool_loop(reasoning=True))
 
@@ -175,7 +175,7 @@ async def test_a_first_compaction_after_switching_to_a_thinking_model_completes(
 
     await compress.compress_context(context, {}, "deepseek/deepseek-v4-pro")
 
-    from crabagent.core.agent.loop import _build_messages
+    from bunnyagent.core.agent.loop import _build_messages
 
     assert context.messages[0]["content"] == "SUMMARY"
     assert not any("reasoning_content" in m for m in _build_messages(context))

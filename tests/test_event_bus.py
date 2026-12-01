@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from crabagent.core.event import AgentEvent, EventBus, EventType
+from bunnyagent.core.event import AgentEvent, EventBus, EventType
 
 
 @pytest.mark.asyncio

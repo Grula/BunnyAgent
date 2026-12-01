@@ -15,8 +15,8 @@ from typing import Any
 import httpx
 import pytest
 
-from crabagent.core.provider_store import CHATGPT_MODELS
-from crabagent.serve.api import chatgpt_auth as ca
+from bunnyagent.core.provider_store import CHATGPT_MODELS
+from bunnyagent.serve.api import chatgpt_auth as ca
 
 
 def _reset_cache() -> None:

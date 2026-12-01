@@ -7,10 +7,10 @@ import time
 
 import pytest
 
-from crabagent.core.agent.context import AgentContext
-from crabagent.core.agent.tools.diff_preview import build_diff_preview
-from crabagent.core.agent.tools.registry import ToolRegistry
-from crabagent.core.event import EventBus, EventType
+from bunnyagent.core.agent.context import AgentContext
+from bunnyagent.core.agent.tools.diff_preview import build_diff_preview
+from bunnyagent.core.agent.tools.registry import ToolRegistry
+from bunnyagent.core.event import EventBus, EventType
 
 
 # ── build_diff_preview ────────────────────────────────────────────────
@@ -217,7 +217,7 @@ async def test_legacy_two_arg_confirm_callback_still_works(tmp_path):
 
 @pytest.mark.asyncio
 async def test_confirm_event_includes_diff_preview_only_when_present(tmp_path, monkeypatch):
-    from crabagent.serve.api import confirm as confirm_mod
+    from bunnyagent.serve.api import confirm as confirm_mod
 
     async def _noop_persist(*args, **kwargs):
         return None
@@ -232,9 +232,9 @@ async def test_confirm_event_includes_diff_preview_only_when_present(tmp_path, m
         async def __aexit__(self, *exc):
             return False
 
-    import crabagent.core.database as database
-    import crabagent.core.push as push
-    import crabagent.core.task.request_service as request_service
+    import bunnyagent.core.database as database
+    import bunnyagent.core.push as push
+    import bunnyagent.core.task.request_service as request_service
 
     monkeypatch.setattr(confirm_mod, "_persist_confirmation", _noop_persist)
     monkeypatch.setattr(database, "async_session_factory", lambda: _FakeSession())
@@ -276,7 +276,7 @@ async def confirm_db(tmp_path, monkeypatch):
     """A real SQLite database wired into ``database.async_session_factory``."""
     from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-    import crabagent.core.database as database
+    import bunnyagent.core.database as database
 
     engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path / 'confirm.db'}")
     async with engine.begin() as conn:
@@ -288,7 +288,7 @@ async def confirm_db(tmp_path, monkeypatch):
 
 
 async def _add_conversation(factory, session_id: str) -> int:
-    import crabagent.core.database as database
+    import bunnyagent.core.database as database
 
     async with factory() as db:
         conversation = database.Conversation(
@@ -301,8 +301,8 @@ async def _add_conversation(factory, session_id: str) -> int:
 
 async def _reload_cards(factory, conversation_id: int) -> list[dict]:
     """Load messages exactly like GET /sessions/{id}/messages does."""
-    import crabagent.core.database as database
-    from crabagent.serve.services.message import get_messages, message_to_response
+    import bunnyagent.core.database as database
+    from bunnyagent.serve.services.message import get_messages, message_to_response
 
     async with factory() as db:
         msgs = await get_messages(db, conversation_id, branch_id="main")
@@ -312,7 +312,7 @@ async def _reload_cards(factory, conversation_id: int) -> list[dict]:
 
 @pytest.mark.asyncio
 async def test_persisted_confirmation_reloads_with_diff_preview(tmp_path, confirm_db):
-    from crabagent.serve.api.confirm import _persist_confirmation
+    from bunnyagent.serve.api.confirm import _persist_confirmation
 
     conversation_id = await _add_conversation(confirm_db, "session-diff")
     (tmp_path / "notes.txt").write_text("old\n", encoding="utf-8")
@@ -334,7 +334,7 @@ async def test_persisted_confirmation_reloads_with_diff_preview(tmp_path, confir
 
 @pytest.mark.asyncio
 async def test_persisted_confirmation_without_diff_has_no_key(confirm_db):
-    from crabagent.serve.api.confirm import _persist_confirmation
+    from bunnyagent.serve.api.confirm import _persist_confirmation
 
     conversation_id = await _add_conversation(confirm_db, "session-plain")
 
@@ -348,7 +348,7 @@ async def test_persisted_confirmation_without_diff_has_no_key(confirm_db):
 
 @pytest.mark.asyncio
 async def test_reloaded_confirmation_with_null_or_invalid_diff_has_no_key(confirm_db):
-    import crabagent.core.database as database
+    import bunnyagent.core.database as database
 
     conversation_id = await _add_conversation(confirm_db, "session-broken")
     async with confirm_db() as db:
@@ -397,7 +397,7 @@ async def test_init_db_adds_diff_preview_column_to_existing_database(tmp_path, m
     from sqlalchemy import text
     from sqlalchemy.ext.asyncio import create_async_engine
 
-    import crabagent.core.database as database
+    import bunnyagent.core.database as database
 
     engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path / 'legacy.db'}")
     # A pre-existing database whose messages table predates the column.
@@ -484,7 +484,7 @@ async def test_diff_does_not_block_the_event_loop(tmp_path):
 
 @pytest.mark.asyncio
 async def test_preview_gives_up_when_the_time_budget_is_exceeded(tmp_path, monkeypatch):
-    from crabagent.core.agent.tools import diff_preview as diff_mod
+    from bunnyagent.core.agent.tools import diff_preview as diff_mod
 
     old, new = _interleaved_pair(2000)  # 2000/4000 lines: just under the caps, ~0.4 s
     (tmp_path / "big.py").write_text(old, encoding="utf-8")

@@ -5,7 +5,7 @@
  * in-memory copy keeps drafts working within the page either way.
  */
 
-const PREFIX = "crab_draft:";
+const PREFIX = "bunny_draft:";
 const MAX_CHARS = 20000;
 const memory = new Map<string, string>();
 

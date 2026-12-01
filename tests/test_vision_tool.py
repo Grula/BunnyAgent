@@ -9,14 +9,14 @@ import pytest
 from PIL import Image
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-import crabagent.core  # noqa: F401  (registers the built-in tools)
-import crabagent.core.database as db
-import crabagent.core.provider_store as provider_store
-from crabagent.core.agent import loop
-from crabagent.core.agent.context import AgentContext
-from crabagent.core.agent.tools import vision
-from crabagent.core.agent.tools.registry import registry
-from crabagent.core.agent.tools.tool_search import GROUPS
+import bunnyagent.core  # noqa: F401  (registers the built-in tools)
+import bunnyagent.core.database as db
+import bunnyagent.core.provider_store as provider_store
+from bunnyagent.core.agent import loop
+from bunnyagent.core.agent.context import AgentContext
+from bunnyagent.core.agent.tools import vision
+from bunnyagent.core.agent.tools.registry import registry
+from bunnyagent.core.agent.tools.tool_search import GROUPS
 
 
 @pytest.fixture
@@ -160,7 +160,7 @@ async def test_only_models_that_cannot_see_get_it(monkeypatch, model, offered):
     monkeypatch.setattr(
         loop, "litellm", SimpleNamespace(acompletion=fake_acompletion, exceptions=loop.litellm.exceptions)
     )
-    monkeypatch.setattr("crabagent.core.proxy.resolve_llm_proxy", no_proxy)
+    monkeypatch.setattr("bunnyagent.core.proxy.resolve_llm_proxy", no_proxy)
     context = AgentContext(workspace=Path.cwd(), model=model, tool_registry=registry.clone(), max_iterations=1)
 
     await loop.run_agent(context, "Look at the screenshot shot.png and tell me what is wrong")

@@ -1,4 +1,4 @@
-"""Check CrabAgent's UI in a real browser, on a throwaway copy of the database.
+"""Check BunnyAgent's UI in a real browser, on a throwaway copy of the database.
 
 Usage (from the repository root):
 
@@ -36,12 +36,12 @@ expect_visible, expect_hidden, expect_count, expect_url_contains, expect_dialog,
 expect_eval, expect_value(label, value). ui.page is the Playwright page for anything else.
 
 What this script does for you, so a check never needs its own 200-line script:
-1. copies ~/.crabagent/crabagent.db (sqlite backup), sets a known password on the
+1. copies ~/.bunnyagent/bunnyagent.db (sqlite backup), sets a known password on the
    copy's main user, and disables scheduled tasks, MCP servers and email in the copy;
 2. starts a preview server on 127.0.0.1 (free port, fake HOME, the real encryption
    key in the environment so saved API keys still decrypt);
 3. opens Chromium, logs in through POST /api/auth/login, stores the token as
-   crab_token and reloads;
+   bunny_token and reloads;
 4. runs your steps, then prints one PASS/FAIL line per expectation and the
    screenshot paths;
 5. always stops the server and deletes the copy (finally), even on errors.
@@ -73,23 +73,25 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+from bunnyagent.core.paths import data_dir, database_path
+
 MAX_EXPECTATIONS = 8
 REPO = Path(__file__).resolve().parent.parent
 def _source_db() -> Path:
-    """The database to copy: the current server's (CRAB_DB_URL), else ~/.crabagent's.
+    """The database to copy: the current server's (BUNNY_DB_URL), else ~/.bunnyagent's.
 
-    Inside an agent run, CRAB_DB_URL names the database the server really uses; a
-    preview or eval server runs with a fake HOME, where ~/.crabagent has no database.
+    Inside an agent run, BUNNY_DB_URL names the database the server really uses; a
+    preview or eval server runs with a fake HOME, where ~/.bunnyagent has no database.
     """
-    url = os.environ.get("CRAB_DB_URL", "")
+    url = os.environ.get("BUNNY_DB_URL", "")
     for prefix in ("sqlite+aiosqlite:///", "sqlite:///"):
         if url.startswith(prefix) and Path(url[len(prefix):]).is_file():
             return Path(url[len(prefix):])
-    return Path.home() / ".crabagent" / "crabagent.db"
+    return database_path()
 
 
 LIVE_DB = _source_db()
-KEY_FILE = Path.home() / ".crabagent" / "encryption_key"
+KEY_FILE = data_dir(create=False) / "encryption_key"
 PREVIEW_PASSWORD = "ui-check-preview"
 
 
@@ -367,7 +369,7 @@ def _free_port() -> int:
 
 def _prepare_db_copy(tmp: Path, username: str | None) -> str:
     """Copy the live DB, set a known password, disable side effects. Returns the username."""
-    from crabagent.core.auth_utils import hash_password
+    from bunnyagent.core.auth_utils import hash_password
 
     if not LIVE_DB.exists():
         raise SystemExit(f"setup error: {LIVE_DB} not found")
@@ -407,7 +409,7 @@ def _prepare_db_copy(tmp: Path, username: str | None) -> str:
 # (not their workspace's) and learn its path: an eval on a repo copy leaked both.
 _LAUNCH = (
     "import runpy, sys; sys.path.insert(0, sys.argv.pop(1)); "
-    "runpy.run_module('crabagent', run_name='__main__', alter_sys=True)"
+    "runpy.run_module('bunnyagent', run_name='__main__', alter_sys=True)"
 )
 
 
@@ -419,8 +421,8 @@ def _start_server(tmp: Path, port: int, cwd: Path | None = None) -> subprocess.P
     env.update(
         {
             "HOME": str(tmp / "home"),
-            "CRAB_SERVE_HOST": "127.0.0.1",
-            "CRAB_DB_URL": f"sqlite+aiosqlite:///{tmp / 'db.sqlite'}",
+            "BUNNY_SERVE_HOST": "127.0.0.1",
+            "BUNNY_DB_URL": f"sqlite+aiosqlite:///{tmp / 'db.sqlite'}",
             "PLAYWRIGHT_BROWSERS_PATH": os.environ.get(
                 "PLAYWRIGHT_BROWSERS_PATH", str(Path.home() / ".cache" / "ms-playwright")
             ),
@@ -439,9 +441,9 @@ def _start_server(tmp: Path, port: int, cwd: Path | None = None) -> subprocess.P
         env["PYTHONUSERBASE"] = user_base
     if KEY_FILE.exists():
         # Without the real key the copy can't decrypt saved provider keys (401s).
-        env["CRAB_ENCRYPTION_KEY"] = KEY_FILE.read_text().strip()
-    # else: a CRAB_ENCRYPTION_KEY already in the environment (nested preview) is kept.
-    (tmp / "home" / ".crabagent").mkdir(parents=True, exist_ok=True)  # the server logs there
+        env["BUNNY_ENCRYPTION_KEY"] = KEY_FILE.read_text().strip()
+    # else: a BUNNY_ENCRYPTION_KEY already in the environment (nested preview) is kept.
+    (tmp / "home" / ".bunnyagent").mkdir(parents=True, exist_ok=True)  # the server logs there
     log = open(tmp / "server.log", "wb")  # noqa: SIM115 - closed with the process
     return subprocess.Popen(
         [sys.executable, "-c", _LAUNCH, str(REPO / "src"), "--serve", "--port", str(port)],
@@ -536,7 +538,7 @@ def _run_browser(run_steps, base_url: str, token: str, out_dir: Path,
         try:
             page = browser.new_page(viewport={"width": 1400, "height": 900})
             page.goto(base_url + "/", wait_until="load")
-            page.evaluate("token => localStorage.setItem('crab_token', token)", token)
+            page.evaluate("token => localStorage.setItem('bunny_token', token)", token)
             page.reload(wait_until="load")
             ui = UI(page, base_url, token, out_dir, workspace)
             try:

@@ -7,7 +7,7 @@ import time
 
 import pytest
 
-from crabagent.serve import shutdown
+from bunnyagent.serve import shutdown
 
 
 @pytest.fixture(autouse=True)

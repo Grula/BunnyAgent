@@ -36,7 +36,7 @@ describe("custom themes", () => {
     act(() => root.render(<ThemeProvider><Probe /></ThemeProvider>));
     await act(async () => value.saveTheme({ id: "overlay", name: "Overlay", colors: DEFAULT_COLORS, backgroundImage: "https://example.com/a.png", backgroundOverlay: 65 }));
     expect(document.documentElement.style.getPropertyValue("--custom-background-overlay")).toContain("65%");
-    expect(JSON.parse(localStorage.getItem("crabagent.customThemes")!)[0].backgroundOverlay).toBe(65);
+    expect(JSON.parse(localStorage.getItem("bunnyagent.customThemes")!)[0].backgroundOverlay).toBe(65);
     act(() => value.selectTheme(""));
     expect(document.documentElement.style.getPropertyValue("--custom-background-overlay")).toBe("");
   });
@@ -67,7 +67,7 @@ describe("custom themes", () => {
     expect(document.documentElement.getAttribute("data-chat-font")).toBe("sans");
     act(() => value.setChatFont("serif"));
     expect(document.documentElement.getAttribute("data-chat-font")).toBe("serif");
-    expect(localStorage.getItem("crabagent.chatFont")).toBe("serif");
+    expect(localStorage.getItem("bunnyagent.chatFont")).toBe("serif");
   });
   it("exports and imports theme color schemes", () => {
     const theme: CustomTheme = { id: "t", name: "New theme", colors: DEFAULT_COLORS, backgroundImage: "indexeddb:abc", backgroundOverlay: 40 };
@@ -99,10 +99,10 @@ describe("custom themes", () => {
     expect(document.documentElement.style.getPropertyValue("--brand")).toBe("#123456");
     act(() => value.setMode("dark"));
     expect(document.documentElement.style.getPropertyValue("--brand")).toBe(DEFAULT_COLORS.dark.brand);
-    expect(localStorage.getItem("crabagent.activeTheme")).toBe("one");
+    expect(localStorage.getItem("bunnyagent.activeTheme")).toBe("one");
     await act(async () => value.deleteTheme("one"));
     expect(value.activeId).toBe(""); expect(document.documentElement.style.getPropertyValue("--brand")).toBe("");
-    act(() => value.setMode("dark")); expect(localStorage.getItem("crabagent.theme")).toBe("dark");
+    act(() => value.setMode("dark")); expect(localStorage.getItem("bunnyagent.theme")).toBe("dark");
   });
 });
 

@@ -650,7 +650,7 @@ function ImageGenerateRender({ args, result, images, onPreviewImage, accentVar }
   const resolvedImages = imageEntries.map((entry) => {
     const path = (entry.path as string) || "";
     if (!path) return "";
-    const token = (typeof localStorage !== "undefined" && localStorage.getItem("crab_token")) || "";
+    const token = (typeof localStorage !== "undefined" && localStorage.getItem("bunny_token")) || "";
     return `/api/files/image?path=${encodeURIComponent(path)}&absolute=true&token=${encodeURIComponent(token)}`;
   }).filter(Boolean);
 

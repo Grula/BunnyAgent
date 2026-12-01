@@ -5,8 +5,8 @@ from __future__ import annotations
 import pytest
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from crabagent.core import database as db
-from crabagent.serve.services import timeline
+from bunnyagent.core import database as db
+from bunnyagent.serve.services import timeline
 
 
 def _call(name, started, args=None, result="ok", ok=True):
@@ -37,7 +37,7 @@ def runs(monkeypatch):
                 {"name": "tester", "display_name": "QA Engineer", "icon": "🧪"}]
 
     monkeypatch.setattr(timeline, "agent_runs_for_session", fake_runs)
-    monkeypatch.setattr("crabagent.core.agent.agents.load_agent_registry", fake_registry)
+    monkeypatch.setattr("bunnyagent.core.agent.agents.load_agent_registry", fake_registry)
 
 
 @pytest.mark.asyncio
@@ -88,8 +88,8 @@ async def test_timeline_endpoint_serves_the_owner_and_refuses_others(tmp_path, m
     from fastapi import FastAPI
     from httpx import ASGITransport, AsyncClient
 
-    from crabagent.serve.api.session import router
-    from crabagent.serve.deps import get_current_user
+    from bunnyagent.serve.api.session import router
+    from bunnyagent.serve.deps import get_current_user
 
     engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path / 't.db'}")
     async with engine.begin() as conn:
@@ -111,7 +111,7 @@ async def test_timeline_endpoint_serves_the_owner_and_refuses_others(tmp_path, m
     async def no_profiles():
         return []
 
-    monkeypatch.setattr("crabagent.core.agent.agents.load_agent_registry", no_profiles)
+    monkeypatch.setattr("bunnyagent.core.agent.agents.load_agent_registry", no_profiles)
     app = FastAPI()
     app.include_router(router, prefix="/api")
     app.dependency_overrides[db.get_db] = database

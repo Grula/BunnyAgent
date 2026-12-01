@@ -19,8 +19,8 @@ def _cli_args(tmp_path: Path) -> SimpleNamespace:
 
 
 async def _patch_run_single(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, run_agent):
-    import crabagent.cli.__main__ as cli
-    import crabagent.core.database as database
+    import bunnyagent.cli.__main__ as cli
+    import bunnyagent.core.database as database
 
     async def _init_db():
         return None

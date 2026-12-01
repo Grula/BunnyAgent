@@ -5,12 +5,12 @@ from __future__ import annotations
 import pytest
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from crabagent.core.database import AgentRun, Base
-from crabagent.core.molt import snapshot as molt_snapshot
-from crabagent.core.molt.store import create_molt
-from crabagent.core.task import run_recovery
-from crabagent.core.task import service as task_service
-from crabagent.core.task import store as task_store
+from bunnyagent.core.database import AgentRun, Base
+from bunnyagent.core.molt import snapshot as molt_snapshot
+from bunnyagent.core.molt.store import create_molt
+from bunnyagent.core.task import run_recovery
+from bunnyagent.core.task import service as task_service
+from bunnyagent.core.task import store as task_store
 
 
 @pytest.fixture
@@ -26,12 +26,12 @@ async def db():
 
 @pytest.fixture
 def workspace(tmp_path):
-    (tmp_path / ".crabagent").mkdir(exist_ok=True)
+    (tmp_path / ".bunnyagent").mkdir(exist_ok=True)
     return tmp_path
 
 
 def _make_molt_on_disk(workspace, molt_id: str, files: dict[str, str]):
-    md = workspace / ".crabagent" / "molts" / molt_id
+    md = workspace / ".bunnyagent" / "molts" / molt_id
     for rel, content in files.items():
         dst = md / rel
         dst.parent.mkdir(parents=True, exist_ok=True)

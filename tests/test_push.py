@@ -10,10 +10,10 @@ from __future__ import annotations
 
 import pytest
 
-import crabagent.core.push as push_mod
-from crabagent.core.push import PushNotification, notify_task_event
-from crabagent.core.push.client import PushError, PushPayload, send_bark, send_ntfy
-from crabagent.core.push.config import PushConfig
+import bunnyagent.core.push as push_mod
+from bunnyagent.core.push import PushNotification, notify_task_event
+from bunnyagent.core.push.client import PushError, PushPayload, send_bark, send_ntfy
+from bunnyagent.core.push.config import PushConfig
 
 # ---------------------------------------------------------------------------
 # Config
@@ -112,7 +112,7 @@ def fake_http(monkeypatch):
                     raise exc
                 return resp
 
-        monkeypatch.setattr("crabagent.core.push.client.httpx.AsyncClient", _Client)
+        monkeypatch.setattr("bunnyagent.core.push.client.httpx.AsyncClient", _Client)
         return _Client
 
     return _install

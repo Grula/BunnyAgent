@@ -5,8 +5,8 @@ from pathlib import Path
 import pytest
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from crabagent.core.conversations import history
-from crabagent.core.database import Base, Conversation, Message
+from bunnyagent.core.conversations import history
+from bunnyagent.core.database import Base, Conversation, Message
 
 
 @pytest.fixture

@@ -11,11 +11,11 @@ from types import SimpleNamespace
 
 import pytest
 
-import crabagent.core.agent.loop as loop
-from crabagent.core.agent.context import AgentContext
-from crabagent.core.agent.middlewares import MiddlewareChain
-from crabagent.core.agent.tools.registry import ToolRegistry
-from crabagent.core.event import EventType
+import bunnyagent.core.agent.loop as loop
+from bunnyagent.core.agent.context import AgentContext
+from bunnyagent.core.agent.middlewares import MiddlewareChain
+from bunnyagent.core.agent.tools.registry import ToolRegistry
+from bunnyagent.core.event import EventType
 
 
 # ── fixtures / helpers (same shape as tests/test_agent_loop.py) ──────
@@ -111,7 +111,7 @@ def _patch_provider(monkeypatch: pytest.MonkeyPatch) -> dict:
     monkeypatch.setattr(
         loop, "litellm", SimpleNamespace(acompletion=fake_acompletion, exceptions=loop.litellm.exceptions)
     )
-    monkeypatch.setattr("crabagent.core.proxy.resolve_llm_proxy", _async_return(""))
+    monkeypatch.setattr("bunnyagent.core.proxy.resolve_llm_proxy", _async_return(""))
     return rounds
 
 

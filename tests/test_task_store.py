@@ -6,8 +6,8 @@ import datetime
 import pytest
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from crabagent.core.database import Base
-from crabagent.core.task import store as task_store
+from bunnyagent.core.database import Base
+from bunnyagent.core.task import store as task_store
 
 
 @pytest.fixture

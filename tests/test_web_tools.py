@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from crabagent.core.agent.tools import web as web_module
+from bunnyagent.core.agent.tools import web as web_module
 
 
 def test_format_results_empty():
@@ -53,7 +53,7 @@ async def test_search_searxng_builds_url_and_parses_results(monkeypatch: pytest.
             return FakeResponse()
 
     monkeypatch.setitem(__import__("sys").modules, "httpx", SimpleNamespace(AsyncClient=FakeClient))
-    monkeypatch.setattr("crabagent.core.proxy.resolve_category_proxy", _async_return(""))
+    monkeypatch.setattr("bunnyagent.core.proxy.resolve_category_proxy", _async_return(""))
 
     results = await web_module._search_searxng("hello world", 5, "https://sx.example")
 
@@ -89,7 +89,7 @@ async def test_fetch_html_returns_error_on_http_failure(monkeypatch: pytest.Monk
             raise httpx.ConnectError("refused")
 
     monkeypatch.setattr(httpx, "AsyncClient", FakeClient)
-    monkeypatch.setattr("crabagent.core.proxy.resolve_category_proxy", _async_return(""))
+    monkeypatch.setattr("bunnyagent.core.proxy.resolve_category_proxy", _async_return(""))
 
     html, error = await web_module._fetch_html("http://bad.test")
 

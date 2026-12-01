@@ -10,9 +10,9 @@ from pathlib import Path
 
 import pytest
 
-from crabagent.core.agent.context import AgentContext
-from crabagent.core.agent.tools import git_write
-from crabagent.core.agent.tools.git_write import create_pull_request, git_commit
+from bunnyagent.core.agent.context import AgentContext
+from bunnyagent.core.agent.tools import git_write
+from bunnyagent.core.agent.tools.git_write import create_pull_request, git_commit
 
 pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="git is not installed")
 _GIT = ["git", "-c", "user.name=T", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
@@ -175,12 +175,12 @@ async def test_pull_request_refuses_the_default_branch_and_dirty_trees(repo, wit
 
 def test_git_env_pins_the_c_locale_and_keeps_the_rest(monkeypatch):
     """git's output is parsed, so it must not be translated (audit finding F3)."""
-    monkeypatch.setenv("CRAB_TEST_MARKER", "1")
+    monkeypatch.setenv("BUNNY_TEST_MARKER", "1")
 
     env = git_write._git_env()
 
     assert env["LC_ALL"] == "C"
-    assert env["CRAB_TEST_MARKER"] == "1"
+    assert env["BUNNY_TEST_MARKER"] == "1"
 
 
 async def test_git_commit_runs_git_in_the_c_locale(repo, monkeypatch):

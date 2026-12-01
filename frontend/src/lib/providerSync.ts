@@ -1,4 +1,4 @@
-const PROVIDERS_CHANGED_EVENT = "crabagent:providers-changed";
+const PROVIDERS_CHANGED_EVENT = "bunnyagent:providers-changed";
 
 export function emitProvidersChanged() {
   window.dispatchEvent(new CustomEvent(PROVIDERS_CHANGED_EVENT));

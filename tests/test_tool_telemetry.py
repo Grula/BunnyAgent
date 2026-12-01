@@ -1,6 +1,6 @@
 """Tests for per-tool invocation telemetry classification (W1).
 
-Contract under test: ``crabagent.core.agent.tool_telemetry.classify_tool_outcome(name, result)``
+Contract under test: ``bunnyagent.core.agent.tool_telemetry.classify_tool_outcome(name, result)``
 returns ``(ok, reason_class)`` where ``reason_class`` is one of
 {ok, unknown_tool, no_session, permission_denied, user_denied, blocked, error,
 exit_nonzero}.
@@ -11,7 +11,7 @@ One test per behaviour rule in the spec, plus two representative edge cases
 
 from __future__ import annotations
 
-from crabagent.core.agent.tool_telemetry import classify_tool_outcome
+from bunnyagent.core.agent.tool_telemetry import classify_tool_outcome
 
 
 def test_ok_for_plain_output():
@@ -104,7 +104,7 @@ def test_background_job_that_exited_nonzero_is_a_failure():
 
 def test_background_job_that_exited_cleanly_or_still_runs_is_ok():
     done = "[PID 4242] exited (exit code 0) | started 3m ago | log: deleted, all output shown\nok"
-    running = "[PID 4242] running | started 1m ago | log: /tmp/crabagent-bg-4242.log\n[no new output]"
+    running = "[PID 4242] running | started 1m ago | log: /tmp/bunnyagent-bg-4242.log\n[no new output]"
 
     assert classify_tool_outcome("bash_output", done) == (True, "ok")
     assert classify_tool_outcome("bash_output", running) == (True, "ok")

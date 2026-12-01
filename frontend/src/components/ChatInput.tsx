@@ -49,7 +49,7 @@ export default function ChatInput({
   hasGoal,
   toolbar,
   attachments,
-  placeholder = "Reply to CrabAgent…",
+  placeholder = "Reply to BunnyAgent…",
   autoFocus,
   seed,
   canSendEmpty,

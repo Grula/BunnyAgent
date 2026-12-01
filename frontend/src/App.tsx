@@ -22,8 +22,8 @@ export type WorkTab = "documents" | "browser" | "calendar" | "timeline";
 const pageIds: readonly PageId[] = ["chat", "work", "agents", "memory", "usage", "settings"];
 const workTabs: readonly WorkTab[] = ["documents", "browser", "calendar", "timeline"];
 
-const PAGE_STORAGE_KEY = "crabagent_mode";
-const WORK_TAB_STORAGE_KEY = "crabagent_work_tab";
+const PAGE_STORAGE_KEY = "bunnyagent_mode";
+const WORK_TAB_STORAGE_KEY = "bunnyagent_work_tab";
 
 /** Parse `#/page` or `#/work/<tab>`. The old `#/browser` and `#/calendar` pages are Work tabs now. */
 export function routeFromHash(): { page: PageId; tab?: WorkTab } | null {

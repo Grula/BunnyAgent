@@ -4,8 +4,8 @@ import json
 import pytest
 from sqlalchemy import select, update
 
-from crabagent.core import database as db
-from crabagent.core.agent import semantic_summary as semantic
+from bunnyagent.core import database as db
+from bunnyagent.core.agent import semantic_summary as semantic
 from types import SimpleNamespace
 
 from tests.test_background_delegation import context, session_factory  # noqa: F401
@@ -128,8 +128,8 @@ async def test_binding_mismatch_rejected(session_factory):
         await semantic.start(context(), "g", user_consented_to_external_processing=True, binding="wrong")
 
 async def test_real_binding_tracks_config_without_exposing_secrets(monkeypatch):
-    from crabagent.core import provider_store
-    from crabagent.core.agent import semantic_summary
+    from bunnyagent.core import provider_store
+    from bunnyagent.core.agent import semantic_summary
     from dataclasses import replace
     # Restore the real function despite the default fixture.
     import importlib
@@ -147,14 +147,14 @@ async def test_real_binding_tracks_config_without_exposing_secrets(monkeypatch):
 
 async def test_all_provider_types_allowed_at_binding(monkeypatch):
     import importlib
-    from crabagent.core import provider_store
+    from bunnyagent.core import provider_store
     real = importlib.reload(semantic)
     provider = provider_store.ProviderInfo("p", "P", "chatgpt", "", "", True, True, {})
     async def default(): return provider
     monkeypatch.setattr(provider_store, "get_default_provider", default)
     _, identity = await real.provider_binding(context())
     assert identity["model"].startswith("chatgpt/")
-    from crabagent.core import proxy as proxy_mod
+    from bunnyagent.core import proxy as proxy_mod
     async def no_proxy(_): return ""
     monkeypatch.setattr(proxy_mod, "resolve_llm_proxy", no_proxy)
     _, identity = await real.provider_binding(context())
@@ -164,7 +164,7 @@ async def test_all_provider_types_allowed_at_binding(monkeypatch):
 async def test_proxy_follows_global_config_binding_tracks_provider_only(session_factory, monkeypatch):
     import importlib
     import litellm
-    from crabagent.core import provider_store, proxy
+    from bunnyagent.core import provider_store, proxy
     real = importlib.reload(semantic)
     provider = provider_store.ProviderInfo("p", "P", "openai", "key", "https://example.com", True, True, {"proxy_enabled": True})
     route = {"url": "http://user:password@proxy.example:8080"}
@@ -273,7 +273,7 @@ async def test_delayed_old_cancel_does_not_cancel_retry(session_factory, monkeyp
 
 async def test_real_litellm_dispatch_hits_configured_endpoint(monkeypatch):
     import httpx
-    from crabagent.core import provider_store
+    from bunnyagent.core import provider_store
     seen = []
     original = httpx.AsyncClient
     async def handle(request):
@@ -308,9 +308,9 @@ async def test_cross_process_cancel_waits_for_cleanup(session_factory, tmp_path,
 import asyncio, sys
 from pathlib import Path
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
-from crabagent.core import database as db
-from crabagent.core.agent import semantic_summary
-from crabagent.core.agent.context import AgentContext
+from bunnyagent.core import database as db
+from bunnyagent.core.agent import semantic_summary
+from bunnyagent.core.agent.context import AgentContext
 async def main():
     engine = create_async_engine("sqlite+aiosqlite:///" + sys.argv[1])
     db.async_session_factory = async_sessionmaker(engine, expire_on_commit=False)
@@ -347,9 +347,9 @@ import asyncio, sys
 from pathlib import Path
 from types import SimpleNamespace
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-from crabagent.core import database as db
-from crabagent.core.agent import background
-from crabagent.core.agent import semantic_summary as semantic
+from bunnyagent.core import database as db
+from bunnyagent.core.agent import background
+from bunnyagent.core.agent import semantic_summary as semantic
 
 
 async def binding(context):
@@ -378,7 +378,7 @@ asyncio.run(main())
     proc = subprocess.Popen([sys.executable, "-c", code, str(database), str(owner_ready)],
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     try:
-        # The child's import of crabagent.core.database alone costs ~2s (mostly
+        # The child's import of bunnyagent.core.database alone costs ~2s (mostly
         # litellm), so an idle start takes ~3.5s and a machine at 2x CPU
         # oversubscription has been measured at 12-25s. Wait on a generous
         # deadline instead of a fixed 5s budget, and report a child that dies

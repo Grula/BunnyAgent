@@ -9,10 +9,10 @@ import pytest
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from crabagent.core import database as db
-from crabagent.core.agent import agents, background
-from crabagent.core.agent.context import AgentContext
-from crabagent.core.agent.tools.registry import ToolRegistry
+from bunnyagent.core import database as db
+from bunnyagent.core.agent import agents, background
+from bunnyagent.core.agent.context import AgentContext
+from bunnyagent.core.agent.tools.registry import ToolRegistry
 
 
 @pytest.fixture
@@ -120,7 +120,7 @@ async def test_init_db_preserves_other_process_jobs(session_factory, monkeypatch
 
 
 async def test_read_requires_explicit_auto_permission(session_factory, monkeypatch):
-    from crabagent.core.agent.tools.registry import registry as builtin_registry
+    from bunnyagent.core.agent.tools.registry import registry as builtin_registry
 
     async def agent(_):
         return {"name": "researcher"}
@@ -146,7 +146,7 @@ async def test_read_requires_explicit_auto_permission(session_factory, monkeypat
 async def test_safe_workspace_read(tmp_path):
     import os
 
-    from crabagent.core.agent.background_read import read_workspace_file
+    from bunnyagent.core.agent.background_read import read_workspace_file
 
     root = tmp_path / "workspace"
     root.mkdir()
@@ -200,7 +200,7 @@ async def test_executor_lock_rejects_other_process(session_factory):
 
 
 async def test_child_confirmation_is_not_bypassed(session_factory, monkeypatch):
-    from crabagent.core.agent.tools.registry import registry as builtin_registry
+    from bunnyagent.core.agent.tools.registry import registry as builtin_registry
 
     async def agent(_):
         return {"name": "researcher", "tool_permissions": {"read": "confirm"}}
@@ -246,7 +246,7 @@ async def test_invalid_result_fails_closed(session_factory, monkeypatch):
 
 @pytest.mark.parametrize("outcome", ["success", "error", "budget", "empty", "exception"])
 async def test_real_spawn_structured_outcome(monkeypatch, outcome):
-    from crabagent.core.event import AgentEvent, EventType
+    from bunnyagent.core.event import AgentEvent, EventType
 
     async def agent(_):
         return {"name": "coder", "display_name": "Coder", "role": "Code", "goal": "Code",
@@ -263,7 +263,7 @@ async def test_real_spawn_structured_outcome(monkeypatch, outcome):
             ctx.messages.append({"role": "assistant", "content": "Error: valid output"})
 
     monkeypatch.setattr(agents, "get_agent", agent)
-    monkeypatch.setattr("crabagent.core.agent.loop.run_agent", run)
+    monkeypatch.setattr("bunnyagent.core.agent.loop.run_agent", run)
     result = await agents.spawn_sub_agent("coder", "task", context(), background=True)
     assert isinstance(result, agents.BackgroundAgentResult)
     assert result.status == ("succeeded" if outcome == "success" else "failed")
@@ -304,8 +304,8 @@ async def test_executor_lock_resolves_database_symlink(session_factory, tmp_path
     code = '''
 import sys
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-from crabagent.core import database as db
-from crabagent.core.agent import background
+from bunnyagent.core import database as db
+from bunnyagent.core.agent import background
 engine = create_async_engine("sqlite+aiosqlite:///" + sys.argv[1])
 db.async_session_factory = async_sessionmaker(engine)
 try:
@@ -408,9 +408,9 @@ async def test_cross_process_cancel_waits_for_owner_cleanup(session_factory, tmp
 import asyncio, sys
 from pathlib import Path
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
-from crabagent.core import database as db
-from crabagent.core.agent import background
-from crabagent.core.agent.context import AgentContext
+from bunnyagent.core import database as db
+from bunnyagent.core.agent import background
+from bunnyagent.core.agent.context import AgentContext
 async def main():
     engine = create_async_engine("sqlite+aiosqlite:///" + sys.argv[1])
     db.async_session_factory = async_sessionmaker(engine, expire_on_commit=False)
@@ -458,8 +458,8 @@ async def test_forwarded_start_executed_by_owner_process(session_factory, tmp_pa
 import asyncio, sys
 from pathlib import Path
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-from crabagent.core import database as db
-from crabagent.core.agent import agents, background
+from bunnyagent.core import database as db
+from bunnyagent.core.agent import agents, background
 
 
 async def spawn(name, task, ctx, **kwargs):
@@ -483,7 +483,7 @@ asyncio.run(main())
     proc = subprocess.Popen([sys.executable, "-c", code, str(database), str(owner_ready)],
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     try:
-        # The child's import of crabagent.core.database alone costs ~2s (mostly
+        # The child's import of bunnyagent.core.database alone costs ~2s (mostly
         # litellm), so an idle start takes ~3.5s and a machine at 2x CPU
         # oversubscription has been measured at 12-25s. Wait on a generous
         # deadline instead of a fixed 5s budget, and report a child that dies
@@ -583,7 +583,7 @@ async def test_a_sub_agent_sees_the_parent_stop_flag(monkeypatch):
         ctx.messages.append({"role": "assistant", "content": "done"})
 
     monkeypatch.setattr(agents, "get_agent", _coder())
-    monkeypatch.setattr("crabagent.core.agent.loop.run_agent", run)
+    monkeypatch.setattr("bunnyagent.core.agent.loop.run_agent", run)
 
     parent = context()
     parent.request_cancel()
@@ -595,9 +595,9 @@ async def test_a_sub_agent_sees_the_parent_stop_flag(monkeypatch):
 
 async def test_a_delegated_bash_stops_when_the_parent_is_stopped(monkeypatch, tmp_path):
     """A Stop must kill the sub-agent's running command, not leave its group alive."""
-    from crabagent.core.agent.tools.bash import bash_command
-    from crabagent.core.agent.tools.registry import ToolInfo
-    from crabagent.core.agent.tools.subprocess_cancel import CANCELLED_NOTE
+    from bunnyagent.core.agent.tools.bash import bash_command
+    from bunnyagent.core.agent.tools.registry import ToolInfo
+    from bunnyagent.core.agent.tools.subprocess_cancel import CANCELLED_NOTE
 
     pid_file = tmp_path / "child.pid"
     seen = {}
@@ -612,7 +612,7 @@ async def test_a_delegated_bash_stops_when_the_parent_is_stopped(monkeypatch, tm
         )
 
     monkeypatch.setattr(agents, "get_agent", _coder())
-    monkeypatch.setattr("crabagent.core.agent.loop.run_agent", run)
+    monkeypatch.setattr("bunnyagent.core.agent.loop.run_agent", run)
 
     parent = context()
     parent.tool_registry._tools["bash"] = ToolInfo(

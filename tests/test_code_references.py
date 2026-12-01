@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from crabagent.core.agent.context import AgentContext
-from crabagent.core.agent.tools.code_search import code_search
-from crabagent.core.code_index.references import find_references, narrow_to_qualifier
+from bunnyagent.core.agent.context import AgentContext
+from bunnyagent.core.agent.tools.code_search import code_search
+from bunnyagent.core.code_index.references import find_references, narrow_to_qualifier
 
 PY_LIB = '''\
 class ToolRegistry:

@@ -6,7 +6,7 @@ import json
 import time
 from pathlib import Path
 
-from crabagent.core.office.manager import get_office_manager
+from bunnyagent.core.office.manager import get_office_manager
 
 
 async def _ensure_manager() -> tuple[object, str | None]:

@@ -4,7 +4,7 @@ Most tests drive the real `mcp` SDK in-process (a ``ClientSession`` connected to
 the low-level ``Server`` over memory streams), so handshake, ``tools/list`` and
 ``tools/call`` are exercised through the same protocol objects a client uses.
 Transport-level behaviour (malformed frames, unknown methods, version
-negotiation) is checked against a real ``crabagent --mcp-server`` process, and
+negotiation) is checked against a real ``bunnyagent --mcp-server`` process, and
 one end-to-end test drives that process with a real ``ClientSession``.
 """
 
@@ -22,7 +22,7 @@ import pytest
 from mcp import ClientSession, types
 from mcp.shared.memory import create_client_server_memory_streams
 
-from crabagent.mcp_server import READ_ONLY_TOOLS, ReadOnlyMcpServer
+from bunnyagent.mcp_server import READ_ONLY_TOOLS, ReadOnlyMcpServer
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 MUTATING_TOOLS = ["write", "edit", "bash", "run_tests", "update_agents_md"]
@@ -59,7 +59,7 @@ def _raw_process(workspace: Path, *frames: str) -> list[dict]:
     env = dict(os.environ, PYTHONPATH=str(REPO_ROOT / "src"))
     all_frames = (*frames, _request(999, "ping"))
     completed = subprocess.run(
-        [sys.executable, "-m", "crabagent", "--mcp-server", "--workspace", str(workspace)],
+        [sys.executable, "-m", "bunnyagent", "--mcp-server", "--workspace", str(workspace)],
         input="".join((frame if isinstance(frame, str) else json.dumps(frame)) + "\n" for frame in all_frames),
         capture_output=True,
         text=True,
@@ -113,7 +113,7 @@ async def test_initialize_handshake_shape(tmp_path):
     assert init is not None
     assert init.protocol_version == LATEST_HANDSHAKE_VERSION
     assert init.capabilities.tools is not None
-    assert init.server_info.name == "crabagent"
+    assert init.server_info.name == "bunnyagent"
     assert isinstance(init.server_info.version, str) and init.server_info.version
     # notifications/initialized was accepted by the SDK runner during initialize().
     assert negotiated == LATEST_HANDSHAKE_VERSION
@@ -124,7 +124,7 @@ def test_initialize_echoes_supported_client_protocol_version(tmp_path):
 
     response = _reply(responses, 1)
     assert response["result"]["protocolVersion"] == "2025-06-18"
-    assert response["result"]["serverInfo"]["name"] == "crabagent"
+    assert response["result"]["serverInfo"]["name"] == "bunnyagent"
 
 
 def test_initialize_counter_offers_latest_for_unknown_version(tmp_path):
@@ -317,7 +317,7 @@ def test_malformed_json_does_not_kill_the_session(tmp_path):
     # handshake must work, and the follow-up call must either be served or be
     # reported as a closed connection -- never crash or corrupt the stream.
     assert all(isinstance(r.get("id"), int) for r in responses)
-    assert _reply(responses, 1)["result"]["serverInfo"]["name"] == "crabagent"
+    assert _reply(responses, 1)["result"]["serverInfo"]["name"] == "bunnyagent"
     assert all(response.get("error", {}).get("code") != -32700 for response in responses)
     if any(response.get("id") == 2 for response in responses):
         served = _reply(responses, 2)
@@ -348,7 +348,7 @@ def test_tools_call_without_name_is_invalid_params(tmp_path):
 
 # ── the real process ────────────────────────────────────────────────────
 def test_real_process_session_over_stdio(tmp_path):
-    """A real SDK client against a real ``crabagent --mcp-server`` process."""
+    """A real SDK client against a real ``bunnyagent --mcp-server`` process."""
 
     async def scenario() -> None:
         (tmp_path / "notes.txt").write_text("hello from the workspace\n", encoding="utf-8")
@@ -359,14 +359,14 @@ def test_real_process_session_over_stdio(tmp_path):
 
         server_params = StdioServerParameters(
             command=sys.executable,
-            args=["-m", "crabagent", "--mcp-server", "--workspace", str(tmp_path)],
+            args=["-m", "bunnyagent", "--mcp-server", "--workspace", str(tmp_path)],
             env=env,
             cwd=str(REPO_ROOT),
         )
         async with stdio_client(server_params) as (read_stream, write_stream):
             async with ClientSession(read_stream, write_stream) as client:
                 init = await client.initialize()
-                assert init.server_info.name == "crabagent"
+                assert init.server_info.name == "bunnyagent"
 
                 tools = await client.list_tools()
                 assert [t.name for t in tools.tools] == ["read", "glob", "grep"]

@@ -24,6 +24,7 @@ electron/dist/
 .DS_Store
 *.swp
 *.swo
+.bunnyagent/
 .crabagent/
 .opencode/
 AGENT.md
@@ -32,18 +33,18 @@ AGENTS.zh-CN.md
 ROADMAP.md
 docs/*
 !docs/copilot-parity-plan.md
-electron/resources/crabagent-backend
-src/crabagent/VERSION
+electron/resources/bunnyagent-backend
+src/bunnyagent/VERSION
 *.dmg
 
-# Packaged artifacts under src/crabagent/electron
-src/crabagent/electron/dist-electron/
-src/crabagent/electron/resources/
+# Packaged artifacts under src/bunnyagent/electron
+src/bunnyagent/electron/dist-electron/
+src/bunnyagent/electron/resources/
 
 # Local backups / previews
 frontend/node_modules.before-*/
 previews/
 
 # Local notes
-CrabAgent-架构脑图.md
+BunnyAgent-架构脑图.md
 game_1011_dialogues.md

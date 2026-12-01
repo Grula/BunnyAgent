@@ -4,9 +4,9 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from crabagent.core import database as db
-from crabagent.serve.api.session import router
-from crabagent.serve.deps import get_current_user
+from bunnyagent.core import database as db
+from bunnyagent.serve.api.session import router
+from bunnyagent.serve.deps import get_current_user
 
 BASE64_IMAGE = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
 
@@ -184,7 +184,7 @@ async def test_export_empty_conversation_still_returns_document(client):
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/markdown")
     assert response.text.startswith("# Conversation")
-    assert response.text.rstrip().endswith("*Exported from CrabAgent*")
+    assert response.text.rstrip().endswith("*Exported from BunnyAgent*")
 
 
 async def test_export_unknown_session_is_404(client):
@@ -219,7 +219,7 @@ async def test_export_only_includes_active_branch(client):
 
 def _user_turns(body: str) -> list[str]:
     """Body of each "## User" turn, in export order (the mentions fixture has only user turns)."""
-    turns, _, _ = body.partition("\n---\n\n*Exported from CrabAgent*")
+    turns, _, _ = body.partition("\n---\n\n*Exported from BunnyAgent*")
     return [part.strip() for part in turns.split("## User\n\n")[1:]]
 
 

@@ -345,7 +345,7 @@ export function MobileTimeline({ sessionId, onSessionChange }: Props) {
               return (
               <div key={m.id} className={m.role === "user" ? "self-end max-w-[85%]" : "self-start max-w-[92%]"}>
                 <div className="text-[10.5px] text-zinc-500 mb-0.5 font-semibold">
-                  {m.role === "user" ? "You" : "CrabAgent"}
+                  {m.role === "user" ? "You" : "BunnyAgent"}
                 </div>
                 <div
                   className={`rounded-2xl px-3.5 py-2.5 ${
@@ -388,7 +388,7 @@ export function MobileTimeline({ sessionId, onSessionChange }: Props) {
                 </div>
               ) : (
                 <div key={item.id} className="self-start max-w-[92%]">
-                  <div className="text-[10.5px] text-zinc-500 mb-0.5 font-semibold">CrabAgent</div>
+                  <div className="text-[10.5px] text-zinc-500 mb-0.5 font-semibold">BunnyAgent</div>
                   <div className="rounded-2xl px-3.5 py-2.5 bg-zinc-900/80 border border-zinc-800 mc-md">
                     <ReactMarkdown remarkPlugins={[remarkGfm]}>{item.text}</ReactMarkdown>
                   </div>

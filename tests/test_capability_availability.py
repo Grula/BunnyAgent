@@ -11,12 +11,12 @@ from __future__ import annotations
 from pathlib import Path
 from types import SimpleNamespace
 
-from crabagent.core.agent.capability_manifest import (
+from bunnyagent.core.agent.capability_manifest import (
     capability_preamble,
     excluded_tool_names,
     unavailable_tools,
 )
-from crabagent.core.agent.context import AgentContext
+from bunnyagent.core.agent.context import AgentContext
 
 
 class _FakeRegistry:
@@ -71,13 +71,13 @@ def test_agent_context_default_mode():
 def test_excluded_tool_names_union(monkeypatch):
     """Deferred pack tools and unavailable session-gated tools are unioned."""
     monkeypatch.setattr(
-        "crabagent.core.agent.tools.tool_search.deferred_exclusions",
+        "bunnyagent.core.agent.tools.tool_search.deferred_exclusions",
         lambda c: {"deferred_x"},
     )
     # Tolerate either import style inside excluded_tool_names: if the name was
     # bound at module import time, patch that binding too.
     monkeypatch.setattr(
-        "crabagent.core.agent.capability_manifest.deferred_exclusions",
+        "bunnyagent.core.agent.capability_manifest.deferred_exclusions",
         lambda c: {"deferred_x"},
         raising=False,
     )

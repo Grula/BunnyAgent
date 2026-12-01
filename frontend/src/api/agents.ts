@@ -231,7 +231,7 @@ export function updateMemory(key: string, content: string, importance?: number):
 export const DEFAULT_AGENT_SETTING = "default_agent";
 
 /** Fired on window when agents or the default agent change, so open views reload them. */
-export const AGENTS_CHANGED_EVENT = "crabagent:agents-changed";
+export const AGENTS_CHANGED_EVENT = "bunnyagent:agents-changed";
 
 export function notifyAgentsChanged(): void {
   window.dispatchEvent(new Event(AGENTS_CHANGED_EVENT));

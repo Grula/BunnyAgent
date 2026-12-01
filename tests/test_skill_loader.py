@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from crabagent.core.agent.skill.loader import discover_skills, parse_skill_md
+from bunnyagent.core.agent.skill.loader import discover_skills, parse_skill_md
 
 SKILL_TEXT = "---\nname: demo-skill\ndescription: Does a demo. Use when testing.\n---\n\n# Demo\n\nBody.\n"
 
@@ -42,7 +42,7 @@ def test_auxiliary_files_skip_bytecode_caches_and_hidden_files(tmp_path: Path):
 
 
 def test_bundled_skills_all_load_within_the_auxiliary_file_limit():
-    bundled = Path(__file__).resolve().parents[1] / "src" / "crabagent" / "skills"
+    bundled = Path(__file__).resolve().parents[1] / "src" / "bunnyagent" / "skills"
     directories = sorted(p for p in bundled.iterdir() if p.is_dir())
 
     skills = discover_skills([bundled])
@@ -62,9 +62,9 @@ def test_bundled_skills_all_load_within_the_auxiliary_file_limit():
 
 
 def test_bundled_skills_are_discovered_and_workspace_skills_override_them(tmp_path: Path, monkeypatch):
-    from crabagent.core.config import Settings
+    from bunnyagent.core.config import Settings
 
-    workspace_skills = tmp_path / ".crabagent" / "skills" / "code-review"
+    workspace_skills = tmp_path / ".bunnyagent" / "skills" / "code-review"
     workspace_skills.mkdir(parents=True)
     (workspace_skills / "SKILL.md").write_text(
         "---\nname: code-review\ndescription: Workspace override. Use for testing.\n---\n\nLocal body.\n",
@@ -78,7 +78,7 @@ def test_bundled_skills_are_discovered_and_workspace_skills_override_them(tmp_pa
     dirs = settings.skill_discovery_dirs()
     skills = discover_skills(dirs)
 
-    bundled = Path(__file__).resolve().parents[1] / "src" / "crabagent" / "skills"
+    bundled = Path(__file__).resolve().parents[1] / "src" / "bunnyagent" / "skills"
     assert dirs[0] == bundled
     assert "deep-research" in skills  # bundled skill, no workspace copy needed
     assert skills["code-review"].description == "Workspace override. Use for testing."

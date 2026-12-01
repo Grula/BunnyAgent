@@ -6,7 +6,7 @@ export interface ChartSeries {
   color?: string;
 }
 
-export interface CrabChartSpec {
+export interface BunnyChartSpec {
   version: 1;
   type: ChartType;
   title?: string;
@@ -17,7 +17,7 @@ export interface CrabChartSpec {
   data: Array<Record<string, string | number | null>>;
 }
 
-export interface CrabKpiSpec {
+export interface BunnyKpiSpec {
   version: 1;
   title: string;
   value: string | number;
@@ -50,7 +50,7 @@ function text(value: unknown, field: string, required = false): string | undefin
   return value;
 }
 
-export function parseChartSpec(source: string): CrabChartSpec {
+export function parseChartSpec(source: string): BunnyChartSpec {
   const raw = parseJson(source);
   if (!isRecord(raw) || raw.version !== 1) throw new Error("Only version: 1 charts are supported");
   if (!(["bar", "line", "area", "pie", "scatter"] as string[]).includes(String(raw.type))) {
@@ -108,7 +108,7 @@ export function parseChartSpec(source: string): CrabChartSpec {
   };
 }
 
-export function parseKpiSpec(source: string): CrabKpiSpec {
+export function parseKpiSpec(source: string): BunnyKpiSpec {
   const raw = parseJson(source);
   if (!isRecord(raw) || raw.version !== 1) throw new Error("Only version: 1 KPI cards are supported");
   if (typeof raw.value !== "string" && typeof raw.value !== "number") throw new Error("value must be text or a number");

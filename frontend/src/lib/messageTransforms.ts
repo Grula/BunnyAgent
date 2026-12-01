@@ -530,7 +530,7 @@ export function dbMessagesToChat(msgs: Message[]): ChatMessage[] {
         screenshotMsg.db_message_id = m.id;
       } else {
         // Fallback: construct /files/image URL with token
-        const token = localStorage.getItem("crab_token") || "";
+        const token = localStorage.getItem("bunny_token") || "";
         const apiUrl = `/api/files/image?path=${encodeURIComponent(m.content)}&absolute=true&token=${encodeURIComponent(token)}`;
         images.push(apiUrl);
         screenshotMsg.images = images;

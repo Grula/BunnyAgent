@@ -24,8 +24,9 @@ function MarkdownPre({ children, isStreaming = false }: { children?: ReactNode; 
   const language = languageOf(code);
   const source = extractText(code).replace(/\n$/, "");
   if (language === "mermaid") return <MermaidDiagram source={source} isStreaming={isStreaming} />;
-  if (language === "crab-chart") return <ChartBlock source={source} isStreaming={isStreaming} />;
-  if (language === "crab-kpi") return <KpiBlock source={source} isStreaming={isStreaming} />;
+  // crab-chart / crab-kpi: the same blocks in chats saved before the rename from CrabAgent.
+  if (language === "bunny-chart" || language === "crab-chart") return <ChartBlock source={source} isStreaming={isStreaming} />;
+  if (language === "bunny-kpi" || language === "crab-kpi") return <KpiBlock source={source} isStreaming={isStreaming} />;
   return <CodeBlock language={language} code={source}>{code}</CodeBlock>;
 }
 

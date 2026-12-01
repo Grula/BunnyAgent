@@ -2,7 +2,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from crabagent.core.computer import audit
+from bunnyagent.core.computer import audit
 
 
 def test_origin_drops_credentials_path_and_query():

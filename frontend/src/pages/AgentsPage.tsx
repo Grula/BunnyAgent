@@ -996,7 +996,7 @@ export default function AgentsPage() {
         onOpenChange={(o) => !o && setDeleteTarget(null)}
         title={`Delete agent "${deleteTarget?.display_name || ""}"?`}
         description={deleteTarget?.is_default
-          ? "This removes the built-in agent profile. It will not be re-created when CrabAgent restarts."
+          ? "This removes the built-in agent profile. It will not be re-created when BunnyAgent restarts."
           : "This permanently removes the agent profile and its learning data."}
         confirmText={"Delete"}
         tone="danger"

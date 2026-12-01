@@ -44,21 +44,24 @@ def test_sigterm_becomes_systemexit_so_cleanup_runs(tmp_path, monkeypatch):
     assert len(stopped) == 1
 
 
-def test_the_database_to_copy_follows_crab_db_url(tmp_path, monkeypatch):
-    # Inside an eval, HOME is fake: ~/.crabagent has no database, CRAB_DB_URL names the real one.
+def test_the_database_to_copy_follows_bunny_db_url(tmp_path, monkeypatch):
+    # Inside an eval, HOME is fake: ~/.bunnyagent has no database, BUNNY_DB_URL names the real one.
     db = tmp_path / "db.sqlite"
     db.write_bytes(b"")
-    monkeypatch.setenv("CRAB_DB_URL", f"sqlite+aiosqlite:///{db}")
+    monkeypatch.setenv("BUNNY_DB_URL", f"sqlite+aiosqlite:///{db}")
     assert ui_check._source_db() == db
-    monkeypatch.setenv("CRAB_DB_URL", f"sqlite+aiosqlite:///{tmp_path / 'missing.sqlite'}")
-    assert ui_check._source_db() == Path.home() / ".crabagent" / "crabagent.db"
-    monkeypatch.delenv("CRAB_DB_URL")
-    assert ui_check._source_db() == Path.home() / ".crabagent" / "crabagent.db"
+    # Otherwise the user's database, wherever it lives (also ~/.crabagent from before the rename).
+    from bunnyagent.core.paths import database_path
+
+    monkeypatch.setenv("BUNNY_DB_URL", f"sqlite+aiosqlite:///{tmp_path / 'missing.sqlite'}")
+    assert ui_check._source_db() == database_path()
+    monkeypatch.delenv("BUNNY_DB_URL")
+    assert ui_check._source_db() == database_path()
 
 
 def test_preview_server_env_does_not_point_agents_at_this_repo(tmp_path, monkeypatch):
     # The eval's agents inherit the server's environment: a PYTHONPATH to this
-    # repo's src made their `python3 -c "import crabagent"` load this repo's code.
+    # repo's src made their `python3 -c "import bunnyagent"` load this repo's code.
     seen = {}
     real_popen = ui_check.subprocess.Popen
 

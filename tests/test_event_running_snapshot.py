@@ -4,8 +4,8 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from crabagent.serve.api import event as event_api
-from crabagent.serve.api import prompt as prompt_api
+from bunnyagent.serve.api import event as event_api
+from bunnyagent.serve.api import prompt as prompt_api
 
 
 @pytest.mark.asyncio

@@ -9,10 +9,10 @@ from types import SimpleNamespace
 
 import pytest
 
-import crabagent.core  # noqa: F401  (registers the built-in tools)
-from crabagent.core.agent.tool_telemetry import classify_tool_outcome
-from crabagent.core.agent.tools import run_tests as rt
-from crabagent.core.agent.tools.registry import registry, resolve_permission
+import bunnyagent.core  # noqa: F401  (registers the built-in tools)
+from bunnyagent.core.agent.tool_telemetry import classify_tool_outcome
+from bunnyagent.core.agent.tools import run_tests as rt
+from bunnyagent.core.agent.tools.registry import registry, resolve_permission
 
 PYTEST = f"{sys.executable} -m pytest -p no:cacheprovider"
 

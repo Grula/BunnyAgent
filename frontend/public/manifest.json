@@ -1,7 +1,7 @@
 {
-  "name": "CrabAgent",
-  "short_name": "CrabAgent",
-  "description": "CrabAgent mobile console — monitor sessions, approve actions, stay in command",
+  "name": "BunnyAgent",
+  "short_name": "BunnyAgent",
+  "description": "BunnyAgent mobile console — monitor sessions, approve actions, stay in command",
   "start_url": "/#/m",
   "scope": "/",
   "display": "standalone",

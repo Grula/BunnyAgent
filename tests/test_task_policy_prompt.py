@@ -10,10 +10,10 @@ from pathlib import Path
 
 import pytest
 
-from crabagent.core.agent import system_prompt as sp
-from crabagent.core.agent.compress import SUMMARY_PREFIX
-from crabagent.core.agent.context import AgentContext
-from crabagent.core.agent.loop import _build_messages
+from bunnyagent.core.agent import system_prompt as sp
+from bunnyagent.core.agent.compress import SUMMARY_PREFIX
+from bunnyagent.core.agent.context import AgentContext
+from bunnyagent.core.agent.loop import _build_messages
 
 
 def test_system_prompt_contains_task_creation_policy():
@@ -39,8 +39,8 @@ def test_render_base_prompt_fills_every_placeholder(tmp_path, interface):
 
 
 def test_is_current_prompt_rejects_prompts_from_older_revisions():
-    assert not sp.is_current_prompt("You are CrabAgent, an AI assistant. Today is 2026-01-05 Monday.")
-    assert not sp.is_current_prompt("<!-- crabagent-system-prompt r2 -->\nYou are CrabAgent")
+    assert not sp.is_current_prompt("You are BunnyAgent, an AI assistant. Today is 2026-01-05 Monday.")
+    assert not sp.is_current_prompt("<!-- bunnyagent-system-prompt r2 -->\nYou are BunnyAgent")
     assert not sp.is_current_prompt("")
 
 
@@ -62,8 +62,8 @@ def test_base_prompt_names_the_tools_it_relies_on():
 
 @pytest.mark.asyncio
 async def test_build_system_prompt_assembles_sections_in_order(tmp_path, monkeypatch):
-    from crabagent.core import project_memory
-    from crabagent.core.agent import agents
+    from bunnyagent.core import project_memory
+    from bunnyagent.core.agent import agents
 
     async def fake_team_prompt():
         return "## Agent Team\n\nteam body\n"
@@ -82,7 +82,7 @@ async def test_build_system_prompt_assembles_sections_in_order(tmp_path, monkeyp
     prompt = await sp.build_system_prompt(tmp_path, user_id=7, interface="terminal")
 
     positions = [
-        prompt.index("You are CrabAgent"),
+        prompt.index("You are BunnyAgent"),
         prompt.index("## Agent Team"),
         prompt.index("memory for 7"),
         prompt.index(sp.AGENTS_MD_SECTION_TITLE),
@@ -94,12 +94,12 @@ async def test_build_system_prompt_assembles_sections_in_order(tmp_path, monkeyp
 
 @pytest.mark.asyncio
 async def test_build_system_prompt_survives_failing_sections(tmp_path, monkeypatch):
-    from crabagent.core.agent import agents
+    from bunnyagent.core.agent import agents
 
     async def broken(*args, **kwargs):
         raise RuntimeError("database unavailable")
 
-    from crabagent.core import project_memory
+    from bunnyagent.core import project_memory
 
     monkeypatch.setattr(agents, "build_team_prompt", broken)
     monkeypatch.setattr(agents, "build_memory_prompt", broken)
@@ -125,7 +125,7 @@ def test_compacted_summary_is_framed_as_history_for_the_model():
 
 
 def test_base_prompt_mentions_tool_search_only_while_tools_are_deferred(tmp_path, monkeypatch):
-    from crabagent.core.config import settings
+    from bunnyagent.core.config import settings
 
     monkeypatch.setattr(settings, "defer_tools", True)
     assert "tool_search" in sp.render_base_prompt(tmp_path)

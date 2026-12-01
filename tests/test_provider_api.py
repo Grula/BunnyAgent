@@ -5,11 +5,11 @@ from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-import crabagent.core.provider_store as provider_store
-import crabagent.serve.api.provider as provider_api
-from crabagent.core import database as db
-from crabagent.core.provider_store import GEMINI_MODELS, ProviderInfo, build_litellm_params
-from crabagent.serve.deps import get_current_user
+import bunnyagent.core.provider_store as provider_store
+import bunnyagent.serve.api.provider as provider_api
+from bunnyagent.core import database as db
+from bunnyagent.core.provider_store import GEMINI_MODELS, ProviderInfo, build_litellm_params
+from bunnyagent.serve.deps import get_current_user
 
 
 def _gemini_provider(extra: dict) -> ProviderInfo:

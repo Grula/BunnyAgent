@@ -77,7 +77,7 @@ export function MobileConsole() {
         style={{ paddingTop: "calc(0.75rem + env(safe-area-inset-top))" }}
       >
         <div className="flex items-center justify-between">
-          <h1 className="text-[19px] font-bold tracking-tight">🦀 CrabAgent</h1>
+          <h1 className="text-[19px] font-bold tracking-tight">🐰 BunnyAgent</h1>
           <button
             onClick={() => api.clearToken()}
             className="text-[11px] text-zinc-500 border border-zinc-700 rounded-full px-2.5 py-1"

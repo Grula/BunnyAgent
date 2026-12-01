@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from crabagent.core.agent.tools import scheduled_task as scheduled_task_tools
+from bunnyagent.core.agent.tools import scheduled_task as scheduled_task_tools
 
 
 class FakeDB:
@@ -71,7 +71,7 @@ async def test_scheduled_task_create_uses_context_model(monkeypatch: pytest.Monk
     scheduler = FakeScheduler()
 
     monkeypatch.setattr(scheduled_task_tools, "_get_db", _async_return(db))
-    monkeypatch.setattr("crabagent.serve.scheduler.get_scheduler", lambda: scheduler)
+    monkeypatch.setattr("bunnyagent.serve.scheduler.get_scheduler", lambda: scheduler)
 
     ctx = SimpleNamespace(model="gpt-4.1", metadata={"resolved_model": "gpt-4.1"}, locale="en")
     result = await scheduled_task_tools.scheduled_task_create("demo", "q", "0 9 * * *", context=ctx)
@@ -122,7 +122,7 @@ async def test_scheduled_task_update_changes_cron_and_reschedules(monkeypatch: p
     db = FakeDB(task=task)
     scheduler = FakeScheduler()
     monkeypatch.setattr(scheduled_task_tools, "_get_db", _async_return(db))
-    monkeypatch.setattr("crabagent.serve.scheduler.get_scheduler", lambda: scheduler)
+    monkeypatch.setattr("bunnyagent.serve.scheduler.get_scheduler", lambda: scheduler)
 
     result = await scheduled_task_tools.scheduled_task_update(
         1,
@@ -142,7 +142,7 @@ async def test_scheduled_task_delete_removes_from_scheduler(monkeypatch: pytest.
     db = FakeDB(task=task)
     scheduler = FakeScheduler()
     monkeypatch.setattr(scheduled_task_tools, "_get_db", _async_return(db))
-    monkeypatch.setattr("crabagent.serve.scheduler.get_scheduler", lambda: scheduler)
+    monkeypatch.setattr("bunnyagent.serve.scheduler.get_scheduler", lambda: scheduler)
 
     result = await scheduled_task_tools.scheduled_task_delete(3, context=SimpleNamespace(locale="en", metadata={}))
 
@@ -156,7 +156,7 @@ async def test_scheduled_task_delete_missing_returns_not_found(monkeypatch: pyte
     db = FakeDB()
     scheduler = FakeScheduler()
     monkeypatch.setattr(scheduled_task_tools, "_get_db", _async_return(db))
-    monkeypatch.setattr("crabagent.serve.scheduler.get_scheduler", lambda: scheduler)
+    monkeypatch.setattr("bunnyagent.serve.scheduler.get_scheduler", lambda: scheduler)
 
     result = await scheduled_task_tools.scheduled_task_delete(99, context=SimpleNamespace(locale="en", metadata={}))
 
@@ -172,7 +172,7 @@ async def test_scheduled_task_pause_and_resume_toggle_enabled(monkeypatch: pytes
 
     pause_db = FakeDB(task=task)
     monkeypatch.setattr(scheduled_task_tools, "_get_db", _async_return(pause_db))
-    monkeypatch.setattr("crabagent.serve.scheduler.get_scheduler", lambda: scheduler)
+    monkeypatch.setattr("bunnyagent.serve.scheduler.get_scheduler", lambda: scheduler)
     paused = await scheduled_task_tools.scheduled_task_pause(7, context=SimpleNamespace(locale="en", metadata={}))
 
     assert task.enabled is False

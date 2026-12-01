@@ -7,13 +7,13 @@ from pathlib import Path
 
 import pytest
 
-import crabagent.core  # noqa: F401  (registers the built-in tools)
-from crabagent.core.agent.context import AgentContext
-from crabagent.core.agent.tools import spreadsheet as tool
-from crabagent.core.agent.tools.registry import registry
-from crabagent.core.database import DEFAULT_AGENTS
-from crabagent.core.office import spreadsheet as sheets
-from crabagent.core.office.spreadsheet import SpreadsheetError, color_name, read_workbook
+import bunnyagent.core  # noqa: F401  (registers the built-in tools)
+from bunnyagent.core.agent.context import AgentContext
+from bunnyagent.core.agent.tools import spreadsheet as tool
+from bunnyagent.core.agent.tools.registry import registry
+from bunnyagent.core.database import DEFAULT_AGENTS
+from bunnyagent.core.office import spreadsheet as sheets
+from bunnyagent.core.office.spreadsheet import SpreadsheetError, color_name, read_workbook
 
 MAIN = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
 REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
@@ -317,7 +317,7 @@ class TestSpreadsheetRead:
     def test_a_big_page_fits_the_agent_loop_and_loses_no_rows(self, tmp_path: Path, ctx):
         """Seen live: 120 wide rows came to ~29k chars, the loop cut the result at 20k and the
         agent lost 35 rows plus the "Next page" line. A page must stop below that cut."""
-        from crabagent.core.agent.loop import _MAX_TOOL_RESULT_CHARS
+        from bunnyagent.core.agent.loop import _MAX_TOOL_RESULT_CHARS
 
         body = "\n".join(f"{n};COPELDIS;PdfPipeline;Faltando;Itens da fatura;{'campo ' * 25}{n};0.31085"
                          for n in range(1, 301))

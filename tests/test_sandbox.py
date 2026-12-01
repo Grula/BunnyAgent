@@ -1,4 +1,4 @@
-from crabagent.core.agent.tools.sandbox import truncate_output, validate_command
+from bunnyagent.core.agent.tools.sandbox import truncate_output, validate_command
 
 
 class TestSandbox:

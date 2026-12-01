@@ -6,9 +6,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from crabagent.core.event import AgentEvent, EventType
-from crabagent.core.task import service as task_service
-from crabagent.core.task.service import TaskLifecycleLinker
+from bunnyagent.core.event import AgentEvent, EventType
+from bunnyagent.core.task import service as task_service
+from bunnyagent.core.task.service import TaskLifecycleLinker
 
 
 class _FakeResult:
@@ -48,7 +48,7 @@ async def test_task_created_event_starts_linked_run(linker, monkeypatch: pytest.
 
     monkeypatch.setattr(task_service, "start_agent_run", fake_start)
     monkeypatch.setattr(task_service, "finish_agent_run", fake_finish)
-    monkeypatch.setattr("crabagent.core.database.async_session_factory", lambda: _FakeDB())
+    monkeypatch.setattr("bunnyagent.core.database.async_session_factory", lambda: _FakeDB())
 
     linked: list[int] = []
     unlinked: list[int] = []
@@ -81,7 +81,7 @@ async def test_reopened_task_event_starts_fresh_linked_run(linker, monkeypatch: 
         return ({"id": task_id}, 202)
 
     monkeypatch.setattr(task_service, "start_agent_run", fake_start)
-    monkeypatch.setattr("crabagent.core.database.async_session_factory", lambda: _FakeDB())
+    monkeypatch.setattr("bunnyagent.core.database.async_session_factory", lambda: _FakeDB())
 
     linked: list[int] = []
     await linker.handle_event(
@@ -114,7 +114,7 @@ async def test_task_updated_with_run_id_does_not_duplicate_linked_run(linker, mo
         return ({"id": 9}, 203)
 
     monkeypatch.setattr(task_service, "start_agent_run", fake_start)
-    monkeypatch.setattr("crabagent.core.database.async_session_factory", lambda: _FakeDB())
+    monkeypatch.setattr("bunnyagent.core.database.async_session_factory", lambda: _FakeDB())
 
     await linker.handle_event(
         AgentEvent(
@@ -144,7 +144,7 @@ async def test_agent_end_finishes_linked_runs(linker, monkeypatch: pytest.Monkey
         return {"id": 1}
 
     monkeypatch.setattr(task_service, "finish_agent_run", fake_finish)
-    monkeypatch.setattr("crabagent.core.database.async_session_factory", lambda: _FakeDB())
+    monkeypatch.setattr("bunnyagent.core.database.async_session_factory", lambda: _FakeDB())
 
     linker.run_ids = [7, 8]
     linked: list[int] = []
@@ -178,7 +178,7 @@ async def test_cancelled_agent_end_cancels_linked_runs(linker, monkeypatch: pyte
         return {"id": 1}
 
     monkeypatch.setattr(task_service, "finish_agent_run", fake_finish)
-    monkeypatch.setattr("crabagent.core.database.async_session_factory", lambda: _FakeDB())
+    monkeypatch.setattr("bunnyagent.core.database.async_session_factory", lambda: _FakeDB())
 
     linker.run_ids = [9]
     await linker.handle_event(AgentEvent(type=EventType.AGENT_END, data={"cancelled": True}))
@@ -203,7 +203,7 @@ async def test_agent_error_finishes_runs_as_failed(linker, monkeypatch: pytest.M
         return {"id": 1}
 
     monkeypatch.setattr(task_service, "finish_agent_run", fake_finish)
-    monkeypatch.setattr("crabagent.core.database.async_session_factory", lambda: _FakeDB())
+    monkeypatch.setattr("bunnyagent.core.database.async_session_factory", lambda: _FakeDB())
 
     linker.run_ids = [5]
     await linker.handle_event(AgentEvent(type=EventType.AGENT_ERROR, data={"error": "timeout"}))
@@ -223,7 +223,7 @@ async def test_text_done_captured_as_result_summary(linker, monkeypatch: pytest.
         return {"id": 1}
 
     monkeypatch.setattr(task_service, "finish_agent_run", fake_finish)
-    monkeypatch.setattr("crabagent.core.database.async_session_factory", lambda: _FakeDB())
+    monkeypatch.setattr("bunnyagent.core.database.async_session_factory", lambda: _FakeDB())
 
     linker.run_ids = [11]
     await linker.handle_event(AgentEvent(type=EventType.TEXT_DONE, data={"text": "Pushed to GitHub and released PyPI 0.15.3"}))

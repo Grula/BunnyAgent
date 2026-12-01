@@ -9,9 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Renamed
+- **CrabAgent is now BunnyAgent** (🦀 → 🐰). Start it with `python -m bunnyagent --serve`; the package, CLI, Docker and build files use the new name. Nothing you saved is lost:
+  - the data folder is `~/.bunnyagent`; an existing `~/.crabagent` (and its `crabagent.db`) keeps working where it is until `~/.bunnyagent` exists;
+  - settings are `BUNNY_*` environment variables; `CRAB_*` ones are still read where the new name isn't set;
+  - a project's `.crabagent/` folder (snapshots, project tools and skills) is still used;
+  - the browser keeps your login, theme and layout (copied to the new names on first load);
+  - `crab-chart` / `crab-kpi` blocks in saved chats still render.
+- NOTICE.md: BunnyAgent is a modified version of CrabAgent by Xie Congling; LICENSE is unchanged.
+
 ### Added
 - **Reference projects.** A chat can attach up to 5 other project folders as read-only references (the **References** button next to the workspace switcher). Agents study them with `read`, `grep`, `glob`, read-only shell commands and `code_search(project=...)`, and apply what they learn in the chat's own workspace; sub-agents inherit them. Writes, edits, tests and shell commands that could change a reference are refused before anything is asked or run.
-- **The model server's real context window.** For local servers (llama.cpp `/props`, vLLM, LM Studio) and models the built-in table doesn't know, CrabAgent asks the server for its window and compacts in time (24,576 tokens for `llama-server -c 32768`), instead of assuming 1M tokens. Check it with `GET /api/providers/{name}/context-window?model=...`.
+- **The model server's real context window.** For local servers (llama.cpp `/props`, vLLM, LM Studio) and models the built-in table doesn't know, BunnyAgent asks the server for its window and compacts in time (24,576 tokens for `llama-server -c 32768`), instead of assuming 1M tokens. Check it with `GET /api/providers/{name}/context-window?model=...`.
 - **Cut-off replies are continued.** A reply that hits the length limit is no longer taken as the final answer: the agent is told it was cut off and continues (at most twice per run), compacting first when the context window was full. Sub-agents return the whole continued reply.
 - **Vision for models that can't see images.** Choose a vision model in Settings → General → Vision model; agents whose own model can't see images (e.g. DeepSeek) then get an `analyze_image(image_path, question)` tool that asks it about screenshots, diagrams and pictures. Models that can see images read them directly and never get the tool.
 - The Work view's chat column is wider (440px) and can be resized by dragging its edge; the width is remembered.

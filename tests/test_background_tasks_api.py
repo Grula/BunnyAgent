@@ -3,9 +3,9 @@ from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from crabagent.core import database as db
-from crabagent.serve.api.background_tasks import router
-from crabagent.serve.deps import get_current_user
+from bunnyagent.core import database as db
+from bunnyagent.serve.api.background_tasks import router
+from bunnyagent.serve.deps import get_current_user
 
 
 @pytest.fixture
@@ -77,7 +77,7 @@ async def test_auth_required():
 
 
 async def test_group_scope_and_detail(client, monkeypatch):
-    from crabagent.core.agent import background
+    from bunnyagent.core.agent import background
     async def no_recovery():
         pass
     monkeypatch.setattr(background, "_recover_if_available", no_recovery)
@@ -101,8 +101,8 @@ async def test_group_scope_and_detail(client, monkeypatch):
     assert (await client.post(url + "/group/cancel", params={"branch": "main"})).json()["status"] == "succeeded"
 
 async def test_semantic_summary_auth_and_scope(client, monkeypatch):
-    from crabagent.core.agent import background, semantic_summary
-    from crabagent.core.auth_utils import hash_password
+    from bunnyagent.core.agent import background, semantic_summary
+    from bunnyagent.core.auth_utils import hash_password
     async def no_recovery():
         pass
     monkeypatch.setattr(background, "_recover_if_available", no_recovery)
@@ -134,7 +134,7 @@ async def test_semantic_summary_auth_and_scope(client, monkeypatch):
 
 async def test_summary_reauthentication_limit():
     from fastapi import HTTPException
-    from crabagent.serve.api.background_tasks import _attempts, _reserve_attempt
+    from bunnyagent.serve.api.background_tasks import _attempts, _reserve_attempt
     _attempts.clear()
     for _ in range(5):
         _reserve_attempt(123)

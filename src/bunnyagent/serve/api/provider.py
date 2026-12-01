@@ -1,0 +1,348 @@
+from __future__ import annotations
+
+import httpx
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
+from sqlalchemy import select
+
+from bunnyagent.core.database import ProviderConfig, User, async_session_factory
+from bunnyagent.core.provider_store import (
+    PROVIDER_CATALOG,
+    create_provider,
+    delete_provider,
+    get_provider,
+    list_providers,
+    resolve_catalog_variant,
+    set_default_provider,
+    update_provider,
+)
+from bunnyagent.serve.deps import get_current_user
+
+router = APIRouter(prefix="/providers", tags=["providers"])
+
+
+class ProviderResponse(BaseModel):
+    name: str
+    display_name: str
+    type: str
+    is_default: bool
+    enabled: bool
+    base_url: str
+    api_key_preview: str
+    extra_models: list[str] = []
+    auth_type: str = "api_key"  # "api_key" or "oauth"
+    proxy_enabled: bool = False
+    proxy_url: str = ""
+
+
+class CatalogVariant(BaseModel):
+    id: str
+    display_name: str
+    base_url: str
+
+
+class CatalogEntry(BaseModel):
+    type: str
+    display_name: str
+    base_url: str
+    variants: list[CatalogVariant] = []
+    auth_type: str = "api_key"  # "api_key" or "oauth"
+    models: list[str] = []
+    api_key_required: bool = True
+
+
+class CreateProviderRequest(BaseModel):
+    name: str
+    type: str
+    api_key: str = ""  # Optional for OAuth-based providers (e.g., chatgpt)
+    display_name: str = ""
+    base_url: str = ""
+    variant_id: str | None = None
+    is_default: bool = False
+
+
+class UpdateProviderRequest(BaseModel):
+    display_name: str | None = None
+    api_key: str | None = None
+    base_url: str | None = None
+    enabled: bool | None = None
+    is_default: bool | None = None
+    extra_models: list[str] | None = None
+    proxy_enabled: bool | None = None
+    proxy_url: str | None = None
+
+
+def _mask_key(api_key: str) -> str:
+    if len(api_key) <= 8:
+        return "****"
+    return api_key[:4] + "****" + api_key[-4:]
+
+
+def _to_response(p) -> ProviderResponse:
+    extra_models = []
+    proxy_enabled = False
+    proxy_url = ""
+    if hasattr(p, "extra") and p.extra:
+        try:
+            import json
+            extra = json.loads(p.extra) if isinstance(p.extra, str) else p.extra
+            extra_models = extra.get("extra_models", [])
+            proxy_enabled = bool(extra.get("proxy_enabled", False))
+            proxy_url = extra.get("proxy_url", "")
+        except Exception:
+            pass
+    is_oauth = p.provider_type == "chatgpt"
+    return ProviderResponse(
+        name=p.name,
+        display_name=p.display_name,
+        type=p.provider_type,
+        is_default=p.is_default,
+        enabled=p.enabled,
+        base_url=p.base_url,
+        api_key_preview="OAuth" if is_oauth else _mask_key(p.api_key),
+        auth_type="oauth" if is_oauth else "api_key",
+        extra_models=extra_models,
+        proxy_enabled=proxy_enabled,
+        proxy_url=proxy_url,
+    )
+
+
+@router.get("/catalog", response_model=list[CatalogEntry])
+async def get_catalog(user: User = Depends(get_current_user)):
+    return [
+        CatalogEntry(
+            type=k,
+            display_name=v["display_name"],
+            base_url=v.get("base_url", ""),
+            auth_type=v.get("auth_type", "api_key"),
+            models=v.get("models", []),
+            api_key_required=v.get("api_key_required", True),
+            variants=[
+                CatalogVariant(id=vv["id"], display_name=vv["display_name"], base_url=vv["base_url"])
+                for vv in v.get("variants", [])
+            ],
+        )
+        for k, v in PROVIDER_CATALOG.items()
+    ]
+
+
+@router.get("", response_model=list[ProviderResponse])
+async def list_provider_endpoints(user: User = Depends(get_current_user)):
+    providers = await list_providers()
+    return [_to_response(p) for p in providers]
+
+
+@router.post("", response_model=ProviderResponse, status_code=201)
+async def create_provider_endpoint(req: CreateProviderRequest, user: User = Depends(get_current_user)):
+    existing = await get_provider(req.name)
+    if existing:
+        raise HTTPException(status_code=409, detail="Provider already exists")
+
+    catalog = PROVIDER_CATALOG.get(req.type)
+    variant_url = resolve_catalog_variant(req.type, req.variant_id)
+    base_url = req.base_url or variant_url or (catalog.get("base_url", "") if catalog else "")
+
+    # OAuth-based providers (e.g., chatgpt) don't need an api_key
+    auth_type = catalog.get("auth_type", "api_key") if catalog else "api_key"
+    if auth_type == "oauth":
+        api_key = req.api_key or "oauth-managed"  # placeholder; auth handled externally
+    elif not req.api_key and catalog and catalog.get("api_key_required") is False:
+        # Local servers need no key, but litellm rejects an empty api_key.
+        api_key = "local-no-key"
+    else:
+        if not req.api_key:
+            raise HTTPException(status_code=400, detail="API key is required")
+        api_key = req.api_key
+
+    display_name = req.display_name or (catalog["display_name"] if catalog else req.name)
+
+    p = await create_provider(
+        name=req.name,
+        provider_type=req.type,
+        api_key=api_key,
+        display_name=display_name,
+        base_url=base_url,
+        is_default=req.is_default,
+    )
+    return _to_response(p)
+
+
+@router.patch("/{name}", response_model=ProviderResponse)
+async def update_provider_endpoint(name: str, req: UpdateProviderRequest, user: User = Depends(get_current_user)):
+    existing = await get_provider(name)
+    if not existing:
+        raise HTTPException(status_code=404, detail="Provider not found")
+
+    if req.is_default:
+        await set_default_provider(name)
+
+    # Handle extra_models — store into extra JSON
+    # Also handle proxy_enabled / proxy_url
+    if req.extra_models is not None or req.proxy_enabled is not None or req.proxy_url is not None:
+        import json as _json
+        async with async_session_factory() as session:
+            result = await session.execute(
+                select(ProviderConfig).where(ProviderConfig.name == name)
+            )
+            row = result.scalar_one_or_none()
+            if row:
+                try:
+                    extra = _json.loads(row.extra) if row.extra else {}
+                except Exception:
+                    extra = {}
+                if req.extra_models is not None:
+                    extra["extra_models"] = req.extra_models
+                if req.proxy_enabled is not None:
+                    extra["proxy_enabled"] = req.proxy_enabled
+                if req.proxy_url is not None:
+                    extra["proxy_url"] = req.proxy_url
+                row.extra = _json.dumps(extra)
+                await session.commit()
+                await session.refresh(row)
+                return _to_response(row)
+
+    updates = {k: v for k, v in req.model_dump().items() if v is not None and k not in ("extra_models", "proxy_enabled", "proxy_url")}
+    if req.is_default:
+        updates.pop("is_default", None)
+
+    p = await update_provider(name, **updates)
+    if not p:
+        raise HTTPException(status_code=404, detail="Provider not found")
+    # _to_response expects a ProviderConfig row, but update_provider returns ProviderInfo
+    # Reconstruct response manually
+    extra = existing.extra or {}
+    extra_models = extra.get("extra_models", []) if req.extra_models is None else req.extra_models
+    proxy_enabled = extra.get("proxy_enabled", False) if req.proxy_enabled is None else req.proxy_enabled
+    proxy_url = extra.get("proxy_url", "") if req.proxy_url is None else req.proxy_url
+    return ProviderResponse(
+        name=p.name,
+        display_name=p.display_name,
+        type=p.provider_type,
+        is_default=p.is_default,
+        enabled=p.enabled,
+        base_url=p.base_url,
+        api_key_preview=_mask_key(p.api_key) if p.provider_type != "chatgpt" else "OAuth",
+        auth_type="oauth" if p.provider_type == "chatgpt" else "api_key",
+        extra_models=extra_models,
+        proxy_enabled=proxy_enabled,
+        proxy_url=proxy_url,
+    )
+
+
+@router.delete("/{name}", status_code=204)
+async def delete_provider_endpoint(name: str, user: User = Depends(get_current_user)):
+    ok = await delete_provider(name)
+    if not ok:
+        raise HTTPException(status_code=404, detail="Provider not found")
+
+
+@router.get("/{name}/context-window")
+async def get_provider_context_window(name: str, model: str, user: User = Depends(get_current_user)):
+    """The context window BunnyAgent uses for ``model`` on this provider, where it came
+    from, and the context size at which a chat gets compacted (no agent cap applied).
+
+    A diagnostic for checking a provider by hand (curl, scripts/ui_check.py); the web
+    UI does not call it, so it has no client in frontend/src/api/.
+    """
+    p = await get_provider(name)
+    if not p:
+        raise HTTPException(status_code=404, detail="Provider not found")
+    from bunnyagent.core.agent.context_window import run_context_window
+    from bunnyagent.core.agent.token_limits import (
+        compression_trigger_tokens,
+        get_model_token_limit,
+        known_model_token_limit,
+        user_model_token_limit,
+    )
+
+    window, source = await run_context_window(p, model, model)
+    if window is None:
+        window = get_model_token_limit(model)
+        if user_model_token_limit(model) is not None:
+            source = "your model_token_limits setting"
+        elif known_model_token_limit(model) is not None:
+            source = "built-in table"
+        else:
+            source = "unknown (the server does not report it; the 1M default applies)"
+        compaction_at = compression_trigger_tokens(model)
+    else:
+        compaction_at = compression_trigger_tokens(model, None, window)
+    return {"model": model, "context_window": window, "source": source, "compaction_at": compaction_at}
+
+
+@router.get("/{name}/models")
+async def get_provider_models(name: str, user: User = Depends(get_current_user)):
+    p = await get_provider(name)
+    if not p:
+        raise HTTPException(status_code=404, detail="Provider not found")
+
+    # ChatGPT subscription provider — live model list from /codex/models,
+    # unioned with static presets and user-configured extra models.
+    if p.provider_type == "chatgpt":
+        from bunnyagent.core.provider_store import CHATGPT_MODELS
+        from bunnyagent.serve.api.chatgpt_auth import _codex_model_cache, get_codex_model_slugs
+
+        try:
+            dynamic = await get_codex_model_slugs()
+        except Exception:
+            dynamic = []
+        ordered = list(dict.fromkeys(dynamic + list(CHATGPT_MODELS)))
+        models = [{"id": m, "owned_by": "chatgpt",
+                   **({"reasoning_efforts": _codex_model_cache.get("efforts", {})[m]}
+                      if m in _codex_model_cache.get("efforts", {}) else {})} for m in ordered]
+        existing_ids = {m["id"] for m in models}
+        for mid in p.extra.get("extra_models", []):
+            if mid and mid not in existing_ids:
+                models.append({"id": mid, "owned_by": "custom"})
+        return models
+
+    models = []
+
+    if p.provider_type == "gemini":
+        from bunnyagent.core.provider_store import static_models_for
+
+        models = [{"id": m, "owned_by": "gemini"} for m in static_models_for("gemini")]
+        existing_ids = {m["id"] for m in models}
+        for mid in p.extra.get("extra_models", []):
+            if mid and mid not in existing_ids:
+                models.append({"id": mid, "owned_by": "custom"})
+        return models
+
+    # Fetch from provider API
+    try:
+        from bunnyagent.core.proxy import resolve_llm_proxy
+
+        proxy = await resolve_llm_proxy(p)
+        client_kwargs = {"timeout": 15.0}
+        if proxy:
+            client_kwargs["proxy"] = proxy
+        headers = {"Authorization": f"Bearer {p.api_key}"}
+        if p.provider_type == "opencode-go":
+            # OpenCode Go rejects requests missing x-opencode-session
+            # (see provider_store.opencode_extra_headers).
+            from bunnyagent.core.provider_store import opencode_extra_headers
+
+            headers.update(opencode_extra_headers())
+        async with httpx.AsyncClient(**client_kwargs) as client:
+            resp = await client.get(
+                f"{p.base_url}/models",
+                headers=headers,
+            )
+            resp.raise_for_status()
+            data = resp.json()
+        for m in data.get("data", []):
+            mid = m.get("id", "")
+            if mid:
+                models.append({"id": mid, "owned_by": m.get("owned_by", "")})
+    except Exception as e:
+        # If API fails but we have extra_models, still return those
+        if not p.extra.get("extra_models"):
+            raise HTTPException(status_code=502, detail=f"Failed to fetch models: {e}")
+
+    # Merge extra_models (user-defined, not returned by API)
+    existing_ids = {m["id"] for m in models}
+    for mid in p.extra.get("extra_models", []):
+        if mid and mid not in existing_ids:
+            models.append({"id": mid, "owned_by": "custom"})
+
+    return models

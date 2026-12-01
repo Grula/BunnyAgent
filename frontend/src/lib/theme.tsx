@@ -74,10 +74,10 @@ export const DEFAULT_COLORS = {
 export type ColorKey = keyof typeof DEFAULT_COLORS.light;
 export type ThemeColors = Record<ColorKey, string>;
 export interface CustomTheme { id: string; name: string; colors: Record<Theme, ThemeColors>; backgroundImage: string; backgroundOverlay?: number }
-const STORAGE_KEY = "crabagent.theme";
-const CUSTOM_KEY = "crabagent.customThemes";
-const ACTIVE_KEY = "crabagent.activeTheme";
-const CHAT_FONT_KEY = "crabagent.chatFont";
+const STORAGE_KEY = "bunnyagent.theme";
+const CUSTOM_KEY = "bunnyagent.customThemes";
+const ACTIVE_KEY = "bunnyagent.activeTheme";
+const CHAT_FONT_KEY = "bunnyagent.chatFont";
 const colorKeys = Object.keys(DEFAULT_COLORS.light) as ColorKey[];
 
 /** Pre-upgrade default palette, used to detect and auto-migrate stored themes still on the old colors (e.g. "New theme") */

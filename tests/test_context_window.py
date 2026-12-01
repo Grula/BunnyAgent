@@ -8,14 +8,14 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from crabagent.core.agent import context_window, loop, token_limits
-from crabagent.core.agent.context_window import discover_context_window, server_model_id
-from crabagent.core.agent.token_limits import (
+from bunnyagent.core.agent import context_window, loop, token_limits
+from bunnyagent.core.agent.context_window import discover_context_window, server_model_id
+from bunnyagent.core.agent.token_limits import (
     compression_trigger_tokens,
     get_model_token_limit,
     known_model_token_limit,
 )
-from crabagent.core.provider_store import ProviderInfo
+from bunnyagent.core.provider_store import ProviderInfo
 
 pytestmark = pytest.mark.context_window_lookup
 

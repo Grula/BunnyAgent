@@ -139,7 +139,7 @@ const editorTheme = EditorView.theme({
 });
 
 /** Syntax colors, all from the shared token palette. */
-const crabHighlightStyle = HighlightStyle.define([
+const bunnyHighlightStyle = HighlightStyle.define([
   { tag: [tags.keyword, tags.modifier, tags.operatorKeyword, tags.controlKeyword], color: "var(--accent-2)" },
   { tag: [tags.string, tags.special(tags.string), tags.regexp], color: "var(--success)" },
   { tag: [tags.number, tags.bool, tags.null, tags.atom], color: "var(--warning)" },
@@ -254,7 +254,7 @@ export async function createCodeEditor(
         search({ top: true }),
         EditorState.allowMultipleSelections.of(true),
         indentUnit.of(INDENT),
-        syntaxHighlighting(crabHighlightStyle),
+        syntaxHighlighting(bunnyHighlightStyle),
         languageCompartment.of(languageExtension(options.language)),
         readOnlyCompartment.of(EditorState.readOnly.of(options.readOnly === true)),
         keymap.of([...tabKeymap, ...searchKeymap, ...historyKeymap, ...defaultKeymap]),

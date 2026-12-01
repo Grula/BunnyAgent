@@ -6,10 +6,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from crabagent.core.agent.context import AgentContext
-from crabagent.core.agent.middlewares import MiddlewareChain
-from crabagent.core.agent.middlewares.compress_middleware import CompressMiddleware
-from crabagent.core.agent.middlewares.title_middleware import (
+from bunnyagent.core.agent.context import AgentContext
+from bunnyagent.core.agent.middlewares import MiddlewareChain
+from bunnyagent.core.agent.middlewares.compress_middleware import CompressMiddleware
+from bunnyagent.core.agent.middlewares.title_middleware import (
     TitleMiddleware,
     _clean_title,
     _first_assistant_text,
@@ -164,7 +164,7 @@ class TestCompressMiddleware:
     @pytest.mark.asyncio
     async def test_compacts_a_big_window_model_at_80_percent_of_its_window(self, monkeypatch):
         """A 1M-token model (DeepSeek) is compacted at 800k: the default cap is its 1M window."""
-        from crabagent.core.agent.middlewares import compress_middleware
+        from bunnyagent.core.agent.middlewares import compress_middleware
 
         calls = []
 
@@ -304,8 +304,8 @@ class TestTitleMiddleware:
 
 import asyncio as _asyncio
 
-import crabagent.core.agent.middlewares.title_middleware as title_mod
-import crabagent.core.database as _db
+import bunnyagent.core.agent.middlewares.title_middleware as title_mod
+import bunnyagent.core.database as _db
 
 
 class TestTitleSource:
@@ -517,9 +517,9 @@ class TestTitleMiddlewareFallback:
 
 import asyncio as _reflect_asyncio
 
-import crabagent.core.agent.middlewares.reflect_middleware as reflect_mw_mod
-import crabagent.core.config as _reflect_config
-import crabagent.core.database as _reflect_db
+import bunnyagent.core.agent.middlewares.reflect_middleware as reflect_mw_mod
+import bunnyagent.core.config as _reflect_config
+import bunnyagent.core.database as _reflect_db
 
 
 class TestReflectMiddlewareBareModel:

@@ -3,14 +3,14 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from crabagent.core.agent.capability_manifest import build_runtime_system_prompt
-from crabagent.core.agent.context import AgentContext
-from crabagent.core.agent.workspace_tree import (
+from bunnyagent.core.agent.capability_manifest import build_runtime_system_prompt
+from bunnyagent.core.agent.context import AgentContext
+from bunnyagent.core.agent.workspace_tree import (
     WORKSPACE_SECTION_HEADING,
     build_workspace_section,
     build_workspace_tree,
 )
-from crabagent.core.config import settings
+from bunnyagent.core.config import settings
 
 
 def _fixture(root: Path) -> Path:

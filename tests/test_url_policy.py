@@ -6,7 +6,7 @@ allows(raw) accepts any non-forbidden loopback port while the grant is
 unexpired.
 """
 
-from crabagent.core.computer.url_policy import LocalPreviewPolicy
+from bunnyagent.core.computer.url_policy import LocalPreviewPolicy
 
 
 def test_all_ports_grant_allows_any_loopback_port():

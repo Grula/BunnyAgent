@@ -1,13 +1,13 @@
 """Contract tests for the naive-UTC storage migration.
 
-CrabAgent stores every SQLite ``DateTime`` value as a *naive* datetime. Today
+BunnyAgent stores every SQLite ``DateTime`` value as a *naive* datetime. Today
 those values are naive **local** wall clock (``core/database.py:21``
 ``utcnow()`` returns ``datetime.datetime.now()``); the migration switches the
 storage frame to naive **UTC**.
 
 The contract these tests pin down::
 
-    crabagent.core.timeutil
+    bunnyagent.core.timeutil
         utcnow()       -> naive UTC (tzinfo is None), for DB storage
         as_utc(dt)     -> naive or aware -> naive UTC; naive input ASSUMED UTC; None passes through
         from_local(dt) -> naive or aware LOCAL -> naive UTC (user-input boundary)
@@ -15,7 +15,7 @@ The contract these tests pin down::
         iso_utc(dt)    -> 'YYYY-MM-DDTHH:MM:SS.ffffffZ'; None -> None
         to_epoch(dt)   -> naive UTC -> epoch seconds
 
-    crabagent.core.database.utcnow stays importable and returns the same value
+    bunnyagent.core.database.utcnow stays importable and returns the same value
     as timeutil.utcnow().
 
 Rules: storage and Python values are naive UTC; awareness exists only at input,
@@ -44,8 +44,8 @@ import sqlalchemy as sa
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from crabagent.core import database as db_module
-from crabagent.core.database import Base
+from bunnyagent.core import database as db_module
+from bunnyagent.core.database import Base
 
 
 # ---------------------------------------------------------------------------
@@ -68,16 +68,16 @@ def _utcnow_naive() -> datetime.datetime:
 
 
 def _timeutil():
-    """Import ``crabagent.core.timeutil``; a missing module is an AssertionError.
+    """Import ``bunnyagent.core.timeutil``; a missing module is an AssertionError.
 
     Raising AssertionError (not ImportError) keeps the failure readable and
     names the symbols the migration has to provide.
     """
     try:
-        return importlib.import_module("crabagent.core.timeutil")
+        return importlib.import_module("bunnyagent.core.timeutil")
     except ImportError as exc:  # pragma: no cover - the state of the tree today
         raise AssertionError(
-            "expected module crabagent.core.timeutil providing "
+            "expected module bunnyagent.core.timeutil providing "
             "utcnow/as_utc/from_local/to_local/iso_utc/to_epoch; it does not exist yet "
             f"({exc})"
         ) from None
@@ -93,7 +93,7 @@ def _as_dt(raw) -> datetime.datetime:
 async def session_factory(tmp_path, monkeypatch):
     """Temp SQLite DB with the real schema; the module-level factory is patched.
 
-    Nothing here touches the user's live ``~/.crabagent/crabagent.db``.
+    Nothing here touches the user's live ``~/.bunnyagent/bunnyagent.db``.
     """
     engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path / 'utc-test.db'}")
     async with engine.begin() as conn:
@@ -138,7 +138,7 @@ async def test_database_utcnow_is_naive_utc():
 
 async def test_model_default_created_at_is_utc(session_factory):
     """A row inserted through a model default stores UTC, not local wall clock."""
-    from crabagent.core.database import ToolInvocation
+    from bunnyagent.core.database import ToolInvocation
 
     utc_now = _utcnow_naive()
     async with session_factory() as db:
@@ -164,9 +164,9 @@ async def test_app_settings_raw_writes_are_utc(session_factory):
     Every ``app_settings`` writer must use one clock and one format, otherwise
     the table keeps the local/UTC mix that hid this bug.
     """
-    from crabagent.core.database import AppSetting
-    from crabagent.core.fts import _upsert_setting
-    from crabagent.serve.scheduler import SchedulerService
+    from bunnyagent.core.database import AppSetting
+    from bunnyagent.core.fts import _upsert_setting
+    from bunnyagent.serve.scheduler import SchedulerService
 
     async with session_factory() as db:
         db.add(AppSetting(key="orm_probe", value="1"))
@@ -237,7 +237,7 @@ async def test_iso_utc_emits_zulu_and_roundtrips():
 
 async def _create_task_via_api(factory, deadline: str) -> None:
     """Drive the real POST /tasks handler (the browser sends a datetime-local string)."""
-    from crabagent.serve.api.task import CreateTaskRequest, create_task
+    from bunnyagent.serve.api.task import CreateTaskRequest, create_task
 
     async with factory() as db:
         await create_task(
@@ -248,7 +248,7 @@ async def _create_task_via_api(factory, deadline: str) -> None:
 
 
 async def _stored_deadline(factory) -> datetime.datetime:
-    from crabagent.core.database import Task
+    from bunnyagent.core.database import Task
 
     async with factory() as db:
         task = (await db.execute(select(Task).where(Task.title == "deadline probe"))).scalars().one()
@@ -304,8 +304,8 @@ async def test_all_day_task_deadline_still_reads_as_all_day(session_factory):
     storage the stored instant is 03:00 on a UTC-3 host, so the check has to look
     at the local rendering instead.
     """
-    from crabagent.core.calendar.store import list_events
-    from crabagent.core.task.store import add_task
+    from bunnyagent.core.calendar.store import list_events
+    from bunnyagent.core.task.store import add_task
 
     offset = _offset()
     local_midnight = datetime.datetime(2026, 11, 20, 0, 0)
@@ -411,9 +411,9 @@ async def test_ical_sync_cursor_stamps_real_utc_date(session_factory, monkeypatc
     on a UTC-3 host: a local-date cursor says 20261118, the correct UTC date is
     20261119.
     """
-    from crabagent.core.calendar import ical_sync
-    from crabagent.core.calendar.ical_sync import _sync_caldav_source
-    from crabagent.core.database import CalendarIcalSource
+    from bunnyagent.core.calendar import ical_sync
+    from bunnyagent.core.calendar.ical_sync import _sync_caldav_source
+    from bunnyagent.core.database import CalendarIcalSource
 
     offset = _offset()
     frozen_local = datetime.datetime(2026, 11, 18, 22, 30, 0)
@@ -438,7 +438,7 @@ async def test_ical_sync_cursor_stamps_real_utc_date(session_factory, monkeypatc
     )
     monkeypatch.setattr(ical_sync, "datetime", shim)
     monkeypatch.setattr(db_module, "utcnow", lambda: frozen_utc)
-    timeutil_mod = sys.modules.get("crabagent.core.timeutil")
+    timeutil_mod = sys.modules.get("bunnyagent.core.timeutil")
     if timeutil_mod is not None:
         monkeypatch.setattr(timeutil_mod, "utcnow", lambda: frozen_utc, raising=False)
     if hasattr(ical_sync, "utcnow"):
@@ -480,11 +480,11 @@ async def test_ical_sync_cursor_stamps_real_utc_date(session_factory, monkeypatc
 # ---------------------------------------------------------------------------
 
 _MIGRATION_CANDIDATES = (
-    ("crabagent.core.database", "migrate_timestamps_to_utc"),
-    ("crabagent.core.database", "migrate_local_timestamps_to_utc"),
-    ("crabagent.core.database", "migrate_datetimes_to_utc"),
-    ("crabagent.core.timeutil", "migrate_timestamps_to_utc"),
-    ("crabagent.core.migrations", "migrate_timestamps_to_utc"),
+    ("bunnyagent.core.database", "migrate_timestamps_to_utc"),
+    ("bunnyagent.core.database", "migrate_local_timestamps_to_utc"),
+    ("bunnyagent.core.database", "migrate_datetimes_to_utc"),
+    ("bunnyagent.core.timeutil", "migrate_timestamps_to_utc"),
+    ("bunnyagent.core.migrations", "migrate_timestamps_to_utc"),
 )
 
 
@@ -500,7 +500,7 @@ def _migration_entrypoint():
             return fn
     raise AssertionError(
         "expected a one-shot naive-UTC migration entrypoint such as "
-        "crabagent.core.database.migrate_timestamps_to_utc() - awaitable, no arguments, "
+        "bunnyagent.core.database.migrate_timestamps_to_utc() - awaitable, no arguments, "
         "running against database.async_session_factory / database.engine and guarded by a "
         "marker row in app_settings. None of "
         f"{[f'{m}.{a}' for m, a in _MIGRATION_CANDIDATES]} exists"
@@ -542,7 +542,7 @@ async def _snapshot(engine) -> dict:
 
 async def test_migration_shifts_legacy_local_rows_to_utc(tmp_path, monkeypatch):
     """The migration rewrites legacy local values to UTC once, and is idempotent."""
-    from crabagent.core.database import AgentRun, AppSetting, CalendarEvent, Task, ToolInvocation
+    from bunnyagent.core.database import AgentRun, AppSetting, CalendarEvent, Task, ToolInvocation
 
     engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path / 'legacy.db'}")
     async with engine.begin() as conn:
@@ -641,8 +641,8 @@ async def test_tool_usage_since_days_cutoff_is_utc(session_factory):
     30-day window; today the UTC cutoff is measured against local rows and the
     boundary row drops out.
     """
-    from crabagent.core.agent.tool_telemetry import aggregate_tool_usage
-    from crabagent.core.database import ToolInvocation
+    from bunnyagent.core.agent.tool_telemetry import aggregate_tool_usage
+    from bunnyagent.core.database import ToolInvocation
 
     writer_now = db_module.utcnow()  # local wall clock today, UTC after the fix
     rows = {
@@ -675,8 +675,8 @@ async def test_tool_usage_since_days_cutoff_is_utc(session_factory):
 
 async def test_wire_datetimes_carry_utc_offset_and_dates_stay_dates(session_factory):
     """Emitted datetimes carry ``Z``/``+00:00``; date-only fields stay bare dates."""
-    from crabagent.core.calendar.store import add_event, get_today_overview
-    from crabagent.core.task.store import add_task
+    from bunnyagent.core.calendar.store import add_event, get_today_overview
+    from bunnyagent.core.task.store import add_task
 
     offset = _offset()
     timed_utc = datetime.datetime(2026, 11, 20, 17, 30)  # 14:30 local on a UTC-3 host

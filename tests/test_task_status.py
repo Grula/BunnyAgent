@@ -5,9 +5,9 @@ from __future__ import annotations
 import pytest
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from crabagent.core.database import Base
-from crabagent.core.task import store as task_store
-from crabagent.core.task.status import (
+from bunnyagent.core.database import Base
+from bunnyagent.core.task import store as task_store
+from bunnyagent.core.task.status import (
     CLOSED_TASK_STATUSES,
     OPEN_TASK_STATUSES,
     TASK_STATUS_VALUES,

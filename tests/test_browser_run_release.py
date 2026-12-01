@@ -2,9 +2,9 @@ from pathlib import Path
 
 import pytest
 
-import crabagent.core.agent.loop as loop
-import crabagent.core.agent.tools.collaboration_browser as browser
-from crabagent.core.agent.context import AgentContext
+import bunnyagent.core.agent.loop as loop
+import bunnyagent.core.agent.tools.collaboration_browser as browser
+from bunnyagent.core.agent.context import AgentContext
 
 
 @pytest.mark.asyncio

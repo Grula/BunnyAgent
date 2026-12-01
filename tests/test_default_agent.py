@@ -8,8 +8,8 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-import crabagent.core.agent.agents as agents
-import crabagent.core.database as db
+import bunnyagent.core.agent.agents as agents
+import bunnyagent.core.database as db
 
 
 @pytest.fixture
@@ -120,7 +120,7 @@ class TestRemovedBuiltins:
     def test_every_default_skill_is_bundled(self):
         from pathlib import Path
 
-        from crabagent.core.agent.skill.loader import discover_skills
+        from bunnyagent.core.agent.skill.loader import discover_skills
 
         bundled = discover_skills([Path(db.__file__).resolve().parents[1] / "skills"])
         for agent in db.DEFAULT_AGENTS:
@@ -130,7 +130,7 @@ class TestRemovedBuiltins:
 
 class TestDeleteEndpoint:
     async def _delete(self, factory, name: str):
-        from crabagent.serve.api.agent import delete_agent_profile
+        from bunnyagent.serve.api.agent import delete_agent_profile
 
         async with factory() as session:
             return await delete_agent_profile(name, user=None, db=session)
@@ -377,8 +377,8 @@ def test_build_steps_are_part_of_done():
 
 
 def test_engineer_is_a_solo_fast_path():
-    # crabagent_bugfix through the architect: 3-5M tokens and 11-14 min for four small bugs.
-    from crabagent.serve.api.prompt import profile_tool_names
+    # bunnyagent_bugfix through the architect: 3-5M tokens and 11-14 min for four small bugs.
+    from bunnyagent.serve.api.prompt import profile_tool_names
 
     engineer = next(a for a in db.DEFAULT_AGENTS if a["name"] == "engineer")
     tools = set(profile_tool_names(engineer))
@@ -444,7 +444,7 @@ def test_code_nav_is_off_by_default():
     from pathlib import Path
 
     core_init = (Path(db.__file__).parent / "__init__.py").read_text()
-    assert "import crabagent.core.agent.tools.code_nav" not in core_init
+    assert "import bunnyagent.core.agent.tools.code_nav" not in core_init
     goals = {a["name"]: a["goal"] for a in db.DEFAULT_AGENTS}
     for name in ("engineer", "coder", "scout"):
         assert "code_nav" not in goals[name], name

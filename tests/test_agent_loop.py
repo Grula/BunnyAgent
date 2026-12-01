@@ -7,11 +7,11 @@ from types import SimpleNamespace
 
 import pytest
 
-import crabagent.core.agent.loop as loop
-from crabagent.core.agent.context import AgentContext
-from crabagent.core.agent.tools.registry import ToolRegistry
-from crabagent.core.event import EventType
-from crabagent.core.provider_store import ProviderInfo
+import bunnyagent.core.agent.loop as loop
+from bunnyagent.core.agent.context import AgentContext
+from bunnyagent.core.agent.tools.registry import ToolRegistry
+from bunnyagent.core.event import EventType
+from bunnyagent.core.provider_store import ProviderInfo
 
 
 @pytest.mark.asyncio
@@ -73,7 +73,7 @@ async def test_run_agent_hides_generic_vision_mcp_for_multimodal_model(monkeypat
         "litellm",
         SimpleNamespace(acompletion=fake_acompletion, exceptions=loop.litellm.exceptions),
     )
-    monkeypatch.setattr("crabagent.core.proxy.resolve_llm_proxy", _async_return(""))
+    monkeypatch.setattr("bunnyagent.core.proxy.resolve_llm_proxy", _async_return(""))
 
     await loop.run_agent(context, "inspect an image")
 
@@ -112,7 +112,7 @@ async def test_run_agent_uses_saved_default_model_and_provider(monkeypatch: pyte
         "litellm",
         SimpleNamespace(acompletion=fake_acompletion, exceptions=loop.litellm.exceptions),
     )
-    monkeypatch.setattr("crabagent.core.proxy.resolve_llm_proxy", _async_return(""))
+    monkeypatch.setattr("bunnyagent.core.proxy.resolve_llm_proxy", _async_return(""))
 
     await loop.run_agent(context, "hello")
 
@@ -151,7 +151,7 @@ async def test_setup_failure_names_this_runs_provider_not_the_previous_runs(
         "litellm",
         SimpleNamespace(acompletion=fake_acompletion, exceptions=loop.litellm.exceptions),
     )
-    monkeypatch.setattr("crabagent.core.proxy.resolve_llm_proxy", _async_return(""))
+    monkeypatch.setattr("bunnyagent.core.proxy.resolve_llm_proxy", _async_return(""))
 
     await loop.run_agent(context, "first turn")
     assert context.metadata["resolved_provider"] == "first-provider"
@@ -422,7 +422,7 @@ async def test_run_agent_executes_tool_call_and_appends_tool_message(monkeypatch
     monkeypatch.setattr(
         loop, "litellm", SimpleNamespace(acompletion=fake_acompletion, exceptions=loop.litellm.exceptions)
     )
-    monkeypatch.setattr("crabagent.core.proxy.resolve_llm_proxy", _async_return(""))
+    monkeypatch.setattr("bunnyagent.core.proxy.resolve_llm_proxy", _async_return(""))
 
     messages = await loop.run_agent(context, "hello")
 
@@ -468,7 +468,7 @@ async def test_a_failed_command_with_long_output_is_reported_as_failed(monkeypat
     monkeypatch.setattr(
         loop, "litellm", SimpleNamespace(acompletion=fake_acompletion, exceptions=loop.litellm.exceptions)
     )
-    monkeypatch.setattr("crabagent.core.proxy.resolve_llm_proxy", _async_return(""))
+    monkeypatch.setattr("bunnyagent.core.proxy.resolve_llm_proxy", _async_return(""))
 
     await loop.run_agent(context, "run the tests")
 
@@ -497,7 +497,7 @@ async def test_run_agent_reads_usage_after_finish_chunk(monkeypatch: pytest.Monk
     monkeypatch.setattr(
         loop, "litellm", SimpleNamespace(acompletion=fake_acompletion, exceptions=loop.litellm.exceptions)
     )
-    monkeypatch.setattr("crabagent.core.proxy.resolve_llm_proxy", _async_return(""))
+    monkeypatch.setattr("bunnyagent.core.proxy.resolve_llm_proxy", _async_return(""))
 
     messages = await loop.run_agent(context, "hello")
 
@@ -534,7 +534,7 @@ async def test_run_agent_reasoning_only_reply_not_duplicated(monkeypatch: pytest
     monkeypatch.setattr(
         loop, "litellm", SimpleNamespace(acompletion=fake_acompletion, exceptions=loop.litellm.exceptions)
     )
-    monkeypatch.setattr("crabagent.core.proxy.resolve_llm_proxy", _async_return(""))
+    monkeypatch.setattr("bunnyagent.core.proxy.resolve_llm_proxy", _async_return(""))
 
     messages = await loop.run_agent(context, "hello")
 
@@ -577,7 +577,7 @@ async def test_reasoning_before_a_tool_call_stays_reasoning(monkeypatch: pytest.
     monkeypatch.setattr(
         loop, "litellm", SimpleNamespace(acompletion=fake_acompletion, exceptions=loop.litellm.exceptions)
     )
-    monkeypatch.setattr("crabagent.core.proxy.resolve_llm_proxy", _async_return(""))
+    monkeypatch.setattr("bunnyagent.core.proxy.resolve_llm_proxy", _async_return(""))
 
     messages = await loop.run_agent(context, "fix the bugs")
 
@@ -621,7 +621,7 @@ def _cut_off_run(monkeypatch, replies, max_iterations=6):
         loop, "litellm", SimpleNamespace(acompletion=fake_acompletion, exceptions=loop.litellm.exceptions)
     )
     monkeypatch.setattr(loop, "compress_context", fake_compress)
-    monkeypatch.setattr("crabagent.core.proxy.resolve_llm_proxy", _async_return(""))
+    monkeypatch.setattr("bunnyagent.core.proxy.resolve_llm_proxy", _async_return(""))
     return context, events, calls, compactions
 
 
@@ -756,7 +756,7 @@ async def test_run_agent_reports_model_access_denied_without_retry(monkeypatch: 
     monkeypatch.setattr(
         loop, "litellm", SimpleNamespace(acompletion=fake_acompletion, exceptions=loop.litellm.exceptions)
     )
-    monkeypatch.setattr("crabagent.core.proxy.resolve_llm_proxy", _async_return(""))
+    monkeypatch.setattr("bunnyagent.core.proxy.resolve_llm_proxy", _async_return(""))
 
     await loop.run_agent(context, "hello")
 
@@ -787,7 +787,7 @@ async def test_run_agent_emits_auth_error_and_stops(monkeypatch: pytest.MonkeyPa
     monkeypatch.setattr(
         loop, "litellm", SimpleNamespace(acompletion=fake_acompletion, exceptions=loop.litellm.exceptions)
     )
-    monkeypatch.setattr("crabagent.core.proxy.resolve_llm_proxy", _async_return(""))
+    monkeypatch.setattr("bunnyagent.core.proxy.resolve_llm_proxy", _async_return(""))
 
     messages = await loop.run_agent(context, "hello")
 
@@ -856,7 +856,7 @@ async def test_run_agent_retries_context_window_with_compression(monkeypatch: py
     monkeypatch.setattr(
         loop, "litellm", SimpleNamespace(acompletion=fake_acompletion, exceptions=loop.litellm.exceptions)
     )
-    monkeypatch.setattr("crabagent.core.proxy.resolve_llm_proxy", _async_return(""))
+    monkeypatch.setattr("bunnyagent.core.proxy.resolve_llm_proxy", _async_return(""))
 
     messages = await loop.run_agent(context, "hello")
 
@@ -932,7 +932,7 @@ async def test_followup_during_final_response_gets_another_iteration(monkeypatch
     context.event_bus.subscribe(lambda event: events.append(event))
     monkeypatch.setattr(loop, "_resolve_provider", fake_provider)
     monkeypatch.setattr(loop.litellm, "acompletion", fake_acompletion)
-    monkeypatch.setattr("crabagent.core.proxy.resolve_llm_proxy", _async_return(""))
+    monkeypatch.setattr("bunnyagent.core.proxy.resolve_llm_proxy", _async_return(""))
     await loop.run_agent(context, "original")
     assert len(calls) == 2
     assert any(message.get("content") == "follow-up" for message in calls[1])
@@ -941,7 +941,7 @@ async def test_followup_during_final_response_gets_another_iteration(monkeypatch
 
 
 def test_uploaded_image_path_survives_model_conversion_and_text_fallback(tmp_path):
-    from crabagent.serve.api.prompt import _save_image_temp
+    from bunnyagent.serve.api.prompt import _save_image_temp
     import base64
 
     raw = b"screenshot bytes"
@@ -1059,7 +1059,7 @@ def _mock_streaming_provider(monkeypatch, stream):
     monkeypatch.setattr(
         loop, "litellm", SimpleNamespace(acompletion=fake_acompletion, exceptions=loop.litellm.exceptions)
     )
-    monkeypatch.setattr("crabagent.core.proxy.resolve_llm_proxy", _async_return(""))
+    monkeypatch.setattr("bunnyagent.core.proxy.resolve_llm_proxy", _async_return(""))
 
 
 @pytest.mark.asyncio

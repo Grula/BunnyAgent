@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from crabagent.core.agent.capability_manifest import build_runtime_system_prompt
+from bunnyagent.core.agent.capability_manifest import build_runtime_system_prompt
 
 FAILURE_MODES_HEADING = "Known failure modes to avoid:"
 PREAMBLE_HEADING = "Unavailable tools"

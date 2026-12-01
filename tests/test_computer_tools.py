@@ -5,8 +5,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from crabagent.core.agent.tools import computer
-from crabagent.core.computer.session import ComputerSession
+from bunnyagent.core.agent.tools import computer
+from bunnyagent.core.computer.session import ComputerSession
 
 
 def context(confirm=None):

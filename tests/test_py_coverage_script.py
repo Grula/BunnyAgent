@@ -10,7 +10,7 @@ import pytest
 
 SCRIPT = (
     Path(__file__).resolve().parents[1]
-    / "src/crabagent/skills/dead-code-audit/scripts/py_coverage.py"
+    / "src/bunnyagent/skills/dead-code-audit/scripts/py_coverage.py"
 )
 
 CORE = '''"""Core."""

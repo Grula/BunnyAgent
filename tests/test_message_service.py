@@ -5,8 +5,8 @@ import json
 import pytest
 from sqlalchemy import create_engine
 
-from crabagent.core.database import Base, Message
-from crabagent.serve.services import message as message_service
+from bunnyagent.core.database import Base, Message
+from bunnyagent.serve.services import message as message_service
 
 
 def _make_msg(**kwargs):

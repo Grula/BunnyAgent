@@ -6,11 +6,11 @@ from pathlib import Path
 
 import pytest
 
-from crabagent.core.agent.context import AgentContext
-from crabagent.core.agent.tools.code_nav import code_nav
-from crabagent.core.agent.tools.code_search import code_search
-from crabagent.core.code_index import lsp
-from crabagent.core.code_index.references import python_definitions
+from bunnyagent.core.agent.context import AgentContext
+from bunnyagent.core.agent.tools.code_nav import code_nav
+from bunnyagent.core.agent.tools.code_search import code_search
+from bunnyagent.core.code_index import lsp
+from bunnyagent.core.code_index.references import python_definitions
 
 pytestmark = pytest.mark.skipif(lsp.server_command() is None, reason="no Python language server installed")
 

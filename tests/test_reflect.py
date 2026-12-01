@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from crabagent.core.agent import reflect
+from bunnyagent.core.agent import reflect
 
 
 class TestReflectHelpers:
@@ -170,8 +170,8 @@ class TestSavePaths:
         async def upsert(**kwargs):
             saved.update(kwargs)
 
-        monkeypatch.setattr("crabagent.core.database.agent_memory_get_by_agent", _async_return([]))
-        monkeypatch.setattr("crabagent.core.database.agent_memory_upsert", upsert)
+        monkeypatch.setattr("bunnyagent.core.database.agent_memory_get_by_agent", _async_return([]))
+        monkeypatch.setattr("bunnyagent.core.database.agent_memory_upsert", upsert)
         lesson = {"key": "k", "content": "Use set -o pipefail when piping test output.", "memory_type": "agent_lesson"}
 
         assert await reflect.persist_lesson(1, "architect", lesson, source_session="s", workspace_path="/proj")
@@ -179,7 +179,7 @@ class TestSavePaths:
 
     @pytest.mark.asyncio
     async def test_sub_agent_lessons_go_through_persist_lesson_with_known_lessons(self, monkeypatch):
-        from crabagent.core.agent import agents as agents_module
+        from bunnyagent.core.agent import agents as agents_module
 
         known = [{"key": "a", "content": "Patch the name where the code under test imports it."}]
         seen = {}
@@ -192,7 +192,7 @@ class TestSavePaths:
             seen["persisted"] = (agent_name, lesson["content"], workspace_path)
             return True
 
-        monkeypatch.setattr("crabagent.core.database.agent_memory_get_by_agent", _async_return(known))
+        monkeypatch.setattr("bunnyagent.core.database.agent_memory_get_by_agent", _async_return(known))
         monkeypatch.setattr(agents_module, "_llm_reflect_lesson", reflect_fn)
         monkeypatch.setattr(reflect, "persist_lesson", persist)
 
@@ -294,8 +294,8 @@ class TestPersistenceHelpers:
         async def fake_upsert(**kwargs):
             saved.update(kwargs)
 
-        monkeypatch.setattr("crabagent.core.database.agent_memory_get_by_agent", fake_get_by_agent)
-        monkeypatch.setattr("crabagent.core.database.agent_memory_upsert", fake_upsert)
+        monkeypatch.setattr("bunnyagent.core.database.agent_memory_get_by_agent", fake_get_by_agent)
+        monkeypatch.setattr("bunnyagent.core.database.agent_memory_upsert", fake_upsert)
         monkeypatch.setattr(reflect, "_enforce_lesson_cap", _async_return(None))
         monkeypatch.setattr(reflect, "looks_like_meta_lesson", lambda content: False)
         monkeypatch.setattr(reflect, "normalize_lesson_text", lambda text: text.lower())
@@ -326,7 +326,7 @@ class TestPersistenceHelpers:
             if kwargs["key"] == "bad":
                 raise RuntimeError("fail")
 
-        monkeypatch.setattr("crabagent.core.database.agent_memory_upsert", fake_upsert)
+        monkeypatch.setattr("bunnyagent.core.database.agent_memory_upsert", fake_upsert)
 
         saved = await reflect.persist_preferences(
             1,

@@ -7,7 +7,7 @@ from urllib.error import HTTPError
 
 import pytest
 
-from crabagent.core.agent.tools import collaboration_browser as browser
+from bunnyagent.core.agent.tools import collaboration_browser as browser
 
 BRIDGE_URL = "http://127.0.0.1:8765/"
 TASK_MISMATCH = "TASK_MISMATCH: stop and resume before switching browser tasks"
@@ -61,8 +61,8 @@ def _http_error(detail: str, code: int = 409) -> HTTPError:
 
 @pytest.fixture(autouse=True)
 def _bridge_env(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("CRAB_COLLAB_BROWSER_PORT", "8765")
-    monkeypatch.setenv("CRAB_COLLAB_BROWSER_TOKEN", "test-token")
+    monkeypatch.setenv("BUNNY_COLLAB_BROWSER_PORT", "8765")
+    monkeypatch.setenv("BUNNY_COLLAB_BROWSER_TOKEN", "test-token")
 
 
 def test_task_mismatch_does_not_take_the_browser(monkeypatch: pytest.MonkeyPatch) -> None:

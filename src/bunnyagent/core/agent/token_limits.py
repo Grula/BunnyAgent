@@ -1,0 +1,240 @@
+from __future__ import annotations
+
+from bunnyagent.core.config import settings
+
+DEFAULT_MODEL_TOKEN_LIMITS: dict[str, int] = {
+    "deepseek-chat": 1_000_000,
+    "deepseek-reasoner": 64_000,
+    "deepseek-v4-flash": 1_000_000,
+    "deepseek-v4-pro": 1_000_000,
+    "gpt-4o": 128_000,
+    "gpt-4o-mini": 128_000,
+    "gpt-4.1": 1_000_000,
+    "gpt-4.1-mini": 1_000_000,
+    "gpt-4.1-nano": 1_000_000,
+    "gpt-4-turbo": 128_000,
+    "gpt-4": 8_000,
+    "gpt-3.5-turbo": 16_000,
+    "o3": 200_000,
+    "o4-mini": 200_000,
+    "gpt-6.1-sol": 1_000_000,
+    # GPT-6 family: 872K context (reported by GET /codex/models, 2026-09)
+    "gpt-6-astra": 872_000,
+    "gpt-6.1-terra": 872_000,
+    "gpt-6-sol": 872_000,
+    "gpt-6-luna": 872_000,
+    "gpt-reserve": 872_000,
+    "gpt-5.6-sol": 1_050_000,
+    "gpt-5.6-terra": 1_050_000,
+    "gpt-5.6-luna": 1_050_000,
+    "gpt-5.5": 270_000,
+    "gpt-5.5-pro": 270_000,
+    "gpt-5.4": 270_000,
+    "gpt-5.4-pro": 270_000,
+    "gpt-5.4-mini": 270_000,
+    "gpt-5.3-codex": 128_000,
+    "gpt-5.3-codex-spark": 128_000,
+    "gpt-5.3-instant": 128_000,
+    "gpt-5.3-chat-latest": 128_000,
+    "gpt-5.2-codex": 128_000,
+    "gpt-5.2": 128_000,
+    "gpt-5.1-codex-max": 128_000,
+    "gpt-5.1-codex-mini": 128_000,
+    "claude-sonnet-4-20250514": 200_000,
+    "claude-opus-4-20250115": 200_000,
+    "claude-3-5-sonnet-20241022": 200_000,
+    "claude-3-haiku-20240307": 200_000,
+    "glm-4": 128_000,
+    "glm-4-flash": 128_000,
+    "glm-4-plus": 128_000,
+    "glm-5": 200_000,
+    "glm-5-turbo": 200_000,
+    "glm-5.1": 200_000,
+    "glm-5.2": 1_000_000,
+    "glm-5.3": 1_000_000,
+    "glm-5.3-flash": 1_000_000,
+    "qwen-turbo": 1_000_000,
+    "qwen-plus": 128_000,
+    "qwen-max": 32_000,
+    "qwen-long": 1_000_000,
+    "minimax-01": 1_000_000,
+    "moonshot-v1-8k": 8_000,
+    "moonshot-v1-32k": 32_000,
+    "moonshot-v1-128k": 128_000,
+    "moonshot-v1-8k-vision-preview": 8_000,
+    "moonshot-v1-32k-vision-preview": 32_000,
+    "moonshot-v1-128k-vision-preview": 128_000,
+    "kimi-latest": 128_000,
+    "kimi-k2": 128_000,
+    "kimi-k2.5": 256_000,
+    "kimi-k2.6": 256_000,
+    "kimi-k2.7-code": 256_000,
+    "kimi-k2.7-code-highspeed": 256_000,
+    "kimi-for-coding": 256_000,
+    # StepFun. Older model names encode their window (8k/16k/32k/128k);
+    # step-5-preview has a documented 1M context window; step-3.7-flash 256k.
+    "step-5-preview": 1_000_000,
+    "step-3.7-flash": 256_000,
+    "step-1-8k": 8_000,
+    "step-1-32k": 32_000,
+    "step-1-128k": 128_000,
+    "step-2-16k": 16_000,
+    "step-1v-8k": 8_000,
+    "step-1v-32k": 32_000,
+    "step-1o-8k": 8_000,
+    "step-1o-32k": 32_000,
+    "step-1o-128k": 128_000,
+}
+
+_PREFIX_MATCH_ORDER = [
+    "claude-sonnet-4",
+    "claude-opus-4",
+    "claude-3-5-sonnet",
+    "claude-3-haiku",
+    "deepseek-v4",
+    "gpt-4.1",
+    "gpt-4o",
+    "gpt-4-turbo",
+    "glm-4",
+    "glm-5",
+    "qwen-",
+    "moonshot-",
+    "kimi-",
+]
+
+_FALLBACK = 1_000_000
+
+VISION_UNSUPPORTED_EXACT = {
+    "deepseek-chat",
+    "deepseek-reasoner",
+    "deepseek-v4-flash",
+    "deepseek-v4-pro",
+    "o3-mini",
+    "o1-mini",
+    "o1-preview",
+    "gpt-3.5-turbo",
+    "qwen-turbo",
+    "qwen-plus",
+    "qwen-max",
+    "qwen-long",
+    "glm-4",
+    "glm-4-flash",
+    "glm-4-plus",
+    "glm-4-long",
+    "glm-5",
+    "glm-5-turbo",
+    "glm-5.1",
+    "glm-4.5",
+    "glm-4.6",
+    "glm-4.7",
+    "glm-5.2",
+    "minimax-01",
+}
+
+VISION_UNSUPPORTED_PREFIXES = [
+    "deepseek-",
+    "minimax-",
+    "gpt-3.5-",
+    "o1-",
+    "kimi-",
+    "moonshot-v1-",
+]
+
+# Explicit capabilities take precedence over legacy family-level deny rules.
+VISION_SUPPORTED_EXACT = {
+    "glm-5.3-flash",
+}
+
+# Model name fragments that unambiguously indicate vision capability.
+# Checked BEFORE the unsupported lists so e.g. "moonshot-v1-8k-vision-preview"
+# or "kimi-vl-..." are still treated as vision-capable.
+VISION_SUPPORTED_FRAGMENTS = [
+    "vision",
+    "kimi-vl",
+    "-vl",
+    "vl-",
+    "omni",
+]
+
+
+def is_vision_model(model: str) -> bool:
+    clean = model.split("/", 1)[-1] if "/" in model else model
+    low = clean.lower()
+    if low in VISION_SUPPORTED_EXACT:
+        return True
+    for fragment in VISION_SUPPORTED_FRAGMENTS:
+        if fragment in low:
+            return True
+    if low in VISION_UNSUPPORTED_EXACT:
+        return False
+    for prefix in VISION_UNSUPPORTED_PREFIXES:
+        if low.startswith(prefix):
+            return False
+    return True
+
+
+def _bare(model: str) -> str:
+    return model.split("/", 1)[-1] if "/" in model else model
+
+
+def user_model_token_limit(model: str) -> int | None:
+    """The window the user set for this model in ``model_token_limits``; None when they set none."""
+    limits = settings.model_token_limits
+    clean = _bare(model)
+    return limits[clean] if limits and clean in limits else None
+
+
+def known_model_token_limit(model: str) -> int | None:
+    """The window from the user's settings or the built-in table; None for a model neither knows."""
+    user = user_model_token_limit(model)
+    if user is not None:
+        return user
+    clean = _bare(model)
+
+    if clean in DEFAULT_MODEL_TOKEN_LIMITS:
+        return DEFAULT_MODEL_TOKEN_LIMITS[clean]
+
+    for prefix in _PREFIX_MATCH_ORDER:
+        if clean.startswith(prefix):
+            for key, val in DEFAULT_MODEL_TOKEN_LIMITS.items():
+                if key.startswith(prefix):
+                    return val
+
+    return None
+
+
+def get_model_token_limit(model: str) -> int:
+    limit = known_model_token_limit(model)
+    return limit if limit is not None else _FALLBACK  # a configured 0 stays 0
+
+
+def reply_reserve(window: int) -> int:
+    """Tokens kept free for the model's reply in a server-reported window."""
+    return min(getattr(settings, "max_tokens", 16384), max(window // 4, 1024))
+
+
+def compression_trigger_tokens(model: str, agent_cap: int | None = None, window: int | None = None) -> int:
+    """Context size (tokens) above which the conversation gets compacted.
+
+    The lower of a share of the model's window and a fixed cap: every step
+    re-sends the whole context, so a large window should not be filled just
+    because it can be. ``agent_cap`` (the agent profile's
+    ``compaction_max_tokens``) replaces the global cap when set: an
+    orchestrator whose state lives in a plan file can compact much earlier.
+
+    ``window`` is the window the model's server reported (see
+    ``context_window.py``). It replaces the table, and compaction then also
+    starts early enough to leave :func:`reply_reserve` tokens for the reply:
+    a small local window (``llama-server -c 32768``) has no room to spare.
+    It never goes below half the window: on a tiny window the reserve would
+    otherwise push the trigger to zero and compact on every step.
+    """
+    if window and window > 0:
+        trigger = max(
+            min(int(window * settings.context_compression_threshold), window - reply_reserve(window)),
+            window // 2,
+        )
+    else:
+        trigger = int(get_model_token_limit(model) * settings.context_compression_threshold)
+    cap = agent_cap if agent_cap and agent_cap > 0 else settings.context_compression_max_tokens
+    return min(trigger, cap) if cap and cap > 0 else trigger

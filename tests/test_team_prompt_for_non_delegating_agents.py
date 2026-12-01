@@ -4,10 +4,10 @@ from pathlib import Path
 
 import pytest
 
-from crabagent.core.agent import agents as agents_module
-from crabagent.core.agent.capability_manifest import build_runtime_system_prompt, without_delegation_sections
-from crabagent.core.agent.context import AgentContext
-from crabagent.core.agent.tools.registry import ToolRegistry
+from bunnyagent.core.agent import agents as agents_module
+from bunnyagent.core.agent.capability_manifest import build_runtime_system_prompt, without_delegation_sections
+from bunnyagent.core.agent.context import AgentContext
+from bunnyagent.core.agent.tools.registry import ToolRegistry
 
 
 def _agent(name: str) -> dict:
@@ -50,7 +50,7 @@ async def test_a_delegating_agent_keeps_everything(team_prompt):
 
 
 async def test_the_runtime_prompt_applies_it(team_prompt, monkeypatch):
-    monkeypatch.setattr("crabagent.core.agent.failure_modes.known_failure_modes", lambda: [])
+    monkeypatch.setattr("bunnyagent.core.agent.failure_modes.known_failure_modes", lambda: [])
     out = build_runtime_system_prompt(_ctx(team_prompt, "read"))
     assert "### Delegation Tools" not in out and "### Available Agents" in out
 

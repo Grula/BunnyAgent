@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from crabagent.core.agent.tools import collaboration_browser as browser
+from bunnyagent.core.agent.tools import collaboration_browser as browser
 
 
 @pytest.mark.asyncio

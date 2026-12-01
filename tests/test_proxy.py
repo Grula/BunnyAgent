@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from crabagent.core import proxy
+from bunnyagent.core import proxy
 
 
 class FakeRow:
@@ -41,7 +41,7 @@ class FakeSession:
 def _patch_settings(monkeypatch: pytest.MonkeyPatch, rows: dict[str, str | None], web_proxy: str = ""):
     monkeypatch.setattr(proxy, "_get_setting", _async_lookup(rows))
     settings_obj = SimpleNamespace(web_proxy=web_proxy)
-    monkeypatch.setattr("crabagent.core.config.settings", settings_obj)
+    monkeypatch.setattr("bunnyagent.core.config.settings", settings_obj)
 
 
 @pytest.mark.asyncio

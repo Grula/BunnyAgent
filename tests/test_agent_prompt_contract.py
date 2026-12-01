@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import pytest
 
-from crabagent.core.agent import agents as agents_module
+from bunnyagent.core.agent import agents as agents_module
 
 # Phrases that must appear in the shared execution contract.
 EXECUTION_CONTRACT_PHRASES: tuple[str, ...] = (
@@ -300,13 +300,13 @@ class TestTeamListGoalSummary:
     """The team list says what each agent is for; the agent's own rules stay with it."""
 
     def test_rules_after_the_first_line_stay_out(self):
-        from crabagent.core.agent.agents import goal_summary
+        from bunnyagent.core.agent.agents import goal_summary
 
         goal = "Implement the change in your brief.\n- Stay inside the brief.\n- Run the tests."
         assert goal_summary(goal) == "Implement the change in your brief."
 
     def test_a_long_paragraph_is_cut_at_a_sentence(self):
-        from crabagent.core.agent.agents import goal_summary
+        from bunnyagent.core.agent.agents import goal_summary
 
         goal = "Analyze past conversations and find failures. " + "Never retry a failed tool call. " * 20
         summary = goal_summary(goal)
@@ -315,13 +315,13 @@ class TestTeamListGoalSummary:
         assert len(summary) <= 240
 
     def test_one_endless_sentence_is_truncated(self):
-        from crabagent.core.agent.agents import goal_summary
+        from bunnyagent.core.agent.agents import goal_summary
 
         assert goal_summary("word " * 100).endswith("…")
         assert len(goal_summary("word " * 100)) <= 240
 
     async def test_team_list_shows_only_the_summary(self, monkeypatch: pytest.MonkeyPatch):
-        from crabagent.core.agent import agents as agents_module
+        from bunnyagent.core.agent import agents as agents_module
 
         async def registry():
             return [{"name": "implementer", "display_name": "Dev", "role": "Engineer",

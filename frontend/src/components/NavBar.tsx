@@ -63,12 +63,12 @@ export function NavBar({
     >
       <button
         onClick={() => onNavigate("chat")}
-        aria-label="CrabAgent home"
+        aria-label="BunnyAgent home"
         className="flex shrink-0 items-center gap-2 mr-1 lg:mr-4 px-1.5 h-8 rounded-lg hover:bg-[var(--bg-tertiary)] transition-colors"
       >
-        <span aria-hidden="true" className="text-lg leading-none">🦀</span>
+        <span aria-hidden="true" className="text-lg leading-none">🐰</span>
         <span className="font-display hidden lg:inline text-[17px] text-[var(--text-primary)]">
-          CrabAgent
+          BunnyAgent
         </span>
       </button>
 

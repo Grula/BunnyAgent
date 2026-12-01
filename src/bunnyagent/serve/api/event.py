@@ -1,0 +1,259 @@
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import time
+import uuid
+
+from fastapi import APIRouter, Query, Request
+from fastapi.responses import StreamingResponse
+
+from bunnyagent.core.event import AgentEvent, EventType
+from bunnyagent.serve.shutdown import SHUTDOWN, get_until_shutdown, is_shutting_down
+
+logger = logging.getLogger(__name__)
+
+router = APIRouter(tags=["events"])
+
+
+async def _verify_sse_token(token: str, session_id: str):
+    from bunnyagent.core.database import async_session_factory
+    from bunnyagent.serve.services.auth import decode_access_token, get_user_by_id
+    from bunnyagent.serve.services.conversation import get_conversation
+
+    payload = decode_access_token(token)
+    if not payload:
+        return None
+    try:
+        user_id = int(payload["sub"])
+    except (KeyError, ValueError):
+        return None
+
+    async with async_session_factory() as db:
+        user = await get_user_by_id(db, user_id)
+        if not user or not user.enabled:
+            return None
+        conv = await get_conversation(db, session_id)
+        if not conv or conv.user_id != user_id:
+            return None
+    return user
+
+
+@router.get("/events")
+async def event_stream(
+    request: Request,
+    session_id: str = Query(..., description="Session ID to subscribe to"),
+    token: str = Query(..., description="JWT token for authentication"),
+):
+    user = await _verify_sse_token(token, session_id)
+    if not user:
+        from fastapi import HTTPException
+
+        raise HTTPException(status_code=401, detail="Invalid token or unauthorized")
+
+    critical_queue: asyncio.Queue[AgentEvent] = asyncio.Queue(maxsize=0)
+    stream_queue: asyncio.Queue[AgentEvent] = asyncio.Queue(maxsize=500)
+    queue_id = uuid.uuid4().hex
+
+    if not hasattr(request.app.state, "event_queues"):
+        request.app.state.event_queues = {}
+    request.app.state.event_queues[queue_id] = (
+        session_id,
+        critical_queue,
+        stream_queue,
+        time.time(),
+    )
+
+    from bunnyagent.serve.api.prompt import _tasks
+
+    async def generate():
+        task = _tasks.get(session_id)
+        yield AgentEvent(
+            type=EventType.MESSAGE_CREATED,
+            data={
+                "connected": True,
+                "session_id": session_id,
+                "queue_id": queue_id,
+                "running": bool(task and not task.done()),
+            },
+        ).to_sse()
+
+        from bunnyagent.core.agent.agents import get_running_subs
+
+        for sub_id, sub in get_running_subs(session_id).items():
+            yield AgentEvent(
+                type=EventType.SUB_AGENT_START,
+                data={
+                    "sub_agent_id": sub_id,
+                    "agent_name": sub["agent_name"],
+                    "display_name": sub["display_name"],
+                    "task": sub["task"],
+                },
+            ).to_sse()
+
+        # Re-emit any pending user_input requests so that page refresh
+        # or SSE reconnect doesn't lose the input UI.
+        try:
+            from bunnyagent.serve.api.input import get_pending_for_session
+
+            for pending in get_pending_for_session(session_id):
+                yield AgentEvent(
+                    type=EventType.USER_INPUT_REQUEST,
+                    data=pending,
+                ).to_sse()
+        except Exception:
+            logger.debug("Failed to re-emit pending inputs", exc_info=True)
+
+        # Re-emit any pending tool_confirm requests (same reason).
+        try:
+            from bunnyagent.serve.api.confirm import get_pending_confirms_for_session
+
+            for pending in get_pending_confirms_for_session(session_id):
+                yield AgentEvent(
+                    type=EventType.TOOL_CONFIRM_REQUEST,
+                    data=pending,
+                ).to_sse()
+        except Exception:
+            logger.debug("Failed to re-emit pending confirms", exc_info=True)
+
+        try:
+            while True:
+                if is_shutting_down() or await request.is_disconnected():
+                    break
+                # Check critical queue first (non-blocking)
+                try:
+                    event = critical_queue.get_nowait()
+                except asyncio.QueueEmpty:
+                    # Wait on stream queue, but periodically re-check
+                    # critical queue so urgent events (user_input_request,
+                    # tool_confirm_request) are delivered promptly.
+                    event = None
+                    while event is None:
+                        event = await get_until_shutdown(stream_queue, 3.0)
+                        if event is SHUTDOWN:
+                            return  # server stopping: end the stream so the connection closes cleanly
+                        if event is None:
+                            # Re-check critical queue on timeout
+                            try:
+                                event = critical_queue.get_nowait()
+                            except asyncio.QueueEmpty:
+                                # Refresh this queue's liveness timestamp. SSE
+                                # forwarders (prompt._sse_forward) garbage-collect
+                                # entries idle for >60s, and keepalives are emitted
+                                # here rather than through the forwarder — so a
+                                # live-but-idle connection would otherwise be
+                                # unsubscribed while staying open: the client
+                                # looks connected yet receives no events until
+                                # the run ends and a DB reload repaints it.
+                                queues = getattr(request.app.state, "event_queues", {})
+                                if queue_id in queues:
+                                    queues[queue_id] = (
+                                        session_id,
+                                        critical_queue,
+                                        stream_queue,
+                                        time.time(),
+                                    )
+                                yield f"event: keepalive\ndata: {json.dumps({'ts': time.time()})}\n\n"
+                if isinstance(event, AgentEvent):
+                    try:
+                        yield event.to_sse()
+                    except (TypeError, ValueError) as exc:
+                        logger.error(
+                            "SSE serialize error session=%s event=%s: %s",
+                            session_id[:8],
+                            event.type,
+                            exc,
+                        )
+                elif isinstance(event, dict):
+                    yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
+        finally:
+            queues = getattr(request.app.state, "event_queues", {})
+            queues.pop(queue_id, None)
+            logger.info(
+                "SSE disconnected session=%s queue=%s remaining_queues=%d",
+                session_id[:8],
+                queue_id[:8],
+                len(queues),
+            )
+
+    return StreamingResponse(
+        generate(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
+
+
+async def _verify_global_token(token: str):
+    from bunnyagent.core.database import async_session_factory
+    from bunnyagent.serve.services.auth import decode_access_token, get_user_by_id
+
+    payload = decode_access_token(token)
+    if not payload:
+        return None
+    try:
+        user_id = int(payload["sub"])
+    except (KeyError, ValueError):
+        return None
+
+    async with async_session_factory() as db:
+        user = await get_user_by_id(db, user_id)
+        if not user or not user.enabled:
+            return None
+    return user
+
+
+@router.get("/events/global")
+async def global_event_stream(
+    request: Request,
+    token: str = Query(..., description="JWT token for authentication"),
+):
+    user = await _verify_global_token(token)
+    if not user:
+        from fastapi import HTTPException
+
+        raise HTTPException(status_code=401, detail="Invalid token or unauthorized")
+
+    queue: asyncio.Queue[AgentEvent] = asyncio.Queue(maxsize=500)
+    queue_id = uuid.uuid4().hex
+
+    if not hasattr(request.app.state, "global_event_queues"):
+        request.app.state.global_event_queues = {}
+    request.app.state.global_event_queues[queue_id] = (queue, time.time())
+
+    async def generate():
+        try:
+            while True:
+                if await request.is_disconnected():
+                    break
+                event = await get_until_shutdown(queue, 30.0)
+                if event is SHUTDOWN:
+                    break  # server stopping: end the stream so the connection closes cleanly
+                if event is not None:
+                    yield event.to_sse()
+                else:
+                    # Refresh liveness timestamp: forwarders GC global entries
+                    # idle for >120s, and these keepalives never pass through
+                    # them — without the refresh a live connection would be
+                    # unsubscribed while staying open.
+                    gqueues = getattr(request.app.state, "global_event_queues", {})
+                    if queue_id in gqueues:
+                        gqueues[queue_id] = (queue, time.time())
+                    yield f"event: keepalive\ndata: {json.dumps({'ts': time.time()})}\n\n"
+        finally:
+            queues = getattr(request.app.state, "global_event_queues", {})
+            queues.pop(queue_id, None)
+
+    return StreamingResponse(
+        generate(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )

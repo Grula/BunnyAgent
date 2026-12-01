@@ -1,7 +1,7 @@
 """Create a verified compact DB snapshot, never modify the live source.
 
-Usage: python3 scripts/compact_message_db.py --source ~/.crabagent/crabagent.db \
-    --output ~/.crabagent/backups/crabagent.compact.db
+Usage: python3 scripts/compact_message_db.py --source ~/.bunnyagent/bunnyagent.db \
+    --output ~/.bunnyagent/backups/bunnyagent.compact.db
 
 Stop the application before swapping databases. An online snapshot does not
 contain messages written after the snapshot; do NOT swap it into a running app.

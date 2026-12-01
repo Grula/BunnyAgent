@@ -6,8 +6,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from crabagent.core.office import manager as office_manager_module
-from crabagent.core.office.manager import OfficeManager
+from bunnyagent.core.office import manager as office_manager_module
+from bunnyagent.core.office.manager import OfficeManager
 
 
 @pytest.mark.asyncio

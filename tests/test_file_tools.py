@@ -4,19 +4,19 @@ from pathlib import Path
 
 import pytest
 
-from crabagent.core.agent.context import AgentContext
-from crabagent.core.agent.tools.edit import edit_file
-from crabagent.core.agent.tools.glob import _glob_to_regex, glob_files
-from crabagent.core.agent.tools.grep import _expand_braces, _match_include, grep_files
-from crabagent.core.agent.tools.read import read_file
-from crabagent.core.agent.tools.write import write_file
+from bunnyagent.core.agent.context import AgentContext
+from bunnyagent.core.agent.tools.edit import edit_file
+from bunnyagent.core.agent.tools.glob import _glob_to_regex, glob_files
+from bunnyagent.core.agent.tools.grep import _expand_braces, _match_include, grep_files
+from bunnyagent.core.agent.tools.read import read_file
+from bunnyagent.core.agent.tools.write import write_file
 
 
 @pytest.fixture(autouse=True)
 def _no_read_before_edit_check(monkeypatch: pytest.MonkeyPatch):
     """These tests cover edit/write mechanics; the read-first rule is in test_file_state.py."""
-    monkeypatch.setattr("crabagent.core.agent.tools.edit.tracker_of", lambda _context: None)
-    monkeypatch.setattr("crabagent.core.agent.tools.write.tracker_of", lambda _context: None)
+    monkeypatch.setattr("bunnyagent.core.agent.tools.edit.tracker_of", lambda _context: None)
+    monkeypatch.setattr("bunnyagent.core.agent.tools.write.tracker_of", lambda _context: None)
 
 # ── write ─────────────────────────────────────────────────────────────
 
@@ -476,7 +476,7 @@ def test_grep_files_default_output_is_unchanged(tmp_path: Path):
 
 
 def _tool_def(name: str) -> dict:
-    from crabagent.core.agent.tools.registry import registry
+    from bunnyagent.core.agent.tools.registry import registry
 
     return next(d for d in registry.tool_defs() if d["function"]["name"] == name)
 
@@ -509,7 +509,7 @@ def test_write_description_points_existing_files_at_edit():
 
 def _count_writes(monkeypatch) -> list[str]:
     """Record every batch/single file write through the edit tool's write helper."""
-    from crabagent.core.agent.tools import edit as edit_module
+    from bunnyagent.core.agent.tools import edit as edit_module
 
     writes: list[str] = []
     real_write = edit_module._write_edited
@@ -794,7 +794,7 @@ def test_edit_batch_new_string_with_crlf_is_not_doubled(tmp_path: Path):
 
 @pytest.mark.asyncio
 async def test_edit_batch_via_registry_confirms_once_and_snapshots_once(tmp_path: Path, monkeypatch):
-    from crabagent.core.agent.tools.registry import registry
+    from bunnyagent.core.agent.tools.registry import registry
 
     target = tmp_path / "f.py"
     target.write_text("one\ntwo\n", encoding="utf-8")

@@ -21,9 +21,9 @@ from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from crabagent.core import database as db
-from crabagent.serve.api.token_usage import router
-from crabagent.serve.deps import get_current_user
+from bunnyagent.core import database as db
+from bunnyagent.serve.api.token_usage import router
+from bunnyagent.serve.deps import get_current_user
 
 USER_ID = 1
 WS_ALPHA = "/tmp/ws-alpha"

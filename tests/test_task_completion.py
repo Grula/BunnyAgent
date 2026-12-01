@@ -7,11 +7,11 @@ import json
 import pytest
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from crabagent.core.database import Base
-from crabagent.core.task import artifact_service as artifacts
-from crabagent.core.task import completion
-from crabagent.core.task import service as task_service
-from crabagent.core.task import store as task_store
+from bunnyagent.core.database import Base
+from bunnyagent.core.task import artifact_service as artifacts
+from bunnyagent.core.task import completion
+from bunnyagent.core.task import service as task_service
+from bunnyagent.core.task import store as task_store
 
 
 @pytest.fixture
@@ -126,7 +126,7 @@ def test_tool_result_failed_detection():
 @pytest.mark.asyncio
 async def test_register_from_tool_skips_run_without_task(monkeypatch):
     # register_artifact_from_tool uses the global session factory.
-    import crabagent.core.database as database
+    import bunnyagent.core.database as database
 
     engine = create_async_engine("sqlite+aiosqlite:///:memory:")
     async with engine.begin() as conn:
@@ -250,7 +250,7 @@ async def test_finish_run_summary_only_judges_done(db):
 
 @pytest.mark.asyncio
 async def test_pending_request_makes_task_waiting_user(db):
-    from crabagent.core.task import request_service as rs
+    from bunnyagent.core.task import request_service as rs
 
     task = await task_store.add_task(db, user_id=1, title="Send email")
     _, run_id = await task_service.start_agent_run(db, task["id"], 1)

@@ -60,10 +60,10 @@ export default function LoginPage({ onLogin }: Props) {
                 "linear-gradient(135deg, var(--brand) 0%, var(--brand-active) 100%)",
             }}
           >
-            🦀
+            🐰
           </div>
           <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
-            {"CrabAgent"}
+            {"BunnyAgent"}
           </h1>
           <p className="text-xs text-[var(--text-tertiary)] mt-1">
             {"Your AI coding companion"}

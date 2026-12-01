@@ -4,7 +4,7 @@ import {
   Scatter, ScatterChart, Tooltip, XAxis, YAxis,
 } from "recharts";
 import { AlertTriangle, Loader2, TrendingDown, TrendingUp } from "lucide-react";
-import { parseChartSpec, parseKpiSpec, type CrabChartSpec, type CrabKpiSpec } from "./chartSchema";
+import { parseChartSpec, parseKpiSpec, type BunnyChartSpec, type BunnyKpiSpec } from "./chartSchema";
 import { VisualizationFrame } from "./VisualizationFrame";
 import { MeasuredChartContainer } from "../charts/MeasuredChartContainer";
 import { useStableVisualization } from "./stableVisualization";
@@ -48,7 +48,7 @@ export function ChartBlock({ source, isStreaming = false }: { source: string; is
   </VisualizationFrame>;
 }
 
-const ChartCanvas = memo(function ChartCanvas({ spec }: { spec: CrabChartSpec }) {
+const ChartCanvas = memo(function ChartCanvas({ spec }: { spec: BunnyChartSpec }) {
   const chart = chartElement(spec);
   return <div className="chart-block"><MeasuredChartContainer height={280}>{({ width, height }) => cloneChart(chart, width, height)}</MeasuredChartContainer></div>;
 });
@@ -57,7 +57,7 @@ function cloneChart(chart: ReactElement<{ width?: number; height?: number }>, wi
   return cloneElement(chart, { width, height });
 }
 
-function chartElement(spec: CrabChartSpec): ReactElement<{ width?: number; height?: number }> {
+function chartElement(spec: BunnyChartSpec): ReactElement<{ width?: number; height?: number }> {
   if (spec.type === "bar") return <BarChart data={spec.data}>{axes(spec)}{spec.series.map((item, index) => <Bar key={item.field} dataKey={item.field} name={item.name || item.field} fill={item.color || COLORS[index % COLORS.length]} radius={[4, 4, 0, 0]} />)}</BarChart>;
   if (spec.type === "line") return <LineChart data={spec.data}>{axes(spec)}{spec.series.map((item, index) => <Line key={item.field} type="monotone" dataKey={item.field} name={item.name || item.field} stroke={item.color || COLORS[index % COLORS.length]} strokeWidth={2} dot={false} />)}</LineChart>;
   if (spec.type === "area") return <AreaChart data={spec.data}>{axes(spec)}{spec.series.map((item, index) => <Area key={item.field} type="monotone" dataKey={item.field} name={item.name || item.field} stroke={item.color || COLORS[index % COLORS.length]} fill={item.color || COLORS[index % COLORS.length]} fillOpacity={0.2} strokeWidth={2} />)}</AreaChart>;
@@ -65,7 +65,7 @@ function chartElement(spec: CrabChartSpec): ReactElement<{ width?: number; heigh
   return <PieChart><Tooltip /><Legend />{spec.series.map((item, seriesIndex) => <Pie key={item.field} data={spec.data} dataKey={item.field} nameKey={spec.x?.field || "name"} name={item.name || item.field} outerRadius={82} cx={seriesIndex ? "68%" : "32%"}>{spec.data.map((_, index) => <Cell key={index} fill={COLORS[index % COLORS.length]} />)}</Pie>)}</PieChart>;
 }
 
-function axes(spec: CrabChartSpec) {
+function axes(spec: BunnyChartSpec) {
   return <><CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} /><XAxis dataKey={spec.x?.field} name={spec.x?.label} tick={{ fill: "var(--text-tertiary)", fontSize: 11 }} axisLine={false} tickLine={false} /><YAxis name={spec.y?.label} tick={{ fill: "var(--text-tertiary)", fontSize: 11 }} axisLine={false} tickLine={false} /><Tooltip contentStyle={{ background: "var(--bg-secondary)", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12 }} labelStyle={{ color: "var(--text-secondary)" }} itemStyle={{ color: "var(--text-primary)" }} /><Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} /></>;
 }
 
@@ -84,7 +84,7 @@ export function KpiBlock({ source, isStreaming = false }: { source: string; isSt
   return <VisualizationFrame title="Data summary" source={source}><KpiContent spec={spec} /></VisualizationFrame>;
 }
 
-const KpiContent = memo(function KpiContent({ spec }: { spec: CrabKpiSpec }) {
+const KpiContent = memo(function KpiContent({ spec }: { spec: BunnyKpiSpec }) {
   const Trend = spec.trend === "up" ? TrendingUp : spec.trend === "down" ? TrendingDown : null;
   return <div className="kpi-block"><span className="kpi-block__title">{spec.title}</span><strong>{spec.value}</strong>{spec.change && <span className={`kpi-block__change kpi-block__change--${spec.trend || "neutral"}`}>{Trend && <Trend size={14} />}{spec.change}</span>}{spec.description && <small>{spec.description}</small>}</div>;
 });

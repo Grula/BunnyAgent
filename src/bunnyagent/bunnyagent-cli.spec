@@ -1,0 +1,265 @@
+# -*- mode: python ; coding: utf-8 -*-
+"""
+PyInstaller spec for BunnyAgent --cli mode.
+Target: standalone binary in dist/bunnyagent/
+"""
+
+import os
+import sys
+from pathlib import Path
+
+from PyInstaller.utils.hooks import collect_submodules, collect_data_files
+
+# ── Package-relative paths ────────────────────────────────────
+import bunnyagent as _bunnyagent
+# No app icon bundled (the electron/build assets were removed).
+_icon = None
+
+block_cipher = None
+
+# ── Project paths ──────────────────────────────────────────────
+# PyInstaller spec doesn't have __file__, use cwd
+# When built via _run_build_desktop(), _fix_spec_paths() adjusts these
+PROJECT_ROOT = Path(os.getcwd())
+SRC = PROJECT_ROOT / "src"
+STATIC = SRC / "bunnyagent" / "static"
+
+# ── Exclude massive unnecessary packages ───────────────────────
+EXCLUDES = [
+    # GUIs not needed
+    "tkinter", "PyQt5", "PyQt6", "PySide2", "PySide6", "wx",
+    # Test/dev
+    "unittest", "test", "pytest", "_pytest",
+    # Python packaging (not needed at runtime)
+    "pip", "setuptools", "distlib", "wheel",
+    # IDLE
+    "idlelib", "lib2to3", "turtledemo",
+    # Docs / data
+    "pydoc_data", "pydoc",
+    # Browser automation (not needed in cli mode)
+    "playwright", "selenium",
+    # Scientific computing (not used)
+    "numpy", "pandas", "matplotlib", "scipy", "sklearn",
+    "PIL", "Pillow", "cv2", "opencv",
+    # ML frameworks (not used)
+    "tensorflow", "torch", "torchvision", "torchaudio", "keras",
+    # Cloud (not used)
+    "boto3", "botocore", "azure", "google.cloud",
+    # Network debugging
+    "tornado", "django", "flask",
+    # Server-specific (not needed in cli mode)
+    "uvicorn", "starlette", "fastapi",
+    # ML frameworks (not used — litellm calls remote APIs, no local inference)
+    "transformers", "onnxruntime", "torch",
+    "tensorflow", "keras", "tf2onnx",
+    # Database drivers not used (SQLite only)
+    "psycopg2", "MySQLdb", "_mysql_connector",
+    # HuggingFace hub (not needed without transformers)
+    "hf_xet", "huggingface_hub",
+    # Unnecessary stdlib
+    "xml.etree.cElementTree",  # use xml.etree.ElementTree instead
+    "dbm", "dbm.dumb", "dbm.gnu", "dbm.ndbm",
+    "msilib", "msvcrt", "win32api", "win32com",
+    "turtle", "turtledemo",
+    "webbrowser",
+    "pdb", "profile", "pstats", "cProfile",
+    "audiodev", "audioop", "imghdr",
+    "nis", "ossaudiodev", "sndhdr", "spwd",
+    "tabnanny", "this", "antigravity",
+    "uu", "xdrlib", "pyclbr",
+    "filecmp", "fileinput",
+    "wave", "wave", "chunk", "aifc", "sunau",
+    "nis",
+    # Cryptography backends
+    "cryptography.hazmat.backends.openssl",  # keep core but drop docs
+    # MCP / dev
+    "IPython", "jupyter", "notebook", "ipykernel",
+    "debugpy", "pydevd",
+]
+
+# ── Platform-specific exclusions ───────────────────────────────
+if sys.platform == "win32":
+    _WIN_SAFE = {"msvcrt", "win32api", "win32com", "msilib"}
+    EXCLUDES = [x for x in EXCLUDES if x not in _WIN_SAFE]
+
+# ── Hidden imports (dynamic imports PyInstaller can't see) ─────
+HIDDEN_IMPORTS = [
+    # Core modules
+    "bunnyagent.core.database",
+    "bunnyagent.core.config",
+    "bunnyagent.core.event",
+    "bunnyagent.core.provider_store",
+    "bunnyagent.core.auth_utils",
+    "bunnyagent.core.project_memory",
+    "bunnyagent.core.tool_loader",
+    # Agent tools (dynamically imported)
+    "bunnyagent.core.agent.tools",
+    "bunnyagent.core.agent.tools.bash",
+    "bunnyagent.core.agent.tools.edit",
+    "bunnyagent.core.agent.tools.glob",
+    "bunnyagent.core.agent.tools.grep",
+    "bunnyagent.core.agent.tools.image",
+    "bunnyagent.core.agent.tools.read",
+    "bunnyagent.core.agent.tools.web",
+    "bunnyagent.core.agent.tools.write",
+    "bunnyagent.core.agent.tools.registry",
+    "bunnyagent.core.agent.tools.memory",
+    "bunnyagent.core.agent.tools.custom_tool",
+    "bunnyagent.core.agent.tools.sandbox",
+    "bunnyagent.core.agent.tools.scheduled_task",
+    "bunnyagent.core.agent.tools.agent",
+    "bunnyagent.core.agent.tools.shared",
+    "bunnyagent.core.agent.tools.browser",
+    "bunnyagent.core.agent.tools.browser_dom",
+    # Agent modules
+    "bunnyagent.core.agent.context",
+    "bunnyagent.core.agent.loop",
+    "bunnyagent.core.agent.compress",
+    "bunnyagent.core.agent.reflect",
+    "bunnyagent.core.agent.agents",
+    "bunnyagent.core.agent.token_limits",
+    "bunnyagent.core.agent.run_recorder",
+    "bunnyagent.core.agent.middlewares",
+    "bunnyagent.core.agent.middlewares.compress_middleware",
+    "bunnyagent.core.agent.middlewares.reflect_middleware",
+    "bunnyagent.core.agent.middlewares.title_middleware",
+    "bunnyagent.core.agent.agent_switch",
+    # Skill loader
+    "bunnyagent.core.agent.skill",
+    "bunnyagent.core.agent.skill.loader",
+    # MCP
+    "bunnyagent.core.mcp",
+    "bunnyagent.core.mcp.client",
+    "bunnyagent.core.mcp.tools",
+    # Molt
+    "bunnyagent.core.molt",
+    "bunnyagent.core.molt.store",
+    "bunnyagent.core.molt.snapshot",
+    "bunnyagent.core.molt.rollback",
+    "bunnyagent.core.molt.tools",
+    # Todo
+    "bunnyagent.core.todo",
+    "bunnyagent.core.todo.store",
+    "bunnyagent.core.todo.tools",
+    # CLI
+    "bunnyagent.cli",
+    "bunnyagent.cli.tui",
+    "bunnyagent.cli.tui2",
+    # Libraries
+    "rich",
+    "rich.markdown",
+    "rich.live",
+    "rich.text",
+    "rich.console",
+    "rich.panel",
+    "prompt_toolkit",
+    "sqlalchemy",
+    "sqlalchemy.sql",
+    "sqlalchemy.orm",
+    "sqlalchemy.ext.asyncio",
+    "aiosqlite",
+    "apscheduler",
+    "apscheduler.triggers",
+    "apscheduler.triggers.cron",
+    "apscheduler.triggers.interval",
+    "apscheduler.executors",
+    "apscheduler.executors.asyncio",
+    "apscheduler.jobstores",
+    "apscheduler.jobstores.memory",
+    "mcp",
+    "httpx",
+    "httpx_sse",
+    "lxml",
+    "lxml.etree",
+    "ddgs",
+    "bcrypt",
+    "jose",
+    "jose.jwt",
+    "jose.backends",
+    "jose.backends.cryptography_backend",
+    "litellm",
+    "litellm.litellm_core_utils.tokenizers",
+    "litellm.litellm_core_utils.token_counter",
+    "litellm.litellm_core_utils.exception_mapping_utils",
+    "litellm.llms.openai.openai",
+    "litellm.types.utils",
+    "tiktoken_ext",
+    "tiktoken_ext.openai_public",
+    "pydantic",
+    "pydantic_settings",
+]
+
+# ── Data files: static frontend assets ─────────────────────────
+DATAS = []
+if STATIC.exists():
+    for f in STATIC.rglob("*"):
+        if f.is_file():
+            rel = f.relative_to(SRC)
+            DATAS.append((str(f), str(rel.parent)))
+
+# ── litellm: all data files via collect_data_files ──────────────
+_litellm_datas = collect_data_files('litellm', include_py_files=False)
+DATAS.extend(_litellm_datas)
+print(f"[spec] Collected {len(_litellm_datas)} litellm data files")
+
+
+# ── Analysis ───────────────────────────────────────────────────
+a = Analysis(
+    [str(SRC / "bunnyagent" / "__main__.py")],
+    pathex=[str(SRC)],
+    binaries=[],
+    datas=DATAS,
+    hiddenimports=HIDDEN_IMPORTS,
+    hookspath=[],
+    hooksconfig={},
+    runtime_hooks=[str(SRC / "bunnyagent" / "runtime_hooks.py")],
+    excludes=EXCLUDES,
+    noarchive=False,
+)
+
+# ── PYZ ────────────────────────────────────────────────────────
+pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
+
+# ── EXE ────────────────────────────────────────────────────────
+exe = EXE(
+    pyz,
+    a.scripts,
+    [],
+    exclude_binaries=True,
+    name="bunnyagent",
+    debug=False,
+    bootloader_ignore_signals=False,
+    strip=False,
+    upx=False,
+    upx_exclude=[],
+    console=True,
+    disable_windowed_traceback=False,
+    argv_emulation=False,
+    target_arch=None,
+    codesign_identity=None,
+    entitlements_file=None,
+    icon=_icon,
+)
+
+# ── COLLECT (onedir) ──────────────────────────────────────────
+coll = COLLECT(
+    exe,
+    a.binaries,
+    a.datas,
+    a.zipfiles,
+    name="bunnyagent-cli",
+)
+
+# ── macOS .app bundle ────────────────────────────────────────
+app = BUNDLE(
+    coll,
+    name="BunnyAgent CLI.app",
+    icon=_icon,
+    bundle_identifier="com.bunnyagent.cli",
+    info_plist={
+        "CFBundleShortVersionString": _bunnyagent.__version__,
+        "CFBundleVersion": _bunnyagent.__version__,
+        "CFBundleName": "BunnyAgent CLI",
+        "CFBundleDisplayName": "BunnyAgent CLI",
+    },
+)

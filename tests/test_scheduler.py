@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from crabagent.serve.scheduler import SchedulerService
+from bunnyagent.serve.scheduler import SchedulerService
 
 
 class FakeJob:
@@ -132,7 +132,7 @@ async def test_run_agent_uses_default_model_override(monkeypatch: pytest.MonkeyP
             return None
 
     async def fake_run_agent(context, prompt):
-        from crabagent.core.event import AgentEvent, EventType
+        from bunnyagent.core.event import AgentEvent, EventType
 
         recorded["context_model"] = context.model
         recorded["context_user_id"] = context.metadata.get("user_id", 0)
@@ -158,27 +158,27 @@ async def test_run_agent_uses_default_model_override(monkeypatch: pytest.MonkeyP
         recorded.setdefault("notifications", []).append((user_id, title, body, conversation_id, category))
 
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr("crabagent.serve.scheduler.async_session_factory", FakeFactory())
-    monkeypatch.setattr("crabagent.core.database.async_session_factory", FakeFactory())
-    monkeypatch.setattr("crabagent.serve.scheduler._generate_session_id", lambda: "sess-1")
-    monkeypatch.setattr("crabagent.serve.scheduler._create_conversation", fake_create_conversation)
-    monkeypatch.setattr("crabagent.serve.services.persistence.PersistenceListener", FakePersistence)
-    monkeypatch.setattr("crabagent.core.agent.run_recorder.RunRecorder", FakeRunRecorder)
-    monkeypatch.setattr("crabagent.core.agent.loop.run_agent", fake_run_agent)
-    monkeypatch.setattr("crabagent.serve.services.usage.token_usage_batch_create", save_usage)
+    monkeypatch.setattr("bunnyagent.serve.scheduler.async_session_factory", FakeFactory())
+    monkeypatch.setattr("bunnyagent.core.database.async_session_factory", FakeFactory())
+    monkeypatch.setattr("bunnyagent.serve.scheduler._generate_session_id", lambda: "sess-1")
+    monkeypatch.setattr("bunnyagent.serve.scheduler._create_conversation", fake_create_conversation)
+    monkeypatch.setattr("bunnyagent.serve.services.persistence.PersistenceListener", FakePersistence)
+    monkeypatch.setattr("bunnyagent.core.agent.run_recorder.RunRecorder", FakeRunRecorder)
+    monkeypatch.setattr("bunnyagent.core.agent.loop.run_agent", fake_run_agent)
+    monkeypatch.setattr("bunnyagent.serve.services.usage.token_usage_batch_create", save_usage)
     monkeypatch.setattr(service, "_commit_task_status", fake_commit)
     monkeypatch.setattr(service, "_create_notification", fake_notification)
-    monkeypatch.setattr("crabagent.core.tool_loader.discover_and_register_tools", lambda registry, workspace: None)
-    monkeypatch.setattr("crabagent.core.agent.skill.loader.discover_skills", lambda dirs: {})
-    monkeypatch.setattr("crabagent.core.agent.skill.loader.register_skill_tool", lambda registry, skills: None)
-    monkeypatch.setattr("crabagent.core.molt.tools.register_molt_tools", lambda registry: None)
-    monkeypatch.setattr("crabagent.core.todo.tools.register_todo_tools", lambda registry: None)
-    monkeypatch.setattr("crabagent.core.task.tools.register_task_tools", lambda registry: None)
-    monkeypatch.setattr("crabagent.core.mail.tools.register_mail_tools", lambda registry: None)
-    monkeypatch.setattr("crabagent.core.calendar.tools.register_calendar_tools", lambda registry: None)
-    monkeypatch.setattr("crabagent.core.mcp.client.MCPClientManager", lambda: SimpleNamespace(start_all=_async_noop, stop_all=_async_noop))
-    monkeypatch.setattr("crabagent.core.mcp.tools.register_mcp_tools", lambda registry, manager: None)
-    monkeypatch.setattr("crabagent.core.config.settings", SimpleNamespace(default_model="gpt-4o", max_iterations=5, auto_approve_tools=False, skill_discovery_dirs=lambda: []))
+    monkeypatch.setattr("bunnyagent.core.tool_loader.discover_and_register_tools", lambda registry, workspace: None)
+    monkeypatch.setattr("bunnyagent.core.agent.skill.loader.discover_skills", lambda dirs: {})
+    monkeypatch.setattr("bunnyagent.core.agent.skill.loader.register_skill_tool", lambda registry, skills: None)
+    monkeypatch.setattr("bunnyagent.core.molt.tools.register_molt_tools", lambda registry: None)
+    monkeypatch.setattr("bunnyagent.core.todo.tools.register_todo_tools", lambda registry: None)
+    monkeypatch.setattr("bunnyagent.core.task.tools.register_task_tools", lambda registry: None)
+    monkeypatch.setattr("bunnyagent.core.mail.tools.register_mail_tools", lambda registry: None)
+    monkeypatch.setattr("bunnyagent.core.calendar.tools.register_calendar_tools", lambda registry: None)
+    monkeypatch.setattr("bunnyagent.core.mcp.client.MCPClientManager", lambda: SimpleNamespace(start_all=_async_noop, stop_all=_async_noop))
+    monkeypatch.setattr("bunnyagent.core.mcp.tools.register_mcp_tools", lambda registry, manager: None)
+    monkeypatch.setattr("bunnyagent.core.config.settings", SimpleNamespace(default_model="gpt-4o", max_iterations=5, auto_approve_tools=False, skill_discovery_dirs=lambda: []))
 
     if outcome == "cancel":
         with pytest.raises(asyncio.CancelledError):
@@ -215,23 +215,23 @@ async def test_run_agent_reports_failure_and_resets_auto_approve(monkeypatch: py
             return SimpleNamespace(scalar_one_or_none=lambda: None)
 
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr("crabagent.serve.scheduler.async_session_factory", lambda: FakeAsyncSession())
-    monkeypatch.setattr("crabagent.core.database.async_session_factory", lambda: FakeAsyncSession())
-    monkeypatch.setattr("crabagent.serve.scheduler._generate_session_id", lambda: "sess-err")
-    monkeypatch.setattr("crabagent.serve.scheduler._create_conversation", _async_return(99))
-    monkeypatch.setattr("crabagent.serve.services.persistence.PersistenceListener", lambda conversation_id, branch_id: SimpleNamespace(on_event=_async_noop))
-    monkeypatch.setattr("crabagent.core.agent.run_recorder.RunRecorder", lambda user_id, session_id, model, session_mode="interactive": SimpleNamespace(on_event=_async_noop))
-    monkeypatch.setattr("crabagent.core.tool_loader.discover_and_register_tools", lambda registry, workspace: None)
-    monkeypatch.setattr("crabagent.core.agent.skill.loader.discover_skills", lambda dirs: {})
-    monkeypatch.setattr("crabagent.core.agent.skill.loader.register_skill_tool", lambda registry, skills: None)
-    monkeypatch.setattr("crabagent.core.molt.tools.register_molt_tools", lambda registry: None)
-    monkeypatch.setattr("crabagent.core.todo.tools.register_todo_tools", lambda registry: None)
-    monkeypatch.setattr("crabagent.core.task.tools.register_task_tools", lambda registry: None)
-    monkeypatch.setattr("crabagent.core.mail.tools.register_mail_tools", lambda registry: None)
-    monkeypatch.setattr("crabagent.core.calendar.tools.register_calendar_tools", lambda registry: None)
-    monkeypatch.setattr("crabagent.core.mcp.client.MCPClientManager", lambda: SimpleNamespace(start_all=_async_noop, stop_all=_async_noop))
-    monkeypatch.setattr("crabagent.core.mcp.tools.register_mcp_tools", lambda registry, manager: None)
-    monkeypatch.setattr("crabagent.core.config.settings", settings_obj)
+    monkeypatch.setattr("bunnyagent.serve.scheduler.async_session_factory", lambda: FakeAsyncSession())
+    monkeypatch.setattr("bunnyagent.core.database.async_session_factory", lambda: FakeAsyncSession())
+    monkeypatch.setattr("bunnyagent.serve.scheduler._generate_session_id", lambda: "sess-err")
+    monkeypatch.setattr("bunnyagent.serve.scheduler._create_conversation", _async_return(99))
+    monkeypatch.setattr("bunnyagent.serve.services.persistence.PersistenceListener", lambda conversation_id, branch_id: SimpleNamespace(on_event=_async_noop))
+    monkeypatch.setattr("bunnyagent.core.agent.run_recorder.RunRecorder", lambda user_id, session_id, model, session_mode="interactive": SimpleNamespace(on_event=_async_noop))
+    monkeypatch.setattr("bunnyagent.core.tool_loader.discover_and_register_tools", lambda registry, workspace: None)
+    monkeypatch.setattr("bunnyagent.core.agent.skill.loader.discover_skills", lambda dirs: {})
+    monkeypatch.setattr("bunnyagent.core.agent.skill.loader.register_skill_tool", lambda registry, skills: None)
+    monkeypatch.setattr("bunnyagent.core.molt.tools.register_molt_tools", lambda registry: None)
+    monkeypatch.setattr("bunnyagent.core.todo.tools.register_todo_tools", lambda registry: None)
+    monkeypatch.setattr("bunnyagent.core.task.tools.register_task_tools", lambda registry: None)
+    monkeypatch.setattr("bunnyagent.core.mail.tools.register_mail_tools", lambda registry: None)
+    monkeypatch.setattr("bunnyagent.core.calendar.tools.register_calendar_tools", lambda registry: None)
+    monkeypatch.setattr("bunnyagent.core.mcp.client.MCPClientManager", lambda: SimpleNamespace(start_all=_async_noop, stop_all=_async_noop))
+    monkeypatch.setattr("bunnyagent.core.mcp.tools.register_mcp_tools", lambda registry, manager: None)
+    monkeypatch.setattr("bunnyagent.core.config.settings", settings_obj)
 
     async def failing_run_agent(context, prompt):
         raise RuntimeError("bad agent")
@@ -242,7 +242,7 @@ async def test_run_agent_reports_failure_and_resets_auto_approve(monkeypatch: py
     async def fake_notification(user_id, title, body, conversation_id, category=""):
         captured["notification"] = (user_id, title, body, conversation_id, category)
 
-    monkeypatch.setattr("crabagent.core.agent.loop.run_agent", failing_run_agent)
+    monkeypatch.setattr("bunnyagent.core.agent.loop.run_agent", failing_run_agent)
     monkeypatch.setattr(service, "_commit_task_status", fake_commit)
     monkeypatch.setattr(service, "_create_notification", fake_notification)
 
@@ -273,26 +273,26 @@ async def test_run_agent_records_a_provider_setup_failure(monkeypatch: pytest.Mo
             return SimpleNamespace(scalar_one_or_none=lambda: None)
 
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr("crabagent.serve.scheduler.async_session_factory", lambda: FakeAsyncSession())
-    monkeypatch.setattr("crabagent.core.database.async_session_factory", lambda: FakeAsyncSession())
-    monkeypatch.setattr("crabagent.serve.scheduler._generate_session_id", lambda: "sess-setup")
-    monkeypatch.setattr("crabagent.serve.scheduler._create_conversation", _async_return(99))
-    monkeypatch.setattr("crabagent.serve.services.persistence.PersistenceListener", lambda conversation_id, branch_id: SimpleNamespace(on_event=_async_noop))
-    monkeypatch.setattr("crabagent.core.agent.run_recorder.RunRecorder", lambda user_id, session_id, model, session_mode="interactive": SimpleNamespace(on_event=_async_noop))
-    monkeypatch.setattr("crabagent.core.tool_loader.discover_and_register_tools", lambda registry, workspace: None)
-    monkeypatch.setattr("crabagent.core.agent.skill.loader.discover_skills", lambda dirs: {})
-    monkeypatch.setattr("crabagent.core.agent.skill.loader.register_skill_tool", lambda registry, skills: None)
-    monkeypatch.setattr("crabagent.core.molt.tools.register_molt_tools", lambda registry: None)
-    monkeypatch.setattr("crabagent.core.todo.tools.register_todo_tools", lambda registry: None)
-    monkeypatch.setattr("crabagent.core.task.tools.register_task_tools", lambda registry: None)
-    monkeypatch.setattr("crabagent.core.mail.tools.register_mail_tools", lambda registry: None)
-    monkeypatch.setattr("crabagent.core.calendar.tools.register_calendar_tools", lambda registry: None)
-    monkeypatch.setattr("crabagent.core.mcp.client.MCPClientManager", lambda: SimpleNamespace(start_all=_async_noop, stop_all=_async_noop))
-    monkeypatch.setattr("crabagent.core.mcp.tools.register_mcp_tools", lambda registry, manager: None)
-    monkeypatch.setattr("crabagent.core.config.settings", settings_obj)
+    monkeypatch.setattr("bunnyagent.serve.scheduler.async_session_factory", lambda: FakeAsyncSession())
+    monkeypatch.setattr("bunnyagent.core.database.async_session_factory", lambda: FakeAsyncSession())
+    monkeypatch.setattr("bunnyagent.serve.scheduler._generate_session_id", lambda: "sess-setup")
+    monkeypatch.setattr("bunnyagent.serve.scheduler._create_conversation", _async_return(99))
+    monkeypatch.setattr("bunnyagent.serve.services.persistence.PersistenceListener", lambda conversation_id, branch_id: SimpleNamespace(on_event=_async_noop))
+    monkeypatch.setattr("bunnyagent.core.agent.run_recorder.RunRecorder", lambda user_id, session_id, model, session_mode="interactive": SimpleNamespace(on_event=_async_noop))
+    monkeypatch.setattr("bunnyagent.core.tool_loader.discover_and_register_tools", lambda registry, workspace: None)
+    monkeypatch.setattr("bunnyagent.core.agent.skill.loader.discover_skills", lambda dirs: {})
+    monkeypatch.setattr("bunnyagent.core.agent.skill.loader.register_skill_tool", lambda registry, skills: None)
+    monkeypatch.setattr("bunnyagent.core.molt.tools.register_molt_tools", lambda registry: None)
+    monkeypatch.setattr("bunnyagent.core.todo.tools.register_todo_tools", lambda registry: None)
+    monkeypatch.setattr("bunnyagent.core.task.tools.register_task_tools", lambda registry: None)
+    monkeypatch.setattr("bunnyagent.core.mail.tools.register_mail_tools", lambda registry: None)
+    monkeypatch.setattr("bunnyagent.core.calendar.tools.register_calendar_tools", lambda registry: None)
+    monkeypatch.setattr("bunnyagent.core.mcp.client.MCPClientManager", lambda: SimpleNamespace(start_all=_async_noop, stop_all=_async_noop))
+    monkeypatch.setattr("bunnyagent.core.mcp.tools.register_mcp_tools", lambda registry, manager: None)
+    monkeypatch.setattr("bunnyagent.core.config.settings", settings_obj)
 
     async def setup_failed_run_agent(context, prompt):
-        from crabagent.core.event import AgentEvent, EventType
+        from bunnyagent.core.event import AgentEvent, EventType
 
         context.metadata["_run_error"] = True
         await context.event_bus.emit(
@@ -306,7 +306,7 @@ async def test_run_agent_records_a_provider_setup_failure(monkeypatch: pytest.Mo
     async def fake_notification(user_id, title, body, conversation_id, category=""):
         captured["notification"] = (user_id, title, body, conversation_id, category)
 
-    monkeypatch.setattr("crabagent.core.agent.loop.run_agent", setup_failed_run_agent)
+    monkeypatch.setattr("bunnyagent.core.agent.loop.run_agent", setup_failed_run_agent)
     monkeypatch.setattr(service, "_commit_task_status", fake_commit)
     monkeypatch.setattr(service, "_create_notification", fake_notification)
 
@@ -342,26 +342,26 @@ async def test_run_agent_closes_mcp_manager_after_success(monkeypatch: pytest.Mo
             flags["mcp_stopped"] = True
 
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr("crabagent.serve.scheduler.async_session_factory", lambda: FakeAsyncSession())
-    monkeypatch.setattr("crabagent.core.database.async_session_factory", lambda: FakeAsyncSession())
-    monkeypatch.setattr("crabagent.serve.scheduler._generate_session_id", lambda: "sess-clean")
-    monkeypatch.setattr("crabagent.serve.scheduler._create_conversation", _async_return(55))
-    monkeypatch.setattr("crabagent.serve.services.persistence.PersistenceListener", lambda conversation_id, branch_id: SimpleNamespace(on_event=_async_noop))
-    monkeypatch.setattr("crabagent.core.agent.run_recorder.RunRecorder", lambda user_id, session_id, model, session_mode="interactive": SimpleNamespace(on_event=_async_noop))
-    monkeypatch.setattr("crabagent.core.agent.loop.run_agent", _async_return([]))
+    monkeypatch.setattr("bunnyagent.serve.scheduler.async_session_factory", lambda: FakeAsyncSession())
+    monkeypatch.setattr("bunnyagent.core.database.async_session_factory", lambda: FakeAsyncSession())
+    monkeypatch.setattr("bunnyagent.serve.scheduler._generate_session_id", lambda: "sess-clean")
+    monkeypatch.setattr("bunnyagent.serve.scheduler._create_conversation", _async_return(55))
+    monkeypatch.setattr("bunnyagent.serve.services.persistence.PersistenceListener", lambda conversation_id, branch_id: SimpleNamespace(on_event=_async_noop))
+    monkeypatch.setattr("bunnyagent.core.agent.run_recorder.RunRecorder", lambda user_id, session_id, model, session_mode="interactive": SimpleNamespace(on_event=_async_noop))
+    monkeypatch.setattr("bunnyagent.core.agent.loop.run_agent", _async_return([]))
     monkeypatch.setattr(service, "_commit_task_status", _async_noop)
     monkeypatch.setattr(service, "_create_notification", _async_noop)
-    monkeypatch.setattr("crabagent.core.tool_loader.discover_and_register_tools", lambda registry, workspace: None)
-    monkeypatch.setattr("crabagent.core.agent.skill.loader.discover_skills", lambda dirs: {})
-    monkeypatch.setattr("crabagent.core.agent.skill.loader.register_skill_tool", lambda registry, skills: None)
-    monkeypatch.setattr("crabagent.core.molt.tools.register_molt_tools", lambda registry: None)
-    monkeypatch.setattr("crabagent.core.todo.tools.register_todo_tools", lambda registry: None)
-    monkeypatch.setattr("crabagent.core.task.tools.register_task_tools", lambda registry: None)
-    monkeypatch.setattr("crabagent.core.mail.tools.register_mail_tools", lambda registry: None)
-    monkeypatch.setattr("crabagent.core.calendar.tools.register_calendar_tools", lambda registry: None)
-    monkeypatch.setattr("crabagent.core.mcp.client.MCPClientManager", FakeMCPManager)
-    monkeypatch.setattr("crabagent.core.mcp.tools.register_mcp_tools", lambda registry, manager: None)
-    monkeypatch.setattr("crabagent.core.config.settings", settings_obj)
+    monkeypatch.setattr("bunnyagent.core.tool_loader.discover_and_register_tools", lambda registry, workspace: None)
+    monkeypatch.setattr("bunnyagent.core.agent.skill.loader.discover_skills", lambda dirs: {})
+    monkeypatch.setattr("bunnyagent.core.agent.skill.loader.register_skill_tool", lambda registry, skills: None)
+    monkeypatch.setattr("bunnyagent.core.molt.tools.register_molt_tools", lambda registry: None)
+    monkeypatch.setattr("bunnyagent.core.todo.tools.register_todo_tools", lambda registry: None)
+    monkeypatch.setattr("bunnyagent.core.task.tools.register_task_tools", lambda registry: None)
+    monkeypatch.setattr("bunnyagent.core.mail.tools.register_mail_tools", lambda registry: None)
+    monkeypatch.setattr("bunnyagent.core.calendar.tools.register_calendar_tools", lambda registry: None)
+    monkeypatch.setattr("bunnyagent.core.mcp.client.MCPClientManager", FakeMCPManager)
+    monkeypatch.setattr("bunnyagent.core.mcp.tools.register_mcp_tools", lambda registry, manager: None)
+    monkeypatch.setattr("bunnyagent.core.config.settings", settings_obj)
 
     session_id = await service._run_agent(task)
 
@@ -390,8 +390,8 @@ async def test_commit_task_status_updates_success_fields(monkeypatch: pytest.Mon
         async def commit(self):
             committed["count"] += 1
 
-    monkeypatch.setattr("crabagent.serve.scheduler.async_session_factory", lambda: FakeSession())
-    monkeypatch.setattr("crabagent.serve.scheduler.utcnow", lambda: now)
+    monkeypatch.setattr("bunnyagent.serve.scheduler.async_session_factory", lambda: FakeSession())
+    monkeypatch.setattr("bunnyagent.serve.scheduler.utcnow", lambda: now)
 
     await service._commit_task_status(1, "conv-1", None)
 
@@ -420,7 +420,7 @@ async def test_commit_task_status_returns_when_task_missing(monkeypatch: pytest.
         async def commit(self):
             committed["count"] += 1
 
-    monkeypatch.setattr("crabagent.serve.scheduler.async_session_factory", lambda: FakeSession())
+    monkeypatch.setattr("bunnyagent.serve.scheduler.async_session_factory", lambda: FakeSession())
 
     await service._commit_task_status(1, "conv-1", RuntimeError("boom"))
 
@@ -450,7 +450,7 @@ async def test_refresh_next_run_updates_task(monkeypatch: pytest.MonkeyPatch):
         async def commit(self):
             committed["count"] += 1
 
-    monkeypatch.setattr("crabagent.serve.scheduler.async_session_factory", lambda: FakeSession())
+    monkeypatch.setattr("bunnyagent.serve.scheduler.async_session_factory", lambda: FakeSession())
 
     await service._refresh_next_run(7)
 
@@ -498,9 +498,9 @@ async def test_create_notification_persists_and_pushes(monkeypatch: pytest.Monke
     async def fake_send(title, body="", url="", category=""):
         pushed.append((title, body, category))
 
-    monkeypatch.setattr("crabagent.serve.scheduler.async_session_factory", lambda: FakeSession())
-    monkeypatch.setattr("crabagent.core.database.Notification", FakeNotification)
-    monkeypatch.setattr("crabagent.core.push.PushNotification.send", fake_send)
+    monkeypatch.setattr("bunnyagent.serve.scheduler.async_session_factory", lambda: FakeSession())
+    monkeypatch.setattr("bunnyagent.core.database.Notification", FakeNotification)
+    monkeypatch.setattr("bunnyagent.core.push.PushNotification.send", fake_send)
 
     await service._create_notification(1, "Title", "Body", "conv-1", category="scheduled_task")
 
@@ -533,9 +533,9 @@ async def test_create_notification_skips_push_without_category(monkeypatch: pyte
     async def bad_send(*args, **kwargs):
         raise AssertionError("should not push")
 
-    monkeypatch.setattr("crabagent.serve.scheduler.async_session_factory", lambda: FakeSession())
-    monkeypatch.setattr("crabagent.core.database.Notification", FakeNotification)
-    monkeypatch.setattr("crabagent.core.push.PushNotification.send", bad_send)
+    monkeypatch.setattr("bunnyagent.serve.scheduler.async_session_factory", lambda: FakeSession())
+    monkeypatch.setattr("bunnyagent.core.database.Notification", FakeNotification)
+    monkeypatch.setattr("bunnyagent.core.push.PushNotification.send", bad_send)
 
     await service._create_notification(1, "Title", "Body", "conv-1", category="")
 

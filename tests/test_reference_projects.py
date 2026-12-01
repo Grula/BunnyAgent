@@ -9,13 +9,13 @@ import pytest
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-import crabagent.core  # noqa: F401  (registers the built-in tools)
-import crabagent.core.database as db
-from crabagent.core.agent import reference_projects as refs
-from crabagent.core.agent.capability_manifest import build_runtime_system_prompt
-from crabagent.core.agent.context import AgentContext
-from crabagent.core.agent.tools.code_search import code_search
-from crabagent.core.agent.tools.registry import registry
+import bunnyagent.core  # noqa: F401  (registers the built-in tools)
+import bunnyagent.core.database as db
+from bunnyagent.core.agent import reference_projects as refs
+from bunnyagent.core.agent.capability_manifest import build_runtime_system_prompt
+from bunnyagent.core.agent.context import AgentContext
+from bunnyagent.core.agent.tools.code_search import code_search
+from bunnyagent.core.agent.tools.registry import registry
 
 
 @pytest.fixture
@@ -236,7 +236,7 @@ class TestPromptAndSearch:
         assert refs.SECTION_HEADING not in build_runtime_system_prompt(_context(projects, references=[]))
 
     async def test_code_search_reads_a_reference_project(self, projects, tmp_path, monkeypatch):
-        monkeypatch.setenv("HOME", str(tmp_path / "home"))  # the index lives in ~/.crabagent
+        monkeypatch.setenv("HOME", str(tmp_path / "home"))  # the index lives in ~/.bunnyagent
         context = _context(projects)
 
         found = await code_search("verify_token", project=str(projects.a), context=context)
@@ -264,7 +264,7 @@ async def session_db(monkeypatch, projects):
 
 class TestSessionApi:
     async def test_attach_list_and_clear(self, session_db, projects):
-        from crabagent.serve.api.session import UpdateSessionRequest, update_session
+        from bunnyagent.serve.api.session import UpdateSessionRequest, update_session
 
         user = SimpleNamespace(id=1)
         async with session_db() as session:
@@ -278,7 +278,7 @@ class TestSessionApi:
         assert cleared.reference_paths == []
 
     async def test_an_invalid_reference_is_a_400(self, session_db, projects):
-        from crabagent.serve.api.session import UpdateSessionRequest, update_session
+        from bunnyagent.serve.api.session import UpdateSessionRequest, update_session
 
         async with session_db() as session:
             with pytest.raises(HTTPException) as raised:
@@ -293,5 +293,5 @@ class TestSessionApi:
 
 
 def test_sub_agents_inherit_the_references():
-    source = Path(__file__).resolve().parents[1] / "src" / "crabagent" / "core" / "agent" / "agents.py"
+    source = Path(__file__).resolve().parents[1] / "src" / "bunnyagent" / "core" / "agent" / "agents.py"
     assert 'sub_context.metadata["reference_paths"]' in source.read_text(encoding="utf-8")

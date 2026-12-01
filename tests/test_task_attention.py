@@ -7,11 +7,11 @@ import datetime
 import pytest
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from crabagent.core.database import Base
-from crabagent.core.task import attention
-from crabagent.core.task import request_service as rs
-from crabagent.core.task import service as task_service
-from crabagent.core.task import store as task_store
+from bunnyagent.core.database import Base
+from bunnyagent.core.task import attention
+from bunnyagent.core.task import request_service as rs
+from bunnyagent.core.task import service as task_service
+from bunnyagent.core.task import store as task_store
 
 
 @pytest.fixture

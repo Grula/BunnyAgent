@@ -4,8 +4,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from crabagent.core.agent.tools.registry import ToolRegistry
-from crabagent.core.mail import tools as mail_tools
+from bunnyagent.core.agent.tools.registry import ToolRegistry
+from bunnyagent.core.mail import tools as mail_tools
 
 
 def _get_tool(registry: ToolRegistry, name: str):
@@ -16,13 +16,13 @@ def _get_tool(registry: ToolRegistry, name: str):
 
 def test_fmt_task_list_formats_priority_assignee_and_project():
     text = mail_tools._fmt_task_list(
-        [{"title": "Fix bug", "priority": "high", "assignee": "xcl", "deadline": "2026-07-02T00:00:00", "project": "Crab"}],
+        [{"title": "Fix bug", "priority": "high", "assignee": "xcl", "deadline": "2026-07-02T00:00:00", "project": "Bunny"}],
         "To-do",
     )
 
     assert "🔴" in text
     assert "👤 xcl" in text
-    assert "[Crab]" in text
+    assert "[Bunny]" in text
 
 
 @pytest.mark.asyncio
@@ -31,7 +31,7 @@ async def test_email_send_success_includes_attachment_count(monkeypatch: pytest.
     mail_tools.register_mail_tools(registry)
     handler = _get_tool(registry, "email_send")
 
-    monkeypatch.setattr("crabagent.core.mail.handler.send_email", _async_return({"status": "ok", "attachments": 2}))
+    monkeypatch.setattr("bunnyagent.core.mail.handler.send_email", _async_return({"status": "ok", "attachments": 2}))
     result = await handler("a@example.com", "Hi", "Body", attachments=["a", "b"])
 
     assert "2 attachments" in result
@@ -69,11 +69,11 @@ async def test_daily_digest_without_recipient_returns_preview(monkeypatch: pytes
         async def __aexit__(self, exc_type, exc, tb):
             return False
 
-    monkeypatch.setattr("crabagent.core.database.async_session_factory", lambda: FakeSession())
-    monkeypatch.setattr("crabagent.core.mail.handler.get_config", _async_return(None))
-    monkeypatch.setattr("crabagent.core.task.store.get_task_summary", _async_return({"total": 3, "pending": 2, "overdue": 1, "done_today": 0}))
-    monkeypatch.setattr("crabagent.core.task.store.list_tasks", _async_side_effect([[], [], [], []]))
-    monkeypatch.setattr("crabagent.core.task.store.list_tasks_due_soon", _async_return([]))
+    monkeypatch.setattr("bunnyagent.core.database.async_session_factory", lambda: FakeSession())
+    monkeypatch.setattr("bunnyagent.core.mail.handler.get_config", _async_return(None))
+    monkeypatch.setattr("bunnyagent.core.task.store.get_task_summary", _async_return({"total": 3, "pending": 2, "overdue": 1, "done_today": 0}))
+    monkeypatch.setattr("bunnyagent.core.task.store.list_tasks", _async_side_effect([[], [], [], []]))
+    monkeypatch.setattr("bunnyagent.core.task.store.list_tasks_due_soon", _async_return([]))
 
     result = await handler()
 
@@ -95,16 +95,16 @@ async def test_task_remind_sends_email_when_tasks_exist(monkeypatch: pytest.Monk
         async def __aexit__(self, exc_type, exc, tb):
             return False
 
-    monkeypatch.setattr("crabagent.core.database.async_session_factory", lambda: FakeSession())
-    monkeypatch.setattr("crabagent.core.mail.handler.get_config", _async_return(SimpleNamespace(imap_user="me@example.com")))
-    monkeypatch.setattr("crabagent.core.task.store.list_tasks_due_soon", _async_return([{"title": "Fix bug", "priority": "medium"}]))
-    monkeypatch.setattr("crabagent.core.task.store.list_tasks", _async_return([]))
+    monkeypatch.setattr("bunnyagent.core.database.async_session_factory", lambda: FakeSession())
+    monkeypatch.setattr("bunnyagent.core.mail.handler.get_config", _async_return(SimpleNamespace(imap_user="me@example.com")))
+    monkeypatch.setattr("bunnyagent.core.task.store.list_tasks_due_soon", _async_return([{"title": "Fix bug", "priority": "medium"}]))
+    monkeypatch.setattr("bunnyagent.core.task.store.list_tasks", _async_return([]))
 
     async def fake_send_email(**kwargs):
         sent.update(kwargs)
         return {"status": "ok"}
 
-    monkeypatch.setattr("crabagent.core.mail.handler.send_email", fake_send_email)
+    monkeypatch.setattr("bunnyagent.core.mail.handler.send_email", fake_send_email)
 
     result = await handler()
 
@@ -125,10 +125,10 @@ async def test_task_remind_without_tasks_returns_noop(monkeypatch: pytest.Monkey
         async def __aexit__(self, exc_type, exc, tb):
             return False
 
-    monkeypatch.setattr("crabagent.core.database.async_session_factory", lambda: FakeSession())
-    monkeypatch.setattr("crabagent.core.mail.handler.get_config", _async_return(None))
-    monkeypatch.setattr("crabagent.core.task.store.list_tasks_due_soon", _async_return([]))
-    monkeypatch.setattr("crabagent.core.task.store.list_tasks", _async_return([]))
+    monkeypatch.setattr("bunnyagent.core.database.async_session_factory", lambda: FakeSession())
+    monkeypatch.setattr("bunnyagent.core.mail.handler.get_config", _async_return(None))
+    monkeypatch.setattr("bunnyagent.core.task.store.list_tasks_due_soon", _async_return([]))
+    monkeypatch.setattr("bunnyagent.core.task.store.list_tasks", _async_return([]))
 
     result = await handler()
 

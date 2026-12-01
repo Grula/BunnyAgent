@@ -3,8 +3,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from crabagent.core.agent.tools import computer
-from crabagent.core.computer import session as module
+from bunnyagent.core.agent.tools import computer
+from bunnyagent.core.computer import session as module
 
 
 @pytest.fixture

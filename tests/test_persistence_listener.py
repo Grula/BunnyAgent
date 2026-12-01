@@ -5,8 +5,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from crabagent.core.event import AgentEvent, EventType
-from crabagent.serve.services import persistence
+from bunnyagent.core.event import AgentEvent, EventType
+from bunnyagent.serve.services import persistence
 
 
 class FakeListener:
@@ -39,7 +39,7 @@ async def test_on_event_buffers_message_and_flushes(monkeypatch: pytest.MonkeyPa
 
     monkeypatch.setattr(persistence, "async_session_factory", lambda: FakeSession())
     monkeypatch.setattr(persistence, "save_message", fake_save)
-    monkeypatch.setattr("crabagent.core.fts.index_message", fake_index)
+    monkeypatch.setattr("bunnyagent.core.fts.index_message", fake_index)
 
     await listener.on_event(
         AgentEvent(
@@ -80,7 +80,7 @@ async def test_on_event_serializes_multimodal_content(monkeypatch: pytest.Monkey
 
     monkeypatch.setattr(persistence, "async_session_factory", lambda: FakeSession())
     monkeypatch.setattr(persistence, "save_message", fake_save)
-    monkeypatch.setattr("crabagent.core.fts.index_message", _async_noop)
+    monkeypatch.setattr("bunnyagent.core.fts.index_message", _async_noop)
 
     await listener.on_event(
         AgentEvent(

@@ -8,14 +8,14 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-import crabagent.core  # noqa: F401  (registers the built-in tools)
-import crabagent.core.agent.agents as agents
-import crabagent.core.agent.tools.agent as agent_tools
-import crabagent.core.database as db
-from crabagent.core.agent.agent_switch import filter_tool_registry
-from crabagent.core.agent.context import AgentContext
-from crabagent.core.agent.tools.registry import registry
-from crabagent.core.event import EventType
+import bunnyagent.core  # noqa: F401  (registers the built-in tools)
+import bunnyagent.core.agent.agents as agents
+import bunnyagent.core.agent.tools.agent as agent_tools
+import bunnyagent.core.database as db
+from bunnyagent.core.agent.agent_switch import filter_tool_registry
+from bunnyagent.core.agent.context import AgentContext
+from bunnyagent.core.agent.tools.registry import registry
+from bunnyagent.core.event import EventType
 
 GENERAL = next(a for a in db.DEFAULT_AGENTS if a["name"] == "general")
 
@@ -178,7 +178,7 @@ class TestAutomaticHandover:
 
 
 def test_handover_request_carries_the_request_and_the_settings():
-    from crabagent.serve.api.prompt import HANDOVER_PREFIX, PromptRequest, _handover_request
+    from bunnyagent.serve.api.prompt import HANDOVER_PREFIX, PromptRequest, _handover_request
 
     req = PromptRequest(message="fix it", model="m", provider="p", agent="general", reasoning_effort="high",
                         workspace_type="code", work_mode=True)
@@ -190,7 +190,7 @@ def test_handover_request_carries_the_request_and_the_settings():
 
 
 def test_handover_chains_stop_after_the_limit():
-    from crabagent.serve.api import prompt as prompt_api
+    from bunnyagent.serve.api import prompt as prompt_api
 
     prompt_api._handover_chain.clear()
     # A user message always starts a new chain.
@@ -205,7 +205,7 @@ def test_handover_chains_stop_after_the_limit():
 
 def test_a_user_message_forgets_the_chats_handover_counter():
     """The map must not keep a chat's count after its chain ended (audit finding F4)."""
-    from crabagent.serve.api import prompt as prompt_api
+    from bunnyagent.serve.api import prompt as prompt_api
 
     prompt_api._handover_chain.clear()
     prompt_api._remember_handover_depth("s", 2)
@@ -216,7 +216,7 @@ def test_a_user_message_forgets_the_chats_handover_counter():
 
 
 def test_the_handover_chain_map_is_capped():
-    from crabagent.serve.api import prompt as prompt_api
+    from bunnyagent.serve.api import prompt as prompt_api
 
     prompt_api._handover_chain.clear()
     for index in range(prompt_api._MAX_TRACKED_HANDOVER_CHATS + 10):

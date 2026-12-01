@@ -6,7 +6,7 @@ import uuid
 
 import pytest
 
-from crabagent.core.computer.bridge_service import USER_TASK_ID, BridgeError, BrowserBridgeService
+from bunnyagent.core.computer.bridge_service import USER_TASK_ID, BridgeError, BrowserBridgeService
 
 
 @pytest.fixture
@@ -89,9 +89,9 @@ async def test_pause_holds_agents_but_not_the_person(monkeypatch: pytest.MonkeyP
 def _delegation_harness(monkeypatch: pytest.MonkeyPatch):
     from pathlib import Path
 
-    from crabagent.core.agent import agents as agents_module
-    from crabagent.core.agent.context import AgentContext
-    from crabagent.core.agent.tools import collaboration_browser
+    from bunnyagent.core.agent import agents as agents_module
+    from bunnyagent.core.agent.context import AgentContext
+    from bunnyagent.core.agent.tools import collaboration_browser
 
     agent_def = {"name": "implementer", "display_name": "Dev", "role": "r", "goal": "g", "backstory": "b", "tool_permissions": {}}
 
@@ -115,7 +115,7 @@ def _delegation_harness(monkeypatch: pytest.MonkeyPatch):
 
     monkeypatch.setattr(collaboration_browser, "_bridge_request", bridge_request)
     monkeypatch.setattr(agents_module, "run_agent", run_agent, raising=False)
-    monkeypatch.setattr("crabagent.core.agent.loop.run_agent", run_agent)
+    monkeypatch.setattr("bunnyagent.core.agent.loop.run_agent", run_agent)
     agents_module._running_sub_agents.clear()
     parent = AgentContext(workspace=Path("/tmp"), metadata={"user_id": 0, "_run_id": "parent-run"})
 
@@ -237,7 +237,7 @@ async def test_allowed_page_is_left_alone():
 
 
 async def test_agent_history_tool_only_takes_browser_buttons():
-    from crabagent.core.agent.tools import collaboration_browser
+    from bunnyagent.core.agent.tools import collaboration_browser
 
     with pytest.raises(ValueError):
         await collaboration_browser.collab_browser_history("close")

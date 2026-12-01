@@ -1,7 +1,7 @@
 from types import SimpleNamespace
 
-from crabagent.core.agent import token_limits
-from crabagent.core.agent.token_limits import DEFAULT_MODEL_TOKEN_LIMITS, get_model_token_limit, is_vision_model
+from bunnyagent.core.agent import token_limits
+from bunnyagent.core.agent.token_limits import DEFAULT_MODEL_TOKEN_LIMITS, get_model_token_limit, is_vision_model
 
 
 class TestTokenLimits:
@@ -88,11 +88,11 @@ class TestCompressionTrigger:
         assert token_limits.compression_trigger_tokens("deepseek-chat") == 800_000
 
     def test_the_default_cap_is_deepseeks_1m_window(self):
-        from crabagent.core.config import Settings
+        from bunnyagent.core.config import Settings
 
         assert Settings.model_fields["context_compression_max_tokens"].default == 1_000_000
 
     def test_with_the_default_cap_deepseek_compacts_at_80_percent_of_1m(self):
-        from crabagent.core.agent.token_limits import compression_trigger_tokens
+        from bunnyagent.core.agent.token_limits import compression_trigger_tokens
 
         assert compression_trigger_tokens("deepseek-chat") == 800_000

@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /* =========================================================================
-   CrabAgent Design System
+   BunnyAgent Design System
    - Warm, paper-like palette: ivory and clay in light mode, warm charcoal
      in dark mode, one terracotta accent for primary actions
    - Serif for assistant replies and display headings, sans for UI chrome
@@ -612,40 +612,40 @@ pre code code {
 .animate-slide-up { animation: slide-up 240ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 .animate-scale-in { animation: scale-in 180ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 
-/* Working indicator: the crab scuttles sideways across the row while the agent
+/* Working indicator: the bunny scuttles sideways across the row while the agent
    runs, left to right, then turns back at the edge (alternate). The outer span
    carries the walk (its own width = the row, so 100% crosses it, minus the
-   crab's width and its 0.25rem start); the inner one bobs. */
-@keyframes crab-walk {
+   bunny's width and its 0.25rem start); the inner one bobs. */
+@keyframes bunny-walk {
   from { transform: translateX(0); }
   to { transform: translateX(calc(100% - 1.75em)); }
 }
-@keyframes crab-scuttle {
+@keyframes bunny-scuttle {
   0%, 100% { transform: translateY(-50%) rotate(-7deg); }
   50% { transform: translateY(calc(-50% - 2px)) rotate(7deg); }
 }
-.crab-walk-track {
+.bunny-walk-track {
   position: relative;
   display: block;
   height: 2.75rem;
   overflow: hidden;
 }
-.crab-walk {
+.bunny-walk {
   position: absolute;
   inset: 0;
-  font-size: 1.125rem; /* the crab's size, so the walk's em matches the glyph */
-  animation: crab-walk 6s ease-in-out infinite alternate;
+  font-size: 1.125rem; /* the bunny's size, so the walk's em matches the glyph */
+  animation: bunny-walk 6s ease-in-out infinite alternate;
 }
-.crab-walk-body {
+.bunny-walk-body {
   position: absolute;
   top: 50%;
   left: 0.25rem;
   line-height: 1;
-  animation: crab-scuttle 0.36s ease-in-out infinite;
+  animation: bunny-scuttle 0.36s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .crab-walk { animation: none; }
-  .crab-walk-body { left: 0.25rem; transform: translateY(-50%); animation: pulse-soft 2s ease-in-out infinite; }
+  .bunny-walk { animation: none; }
+  .bunny-walk-body { left: 0.25rem; transform: translateY(-50%); animation: pulse-soft 2s ease-in-out infinite; }
 }
 /* =========================================================================
    User chat bubble — quiet tinted card, right-aligned

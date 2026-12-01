@@ -1,7 +1,7 @@
-"""P4: persistent loopback-preview allow via CRAB_ALLOW_LOOPBACK_PREVIEWS."""
+"""P4: persistent loopback-preview allow via BUNNY_ALLOW_LOOPBACK_PREVIEWS."""
 
-from crabagent.core.computer.bridge_service import BrowserBridgeService
-from crabagent.core.computer.url_policy import LocalPreviewPolicy
+from bunnyagent.core.computer.bridge_service import BrowserBridgeService
+from bunnyagent.core.computer.url_policy import LocalPreviewPolicy
 
 
 def test_allow_all_loopback_allows_any_loopback_port():
@@ -32,7 +32,7 @@ def test_allow_all_loopback_defaults_off():
 
 
 def test_bridge_honors_allow_loopback_env(monkeypatch):
-    monkeypatch.setenv("CRAB_ALLOW_LOOPBACK_PREVIEWS", "1")
+    monkeypatch.setenv("BUNNY_ALLOW_LOOPBACK_PREVIEWS", "1")
 
     service = BrowserBridgeService(headless=True)
 
@@ -40,7 +40,7 @@ def test_bridge_honors_allow_loopback_env(monkeypatch):
 
 
 def test_bridge_defaults_loopback_off(monkeypatch):
-    monkeypatch.delenv("CRAB_ALLOW_LOOPBACK_PREVIEWS", raising=False)
+    monkeypatch.delenv("BUNNY_ALLOW_LOOPBACK_PREVIEWS", raising=False)
 
     service = BrowserBridgeService(headless=True)
 

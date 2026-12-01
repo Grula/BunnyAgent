@@ -3,10 +3,10 @@
   "timeout_minutes": 30,
   "project": "repo",
   "private_copies": {"frontend/node_modules": "frontend/node_modules"},
-  "setup_patch": "../crabagent_bugfix/bugs.patch",
+  "setup_patch": "../bunnyagent_bugfix/bugs.patch",
   "setup_commands": [
     {"label": "build the buggy UI into static/ (so the app shows the bugs)", "cwd": "frontend",
-     "command": ["bash", "-c", "npm run build >/dev/null && rm -rf ../src/crabagent/static/assets && cp -R dist/index.html dist/collab-browser.html dist/assets ../src/crabagent/static/"]}
+     "command": ["bash", "-c", "npm run build >/dev/null && rm -rf ../src/bunnyagent/static/assets && cp -R dist/index.html dist/collab-browser.html dist/assets ../src/bunnyagent/static/"]}
   ],
   "checks": [
     {"label": "item 1 reported FAIL (the 40-char title is cut)", "reply_regex": "ITEM 1:\\s*FAIL"},

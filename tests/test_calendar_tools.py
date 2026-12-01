@@ -4,8 +4,8 @@ import datetime
 
 import pytest
 
-from crabagent.core.agent.tools.registry import ToolRegistry
-from crabagent.core.calendar import tools as calendar_tools
+from bunnyagent.core.agent.tools.registry import ToolRegistry
+from bunnyagent.core.calendar import tools as calendar_tools
 
 
 def _get_tool(registry: ToolRegistry, name: str):
@@ -43,8 +43,8 @@ async def test_calendar_add_marks_date_only_as_all_day(monkeypatch: pytest.Monke
         async def __aexit__(self, exc_type, exc, tb):
             return False
 
-    monkeypatch.setattr("crabagent.core.calendar.store.add_event", fake_add_event)
-    monkeypatch.setattr("crabagent.core.database.async_session_factory", lambda: FakeSession())
+    monkeypatch.setattr("bunnyagent.core.calendar.store.add_event", fake_add_event)
+    monkeypatch.setattr("bunnyagent.core.database.async_session_factory", lambda: FakeSession())
 
     result = await handler(title="Day off", start_time="2026-07-01")
 
@@ -75,8 +75,8 @@ async def test_calendar_today_formats_events_and_free_slots(monkeypatch: pytest.
         async def __aexit__(self, exc_type, exc, tb):
             return False
 
-    monkeypatch.setattr("crabagent.core.calendar.store.get_today_overview", _async_return(overview))
-    monkeypatch.setattr("crabagent.core.database.async_session_factory", lambda: FakeSession())
+    monkeypatch.setattr("bunnyagent.core.calendar.store.get_today_overview", _async_return(overview))
+    monkeypatch.setattr("bunnyagent.core.database.async_session_factory", lambda: FakeSession())
 
     result = await handler()
 
@@ -109,8 +109,8 @@ async def test_calendar_delete_returns_missing_message(monkeypatch: pytest.Monke
         async def __aexit__(self, exc_type, exc, tb):
             return False
 
-    monkeypatch.setattr("crabagent.core.calendar.store.delete_event", _async_return(False))
-    monkeypatch.setattr("crabagent.core.database.async_session_factory", lambda: FakeSession())
+    monkeypatch.setattr("bunnyagent.core.calendar.store.delete_event", _async_return(False))
+    monkeypatch.setattr("bunnyagent.core.database.async_session_factory", lambda: FakeSession())
 
     result = await handler(id=4)
 

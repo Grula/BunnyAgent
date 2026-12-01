@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pytest
 from fastapi import HTTPException
 
-from crabagent.serve.api import settings as settings_api
+from bunnyagent.serve.api import settings as settings_api
 
 
 class FakeResult:
@@ -104,7 +104,7 @@ async def test_test_searxng_success_uses_proxy(monkeypatch: pytest.MonkeyPatch):
             return FakeResponse()
 
     monkeypatch.setitem(__import__("sys").modules, "httpx", SimpleNamespace(AsyncClient=FakeClient))
-    monkeypatch.setattr("crabagent.core.proxy.resolve_category_proxy", _async_return("http://proxy:7890"))
+    monkeypatch.setattr("bunnyagent.core.proxy.resolve_category_proxy", _async_return("http://proxy:7890"))
 
     result = await settings_api.test_searxng(settings_api.TestSearxngRequest(url="https://sx.example"), user=SimpleNamespace(id=1))
 
@@ -131,7 +131,7 @@ async def test_test_searxng_reports_failure_without_proxy(monkeypatch: pytest.Mo
             raise RuntimeError("searxng down")
 
     monkeypatch.setitem(__import__("sys").modules, "httpx", SimpleNamespace(AsyncClient=FakeClient))
-    monkeypatch.setattr("crabagent.core.proxy.resolve_category_proxy", _async_return(None))
+    monkeypatch.setattr("bunnyagent.core.proxy.resolve_category_proxy", _async_return(None))
 
     result = await settings_api.test_searxng(settings_api.TestSearxngRequest(url="https://sx.example"), user=SimpleNamespace(id=1))
 
@@ -209,7 +209,7 @@ async def test_test_proxy_success_ignores_invalid_json(monkeypatch: pytest.Monke
 @pytest.mark.asyncio
 async def test_get_skill_detail_raises_404_for_missing_skill(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(type(settings_api.app_settings), "skill_discovery_dirs", lambda self: [Path.cwd()])
-    monkeypatch.setattr("crabagent.core.agent.skill.loader.discover_skills", lambda dirs: {})
+    monkeypatch.setattr("bunnyagent.core.agent.skill.loader.discover_skills", lambda dirs: {})
 
     with pytest.raises(HTTPException) as exc:
         await settings_api.get_skill_detail("missing", user=SimpleNamespace(id=1))
@@ -234,7 +234,7 @@ async def test_get_skill_detail_returns_relative_and_absolute_aux_files(monkeypa
         auxiliary_files=[inside, outside],
     )
     monkeypatch.setattr(type(settings_api.app_settings), "skill_discovery_dirs", lambda self: [tmp_path])
-    monkeypatch.setattr("crabagent.core.agent.skill.loader.discover_skills", lambda dirs: {"demo": skill})
+    monkeypatch.setattr("bunnyagent.core.agent.skill.loader.discover_skills", lambda dirs: {"demo": skill})
 
     result = await settings_api.get_skill_detail("demo", user=SimpleNamespace(id=1))
 
@@ -256,7 +256,7 @@ async def test_list_skills_formats_relative_aux_files(monkeypatch: pytest.Monkey
         auxiliary_files=[aux],
     )
     monkeypatch.setattr(type(settings_api.app_settings), "skill_discovery_dirs", lambda self: [tmp_path])
-    monkeypatch.setattr("crabagent.core.agent.skill.loader.discover_skills", lambda dirs: {"demo": skill})
+    monkeypatch.setattr("bunnyagent.core.agent.skill.loader.discover_skills", lambda dirs: {"demo": skill})
 
     result = await settings_api.list_skills(user=SimpleNamespace(id=1))
 
@@ -272,7 +272,7 @@ async def test_list_skills_sorts_by_name(monkeypatch: pytest.MonkeyPatch, tmp_pa
     alpha = SimpleNamespace(name="alpha", description="a", location=alpha_dir, auxiliary_files=[])
     zebra = SimpleNamespace(name="zebra", description="z", location=zebra_dir, auxiliary_files=[])
     monkeypatch.setattr(type(settings_api.app_settings), "skill_discovery_dirs", lambda self: [tmp_path])
-    monkeypatch.setattr("crabagent.core.agent.skill.loader.discover_skills", lambda dirs: {"zebra": zebra, "alpha": alpha})
+    monkeypatch.setattr("bunnyagent.core.agent.skill.loader.discover_skills", lambda dirs: {"zebra": zebra, "alpha": alpha})
 
     result = await settings_api.list_skills(user=SimpleNamespace(id=1))
 

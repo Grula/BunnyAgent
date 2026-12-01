@@ -9,9 +9,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from crabagent.core.agent.context import AgentContext
-from crabagent.core.agent.tools import bash as bash_tool
-from crabagent.core.agent.tools.bash import bash_command, _format_result
+from bunnyagent.core.agent.context import AgentContext
+from bunnyagent.core.agent.tools import bash as bash_tool
+from bunnyagent.core.agent.tools.bash import bash_command, _format_result
 
 
 # ── _format_result ────────────────────────────────────────────────────
@@ -312,7 +312,7 @@ class TestProcessHelpers:
 
         def track_open(path, *args):
             fd = real_open(path, *args)
-            if str(path).endswith("crabagent-bg-12345.log"):
+            if str(path).endswith("bunnyagent-bg-12345.log"):
                 log_fds.append(fd)
             return fd
 
@@ -338,7 +338,7 @@ class TestProcessHelpers:
         finally:
             os.close(fd)
         assert unrelated.read_bytes() == b"safe"
-        assert (tmp_path / "crabagent-bg-12345.log").read_bytes() == (
+        assert (tmp_path / "bunnyagent-bg-12345.log").read_bytes() == (
             b"earlier out\n[stderr]\nearlier errlater out[stderr] late error"
         )
 
@@ -377,29 +377,29 @@ class TestProcessHelpers:
 
 class TestSandboxExtra:
     def test_block_device_write(self):
-        from crabagent.core.agent.tools.sandbox import validate_command
+        from bunnyagent.core.agent.tools.sandbox import validate_command
 
         assert validate_command("dd if=/dev/zero of=/dev/sda") is not None
 
     def test_fork_bomb_pattern(self):
-        from crabagent.core.agent.tools.sandbox import validate_command
+        from bunnyagent.core.agent.tools.sandbox import validate_command
 
         assert validate_command(":(){ :|:& };:") is not None
 
     def test_safe_command_passes(self):
-        from crabagent.core.agent.tools.sandbox import validate_command
+        from bunnyagent.core.agent.tools.sandbox import validate_command
 
         assert validate_command("echo hello") is None
 
     def test_background_pattern_blocked_when_enabled(self, monkeypatch):
-        from crabagent.core.agent.tools import sandbox
+        from bunnyagent.core.agent.tools import sandbox
 
         monkeypatch.setattr(sandbox.settings, "bash_block_background", True)
         result = sandbox.validate_command("tmux new-session")
         assert result is not None
 
     def test_truncate_output_with_custom_max(self):
-        from crabagent.core.agent.tools.sandbox import truncate_output
+        from bunnyagent.core.agent.tools.sandbox import truncate_output
 
         result = truncate_output("A" * 1000, max_length=100)
         assert len(result) < 300
@@ -650,8 +650,8 @@ class TestBackgroundLogCleanup:
         self, tmp_path: Path, background_logs: Path
     ):
         context = _session(tmp_path, "s1")
-        stale = background_logs / "crabagent-bg-111.log"
-        fresh = background_logs / "crabagent-bg-222.log"
+        stale = background_logs / "bunnyagent-bg-111.log"
+        fresh = background_logs / "bunnyagent-bg-222.log"
         other = background_logs / "someone-else.log"
         for path in (stale, fresh, other):
             path.write_text("x")

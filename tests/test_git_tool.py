@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from crabagent.core.agent.context import AgentContext
-from crabagent.core.agent.tools.git import git_diff, git_status
+from bunnyagent.core.agent.context import AgentContext
+from bunnyagent.core.agent.tools.git import git_diff, git_status
 
 pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="git is not installed")
 
