@@ -24,6 +24,8 @@ export default function SettingsPage() {
   // Local edit state — seeded from cache, updated as the user types.
   const [defaultModel, setDefaultModel] = useState("");
   const [defaultModelProvider, setDefaultModelProvider] = useState<string | undefined>(undefined);
+  const [visionModel, setVisionModel] = useState("");
+  const [visionModelProvider, setVisionModelProvider] = useState<string | undefined>(undefined);
   const [searxngUrl, setSearxngUrl] = useState("");
   const [globalProxy, setGlobalProxy] = useState("");
   const [webProxy, setWebProxy] = useState("");
@@ -42,6 +44,8 @@ export default function SettingsPage() {
     if (!settings) return;
     setDefaultModel(settings.default_model);
     setDefaultModelProvider(settings.default_model_provider || undefined);
+    setVisionModel(settings.vision_model);
+    setVisionModelProvider(settings.vision_model_provider || undefined);
     setSearxngUrl(settings.searxng_url);
     setGlobalProxy(settings.proxy);
     setWebProxy(settings.web_proxy);
@@ -78,6 +82,9 @@ export default function SettingsPage() {
         data.default_model = "";
         data.default_model_provider = "";
       }
+      // Empty turns analyze_image off.
+      data.vision_model = visionModel;
+      data.vision_model_provider = visionModel ? visionModelProvider ?? "" : "";
       data.searxng_url = searxngUrl;
       data.proxy = globalProxy;
       data.web_proxy = webProxy;
@@ -90,6 +97,8 @@ export default function SettingsPage() {
       updateSettings({
         default_model: defaultModel,
         default_model_provider: defaultModelProvider,
+        vision_model: visionModel,
+        vision_model_provider: visionModel ? visionModelProvider : undefined,
         searxng_url: searxngUrl,
         proxy: globalProxy,
         web_proxy: webProxy,
@@ -230,6 +239,42 @@ export default function SettingsPage() {
               </div>
               <p className="text-xs text-[var(--text-tertiary)]">
                 {"Used by email processing, scheduled tasks, and other automated workflows when no model is specified."}
+              </p>
+            </div>
+
+            {/* Vision model: analyze_image for agents whose own model can't see images */}
+            <div className="flex flex-col gap-1.5 pt-2 border-t border-[var(--border)]">
+              <label className="text-xs font-medium text-[var(--text-secondary)]">
+                {"Vision model"}
+              </label>
+              <div className="flex items-center gap-2">
+                {providersLoading ? (
+                  <div className="h-9 flex items-center text-xs text-[var(--text-tertiary)]">
+                    {"Loading…"}
+                  </div>
+                ) : (
+                  <ModelSelector
+                    providerModels={providerModels}
+                    selectedModel={visionModel || ""}
+                    selectedProvider={visionModelProvider}
+                    onChange={(modelId, providerName) => { setVisionModel(modelId); setVisionModelProvider(providerName); }}
+                    dropdownUpward={false}
+                  />
+                )}
+                {visionModel && (
+                  <button
+                    type="button"
+                    onClick={() => { setVisionModel(""); setVisionModelProvider(undefined); }}
+                    className="text-xs px-2 py-1 rounded-md border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+                  >
+                    {"Clear"}
+                  </button>
+                )}
+              </div>
+              <p className="text-xs text-[var(--text-tertiary)]">
+                {visionModel
+                  ? "Agents whose model can't see images (e.g. DeepSeek) ask this model about screenshots and pictures with the analyze_image tool. Pick a model that can see images."
+                  : "Not set: agents whose model can't see images (e.g. DeepSeek) can't look at screenshots or pictures. Pick a model that can see images to give them the analyze_image tool."}
               </p>
             </div>
 

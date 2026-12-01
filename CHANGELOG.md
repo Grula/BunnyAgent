@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Added
+- **Reference projects.** A chat can attach up to 5 other project folders as read-only references (the **References** button next to the workspace switcher). Agents study them with `read`, `grep`, `glob`, read-only shell commands and `code_search(project=...)`, and apply what they learn in the chat's own workspace; sub-agents inherit them. Writes, edits, tests and shell commands that could change a reference are refused before anything is asked or run.
+- **The model server's real context window.** For local servers (llama.cpp `/props`, vLLM, LM Studio) and models the built-in table doesn't know, CrabAgent asks the server for its window and compacts in time (24,576 tokens for `llama-server -c 32768`), instead of assuming 1M tokens. Check it with `GET /api/providers/{name}/context-window?model=...`.
+- **Cut-off replies are continued.** A reply that hits the length limit is no longer taken as the final answer: the agent is told it was cut off and continues (at most twice per run), compacting first when the context window was full. Sub-agents return the whole continued reply.
+- **Vision for models that can't see images.** Choose a vision model in Settings → General → Vision model; agents whose own model can't see images (e.g. DeepSeek) then get an `analyze_image(image_path, question)` tool that asks it about screenshots, diagrams and pictures. Models that can see images read them directly and never get the tool.
+- The Work view's chat column is wider (440px) and can be resized by dragging its edge; the width is remembered.
+
+### Changed
+- `switch_agent`'s brief parameter is now `request` (was `summary`, which models filled with a 40-character label). Saved General/Engineer goals are updated on startup.
+- Handover briefs and goal-mode nudges show as folded notes in the chat instead of as user messages.
+- Chat text is 1px smaller (replies 15px, your messages 14px).
+- `write` may create an empty file (e.g. `__init__.py`) but still refuses to empty an existing one.
+- `bash` resolves a relative `workdir` against the workspace, as documented.
+
+### Fixed
+- A thinking model's reasoning before a tool call was shown as its reply.
+- Code blocks: "Show N more lines" / "Collapse" works with highlighted code.
+- The file tree no longer jumps when a file is selected (one-line header).
+
+### Removed
+- **Meeting**: the Work tab, the `meeting_process` agent tool, `/api/meeting` and `core/meeting/`. The `meeting_sessions` table is dropped on startup; back it up first if you want to keep saved meetings.
+
 ## [0.18.1] — Asynchronous Sub-Agent Teams (2026-11-12)
 
 ### Added

@@ -592,7 +592,8 @@ async def _run_agent(
             from crabagent.core.mcp.tools import direct_vision_redundant_tool_names
 
             if is_vision_model(context.metadata.get("_resolved_model", context.model or "")):
-                excluded_tools = direct_vision_redundant_tool_names(context.tool_registry)
+                # A model that sees images reads them itself: no image-analysis helpers.
+                excluded_tools = direct_vision_redundant_tool_names(context.tool_registry) | {"analyze_image"}
         # On-demand loading: tool groups the conversation has not needed yet
         # are left out of the request (see tools/tool_search.py).
         excluded_tools = set(excluded_tools) | excluded_tool_names(context)

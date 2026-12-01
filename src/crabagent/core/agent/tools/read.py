@@ -173,7 +173,8 @@ def _read_one(
         size = path.stat().st_size
         return (
             f"[Image file: {path} ({size:,} bytes)]\n"
-            "The current model cannot receive this image directly; use an image analysis tool if needed."
+            "The current model cannot receive this image directly; use analyze_image(image_path, question) "
+            "to ask a vision model about it."
         )
 
     # Skip other binary files

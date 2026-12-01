@@ -94,6 +94,14 @@ GROUPS: tuple[ToolGroup, ...] = (
         ),
     ),
     ToolGroup(
+        name="vision",
+        summary="ask a vision model about an image file (for models that can't see images)",
+        tools=("analyze_image",),
+        keywords=(
+            "screenshot", "image", "picture", "photo", "diagram", "chart", ".png", ".jpg", ".jpeg", ".webp",
+        ),
+    ),
+    ToolGroup(
         name="email",
         summary="read, draft and send email, daily digests and task reminders",
         tools=(

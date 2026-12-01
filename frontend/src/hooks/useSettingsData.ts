@@ -28,6 +28,9 @@ export type { ProviderModels };
 export interface SettingsValues {
   default_model: string;
   default_model_provider?: string;
+  /** Model behind the analyze_image tool, for agents whose own model can't see images. */
+  vision_model: string;
+  vision_model_provider?: string;
   searxng_url: string;
   proxy: string;
   web_proxy: string;
@@ -46,6 +49,8 @@ function normalizeSettings(raw: Record<string, string>): SettingsValues {
   return {
     default_model: raw.default_model || "",
     default_model_provider: raw.default_model_provider || undefined,
+    vision_model: raw.vision_model || "",
+    vision_model_provider: raw.vision_model_provider || undefined,
     searxng_url: raw.searxng_url || "",
     proxy: raw.proxy || "",
     web_proxy: raw.web_proxy || "",
