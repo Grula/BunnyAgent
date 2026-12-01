@@ -10,6 +10,11 @@ from pydantic import BaseModel
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from crabagent.core.agent.reference_projects import (
+    dump_reference_paths,
+    parse_reference_paths,
+    validate_reference_paths,
+)
 from crabagent.core.database import BrowserTask, Conversation, Message, User, WorkspacePreference, get_db
 from crabagent.core.timeutil import iso_utc
 from crabagent.serve.api.prompt import _tasks
@@ -29,6 +34,8 @@ class CreateSessionRequest(BaseModel):
 class UpdateSessionRequest(BaseModel):
     title: str | None = None
     history_searchable: bool | None = None
+    # Replaces the chat's read-only reference projects (absolute folder paths; [] clears them).
+    reference_paths: list[str] | None = None
 
 
 class CompressSessionRequest(BaseModel):
@@ -52,6 +59,7 @@ class SessionResponse(BaseModel):
     agent: str = "default"
     active_branch: str = "main"
     history_searchable: bool = True
+    reference_paths: list[str] = []
     created_at: str | None = None
     updated_at: str | None = None
 
@@ -66,6 +74,7 @@ def _conv_to_response(conv) -> SessionResponse:
         agent=getattr(conv, "agent", None) or "default",
         active_branch=conv.active_branch or "main",
         history_searchable=getattr(conv, "history_searchable", True),
+        reference_paths=parse_reference_paths(getattr(conv, "reference_paths", "")),
         created_at=iso_utc(conv.created_at),
         updated_at=iso_utc(conv.updated_at),
     )
@@ -488,8 +497,14 @@ async def update_session(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    await get_owned_conversation(db, session_id, user)
+    conv = await get_owned_conversation(db, session_id, user)
     updates = {k: v for k, v in req.model_dump().items() if v is not None}
+    if req.reference_paths is not None:
+        try:
+            paths = validate_reference_paths(req.reference_paths, conv.workspace or "")
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from None
+        updates["reference_paths"] = dump_reference_paths(paths)
     conv = await conv_svc.update_conversation(db, session_id, **updates)
     return _conv_to_response(conv)
 

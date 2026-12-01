@@ -11,6 +11,8 @@ export interface Session {
   agent: string;
   active_branch: string;
   history_searchable: boolean;
+  /** Read-only reference projects attached to the chat (absolute folder paths). */
+  reference_paths?: string[];
   created_at: string | null;
   updated_at: string | null;
 }
@@ -97,7 +99,10 @@ export function getSession(sessionId: string): Promise<Session> {
   return api.get(`/sessions/${sessionId}`);
 }
 
-export function updateSession(sessionId: string, update: { title?: string; history_searchable?: boolean }): Promise<Session> {
+export function updateSession(
+  sessionId: string,
+  update: { title?: string; history_searchable?: boolean; reference_paths?: string[] },
+): Promise<Session> {
   return api.patch(`/sessions/${sessionId}`, update);
 }
 

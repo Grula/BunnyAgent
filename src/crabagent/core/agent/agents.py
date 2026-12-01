@@ -1117,6 +1117,9 @@ async def spawn_sub_agent(
     session_id = parent_context.metadata.get("session_id", "")
     if session_id:
         sub_context.metadata["session_id"] = session_id
+    # The chat's read-only reference projects: a scout sent to study one must see them.
+    if parent_context.metadata.get("reference_paths"):
+        sub_context.metadata["reference_paths"] = list(parent_context.metadata["reference_paths"])
 
     task_category = _classify_task(task)
     if parent_user_id:

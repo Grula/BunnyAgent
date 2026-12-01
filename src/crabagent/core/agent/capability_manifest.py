@@ -129,6 +129,11 @@ def build_runtime_system_prompt(context) -> str:
     section = workspace_prompt_section(prompt, context)
     if section:
         prompt = prompt.rstrip() + "\n\n" + section
+    from crabagent.core.agent.reference_projects import SECTION_HEADING, prompt_section
+
+    references = "" if SECTION_HEADING in prompt else prompt_section(context)
+    if references:
+        prompt = prompt.rstrip() + "\n\n" + references
     preamble = capability_preamble(
         context.execution_mode,
         unavailable_tools(context.tool_registry, context.execution_mode),

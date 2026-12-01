@@ -514,6 +514,16 @@ class ToolRegistry:
         except Exception as e:
             return f"Error executing {name}: {e}"
 
+        # A chat's reference projects are read-only (core/agent/reference_projects.py):
+        # a change to one is refused before anyone is asked to approve it or a
+        # molt snapshot is taken.
+        if context is not None:
+            from crabagent.core.agent.reference_projects import write_refusal
+
+            refusal = write_refusal(tool.name, kwargs, context)
+            if refusal:
+                return refusal
+
         # Permission and confirmation come after validation: the user is only
         # asked about a call that can run, and the diff preview is built from the
         # coerced arguments the handler will actually use.

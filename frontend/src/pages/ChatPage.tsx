@@ -62,6 +62,7 @@ import { SessionStatsBar } from "../components/SessionStatsBar";
 import { DelegateModal } from "../components/DelegateModal";
 import { ResultCompare } from "../components/ResultCompare";
 import WorkspaceSwitcher from "../components/WorkspaceSwitcher";
+import ReferenceProjects from "../components/ReferenceProjects";
 import ModelSelector from "../components/ModelSelector";
 import { Modal, Button } from "../components/ui";
 import { useChatState } from "../hooks/useChatState";
@@ -1204,6 +1205,12 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
     }
   }, [activeSession?.session_id, setActiveSession, setSessions]);
 
+  // A session changed on the server (e.g. its reference projects): keep the list and the open chat in step.
+  const handleSessionUpdated = useCallback((updated: Session) => {
+    setSessions((current) => current.map((item) => item.session_id === updated.session_id ? updated : item));
+    if (activeSession?.session_id === updated.session_id) setActiveSession(updated);
+  }, [activeSession?.session_id, setActiveSession, setSessions]);
+
   const doSelectSessionById = useCallback(
     async (sessionId: string) => {
       const model = await selectSessionById(sessionId, selectedModel, models);
@@ -2299,6 +2306,9 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
               <Menu size={16} />
             </Button>
             <WorkspaceSwitcher current={workspace} onChange={setWorkspace} />
+            {activeSession && (
+              <ReferenceProjects session={activeSession} workspace={workspace} onUpdated={handleSessionUpdated} />
+            )}
             <div className="flex-1 min-w-0">
               {activeSession && (
                 <div className="flex items-center gap-2">

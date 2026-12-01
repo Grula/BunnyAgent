@@ -193,6 +193,9 @@ class Conversation(Base):
     current_file: Mapped[str] = mapped_column(Text, default="")
     workspace_type: Mapped[str] = mapped_column(Text, default="")
     history_searchable: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Read-only reference projects for this chat: a JSON list of absolute folder paths
+    # (core/agent/reference_projects.py); "" when none.
+    reference_paths: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 
@@ -1018,6 +1021,7 @@ async def init_db() -> None:
         await ensure_column(conn, "conversations", "agent", "VARCHAR(100) DEFAULT 'default'")
         await ensure_column(conn, "conversations", "auto_titled", "BOOLEAN DEFAULT 0")
         await ensure_column(conn, "conversations", "provider", "VARCHAR(100) DEFAULT ''")
+        await ensure_column(conn, "conversations", "reference_paths", "TEXT DEFAULT ''")
         await ensure_column(conn, "conversations", "system_prompt", "TEXT DEFAULT ''")
         await ensure_column(conn, "conversations", "source", "VARCHAR(20) DEFAULT 'chat'")
         await ensure_column(conn, "conversations", "current_file", "TEXT DEFAULT ''")

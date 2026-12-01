@@ -366,6 +366,13 @@ def format_hits(shown: Sequence[Match], total: int, query: str) -> str:
                 "type": "boolean",
                 "description": "Force a full index rebuild before searching. Default: false.",
             },
+            "project": {
+                "type": "string",
+                "description": (
+                    "Absolute path of one of the chat's reference projects to search instead of "
+                    "the workspace (path_prefix is then relative to it). Default: the workspace."
+                ),
+            },
         },
         "required": ["query"],
     },
@@ -378,10 +385,19 @@ async def code_search(
     kind: str | None = None,
     limit: int = DEFAULT_LIMIT,
     reindex: bool = False,
+    project: str | None = None,
     context: Any = None,
 ) -> str:
-    """Search the workspace's symbol and text index and return ranked locations."""
-    workspace = get_workspace_root(context)
+    """Search the workspace's (or a reference project's) symbol and text index and return ranked locations."""
+    if project and project.strip():
+        from crabagent.core.agent.reference_projects import resolve_project_root
+
+        # The index lives in ~/.crabagent/code_index.db, so a reference project is never written to.
+        workspace, error = resolve_project_root(project, context)
+        if error:
+            return error
+    else:
+        workspace = get_workspace_root(context)
     if workspace is None:
         return "Error: no workspace is set for this session, so there is nothing to search."
     if (kind or "").strip().lower() == "reference":

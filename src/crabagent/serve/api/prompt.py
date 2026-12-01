@@ -742,6 +742,10 @@ Use ordinary Markdown when a visualization is not helpful.
     context.metadata["session_id"] = session_id
     context.metadata["branch_id"] = active_branch
     context.metadata["user_id"] = user.id
+    from crabagent.core.agent.reference_projects import parse_reference_paths
+
+    # Read-only projects the user attached to this chat (core/agent/reference_projects.py).
+    context.metadata["reference_paths"] = parse_reference_paths(getattr(conv, "reference_paths", ""))
     from crabagent.core.conversations.history import history_access_enabled
 
     context.metadata["conversation_history_tool_enabled"] = await history_access_enabled(user.id)
