@@ -142,7 +142,7 @@ export default function LoginPage({ onLogin }: Props) {
           </form>
 
           <p className="text-[11px] text-[var(--text-tertiary)] text-center mt-4">
-            {mode === "login" ? "Default: admin / xcl1989" : ""}
+            {mode === "login" ? "Default: admin / zorya" : ""}
           </p>
         </div>
 

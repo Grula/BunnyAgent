@@ -1217,7 +1217,7 @@ async def _ensure_default_admin():
             return
         user = User(
             username="admin",
-            password_hash=hash_password("xcl1989"),
+            password_hash=hash_password("zorya"),
             role="admin",
             enabled=True,
         )

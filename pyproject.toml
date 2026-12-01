@@ -62,9 +62,9 @@ dev = [
 bunnyagent = "bunnyagent.cli.__main__:main"
 
 [project.urls]
-Homepage = "https://github.com/xcl1989/CrabAgent"
-Repository = "https://github.com/xcl1989/CrabAgent"
-Issues = "https://github.com/xcl1989/CrabAgent/issues"
+Homepage = "https://github.com/Grula/BunnyAgent"
+Repository = "https://github.com/Grula/BunnyAgent"
+Issues = "https://github.com/Grula/BunnyAgent/issues"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/bunnyagent"]
