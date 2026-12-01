@@ -173,12 +173,23 @@ def is_vision_model(model: str) -> bool:
     return True
 
 
+def _bare(model: str) -> str:
+    return model.split("/", 1)[-1] if "/" in model else model
+
+
+def user_model_token_limit(model: str) -> int | None:
+    """The window the user set for this model in ``model_token_limits``; None when they set none."""
+    limits = settings.model_token_limits
+    clean = _bare(model)
+    return limits[clean] if limits and clean in limits else None
+
+
 def known_model_token_limit(model: str) -> int | None:
     """The window from the user's settings or the built-in table; None for a model neither knows."""
-    clean = model.split("/", 1)[-1] if "/" in model else model
-
-    if settings.model_token_limits and clean in settings.model_token_limits:
-        return settings.model_token_limits[clean]
+    user = user_model_token_limit(model)
+    if user is not None:
+        return user
+    clean = _bare(model)
 
     if clean in DEFAULT_MODEL_TOKEN_LIMITS:
         return DEFAULT_MODEL_TOKEN_LIMITS[clean]
@@ -193,7 +204,8 @@ def known_model_token_limit(model: str) -> int | None:
 
 
 def get_model_token_limit(model: str) -> int:
-    return known_model_token_limit(model) or _FALLBACK
+    limit = known_model_token_limit(model)
+    return limit if limit is not None else _FALLBACK  # a configured 0 stays 0
 
 
 def reply_reserve(window: int) -> int:
@@ -214,9 +226,14 @@ def compression_trigger_tokens(model: str, agent_cap: int | None = None, window:
     ``context_window.py``). It replaces the table, and compaction then also
     starts early enough to leave :func:`reply_reserve` tokens for the reply:
     a small local window (``llama-server -c 32768``) has no room to spare.
+    It never goes below half the window: on a tiny window the reserve would
+    otherwise push the trigger to zero and compact on every step.
     """
     if window and window > 0:
-        trigger = min(int(window * settings.context_compression_threshold), window - reply_reserve(window))
+        trigger = max(
+            min(int(window * settings.context_compression_threshold), window - reply_reserve(window)),
+            window // 2,
+        )
     else:
         trigger = int(get_model_token_limit(model) * settings.context_compression_threshold)
     cap = agent_cap if agent_cap and agent_cap > 0 else settings.context_compression_max_tokens

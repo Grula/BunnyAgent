@@ -19,7 +19,8 @@ from typing import Any
 
 import httpx
 
-from crabagent.core.provider_store import ProviderInfo
+from crabagent.core.agent.token_limits import known_model_token_limit, user_model_token_limit
+from crabagent.core.provider_store import ProviderInfo, custom_llm_provider_for
 
 logger = logging.getLogger(__name__)
 
@@ -33,6 +34,11 @@ _TIMEOUT = 5.0
 _MODELS_FIELDS = ("max_model_len", "loaded_context_length", "context_length", "context_window", "max_context_length")
 
 _cache: dict[tuple[str, str], tuple[float, int | None, str]] = {}
+
+
+def _now() -> float:
+    """The cache clock (its own function, so tests move it without touching time.monotonic)."""
+    return time.monotonic()
 
 
 def _root(base_url: str) -> str:
@@ -95,13 +101,13 @@ async def _probe(client: httpx.AsyncClient, base_url: str, model_id: str) -> tup
                     if window:
                         return window, f"/models {field}"
 
-    # LM Studio's own API: the context the model is loaded with.
+    # LM Studio's own API: the context the model is loaded with. Its max_context_length is the
+    # training maximum (like llama.cpp's n_ctx_train), so a model not loaded yet is "unknown".
     loaded = await _get_json(client, f"{root}/api/v0/models/{model_id.strip('/')}")
     if isinstance(loaded, dict):
-        for field in ("loaded_context_length", "max_context_length"):
-            window = _positive_int(loaded.get(field))
-            if window:
-                return window, f"LM Studio {field}"
+        window = _positive_int(loaded.get("loaded_context_length"))
+        if window:
+            return window, "LM Studio loaded_context_length"
 
     return None, ""
 
@@ -122,7 +128,7 @@ async def discover_context_window(
     if not base_url or not model_id or provider.provider_type == "chatgpt":
         return None, ""
     key = (base_url.rstrip("/"), model_id)
-    now = time.monotonic()
+    now = _now()
     cached = _cache.get(key)
     if cached and cached[0] > now:
         return cached[1], cached[2]
@@ -146,6 +152,35 @@ async def discover_context_window(
         logger.debug("Context window lookup failed for %s at %s", model_id, base_url, exc_info=True)
 
     _cache[key] = (now + (_FOUND_TTL if window else _MISSING_TTL), window, source)
+    return window, source
+
+
+def server_model_id(provider: ProviderInfo, model_id: str) -> str:
+    """The id the server receives: litellm drops a leading ``<its provider>/`` before sending."""
+    prefix = (custom_llm_provider_for(provider.provider_type) or "openai") + "/"
+    return model_id[len(prefix) :] if model_id.startswith(prefix) else model_id
+
+
+async def run_context_window(provider: ProviderInfo, model_id: str, model: str) -> tuple[int | None, str]:
+    """The window a run compacts by when the server's answer matters; ``(None, "")`` means the table's.
+
+    * The user's own ``model_token_limits`` entry always wins: nothing is looked up.
+    * A model the built-in table sizes is looked up only on a ``custom`` (local) provider. The
+      table gives the model's window, a local server usually runs a smaller one
+      (``llama-server -c``), and a table name can match a local id by prefix (``glm-4.5-air``).
+      The smaller of the two is used.
+    * Every other model is looked up on any provider.
+    """
+    if user_model_token_limit(model) is not None:
+        return None, ""
+    known = known_model_token_limit(model)
+    if known is not None and provider.provider_type != "custom":
+        return None, ""
+    window, source = await discover_context_window(provider, server_model_id(provider, model_id))
+    if not window:
+        return None, ""
+    if known is not None and known < window:
+        return known, "built-in table (smaller than the server's)"
     return window, source
 
 

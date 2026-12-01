@@ -545,6 +545,49 @@ async def test_run_agent_reasoning_only_reply_not_duplicated(monkeypatch: pytest
     assert not any(event.type == EventType.THINKING_DONE for event in events)
 
 
+@pytest.mark.asyncio
+async def test_reasoning_before_a_tool_call_stays_reasoning(monkeypatch: pytest.MonkeyPatch):
+    """A thinking model that reasons and calls a tool, with no text, has not replied:
+    its reasoning must stay a thinking block, not be shown as the assistant's answer."""
+    registry = ToolRegistry()
+
+    @registry.register(name="echo_tool", description="echo", parameters={"type": "object", "properties": {}})
+    async def echo_tool(context=None):
+        return "ok"
+
+    context = AgentContext(workspace=Path.cwd(), tool_registry=registry, model="local-model", max_iterations=3)
+    events = []
+    context.event_bus.subscribe(lambda event: events.append(event))
+    calls = 0
+
+    async def fake_acompletion(**kwargs):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return _stream([
+                _chunk(delta=_delta(reasoning_content="This is a change request, so I hand it over.")),
+                _chunk(delta=_delta(tool_calls=[_tool_call("call_1", "echo_tool", "{}")]), finish_reason="tool_calls"),
+            ])
+        return _stream([_chunk(delta=_delta(content="Handed over."), finish_reason="stop")])
+
+    async def fake_provider(provider_name=None):
+        return SimpleNamespace(name="mock", provider_type="openai", api_key="k", base_url="", enabled=True)
+
+    monkeypatch.setattr(loop, "_resolve_provider", fake_provider)
+    monkeypatch.setattr(
+        loop, "litellm", SimpleNamespace(acompletion=fake_acompletion, exceptions=loop.litellm.exceptions)
+    )
+    monkeypatch.setattr("crabagent.core.proxy.resolve_llm_proxy", _async_return(""))
+
+    messages = await loop.run_agent(context, "fix the bugs")
+
+    acting = next(msg for msg in messages if msg.get("role") == "assistant" and msg.get("tool_calls"))
+    assert acting["content"] == ""
+    assert acting["reasoning_content"] == "This is a change request, so I hand it over."
+    assert any(event.type == EventType.THINKING_DONE for event in events)
+    assert messages[-1]["content"] == "Handed over."
+
+
 def test_classify_rate_limit_distinguishes_model_permission_from_throttling():
     denied = loop._classify_rate_limit_error(RuntimeError("OpenAIException - GLM-5.3-FlashX is not available for your plan"))
     throttled = loop._classify_rate_limit_error(RuntimeError("429 Too Many Requests"))

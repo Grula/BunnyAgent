@@ -15,14 +15,14 @@ from crabagent.core.agent.capability_manifest import (
 )
 from crabagent.core.agent.compress import SUMMARY_PREFIX, compress_context
 from crabagent.core.agent.context import AgentContext
-from crabagent.core.agent.context_window import discover_context_window
+from crabagent.core.agent.context_window import run_context_window
 from crabagent.core.agent.multimodal import (
     attach_images_from_tool_result,
     has_usable_image_url,
     split_multimodal_tool_result,
     stringify_tool_result,
 )
-from crabagent.core.agent.token_limits import compression_trigger_tokens, known_model_token_limit
+from crabagent.core.agent.token_limits import compression_trigger_tokens
 from crabagent.core.agent.tool_telemetry import classify_tool_outcome
 from crabagent.core.agent.tools.tool_search import intercept_unloaded_call
 from crabagent.core.config import settings
@@ -394,16 +394,13 @@ async def _prepare_llm(
 
 
 async def _note_context_window(context: AgentContext, provider: ProviderInfo, model_id: str, model: str) -> None:
-    """Record the window the server reports for a model CrabAgent has no size for.
+    """Record the window the model's server reports, when it should set the compaction point.
 
-    ``context.metadata["context_window"]`` then sets the compaction point (see
-    ``compression_trigger_tokens``). Known models are not looked up: the user's
-    ``model_token_limits`` and the built-in table already size them.
+    ``context.metadata["context_window"]`` then sets it (see ``compression_trigger_tokens``);
+    which models are looked up, and which number wins, is ``run_context_window``'s rule.
     """
     context.metadata.pop("context_window", None)  # a TUI context is reused across turns
-    if known_model_token_limit(model) is not None:
-        return
-    window, source = await discover_context_window(provider, model_id)
+    window, source = await run_context_window(provider, model_id, model)
     if not window:
         return
     context.metadata["context_window"] = window
@@ -686,7 +683,9 @@ async def _run_agent(
 
             # Some providers stream a user-facing reply only as reasoning_content.
             # Preserve it as the response instead of leaving the CLI with no answer.
-            reasoning_only_reply = not full_text and bool(reasoning_text)
+            # Not when the turn calls a tool: reasoning + a tool call and no text is
+            # how a thinking model acts, and its reasoning is not a reply to show.
+            reasoning_only_reply = not full_text and bool(reasoning_text) and not tool_calls_list
             if reasoning_only_reply:
                 full_text = reasoning_text
 

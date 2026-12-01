@@ -47,4 +47,4 @@ def _no_context_window_lookup(request, monkeypatch):
     async def _none(*args, **kwargs):
         return None, ""
 
-    monkeypatch.setattr("crabagent.core.agent.loop.discover_context_window", _none)
+    monkeypatch.setattr("crabagent.core.agent.context_window.discover_context_window", _none)

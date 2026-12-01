@@ -239,24 +239,35 @@ async def delete_provider_endpoint(name: str, user: User = Depends(get_current_u
 @router.get("/{name}/context-window")
 async def get_provider_context_window(name: str, model: str, user: User = Depends(get_current_user)):
     """The context window CrabAgent uses for ``model`` on this provider, where it came
-    from, and the context size at which a chat gets compacted (no agent cap applied)."""
+    from, and the context size at which a chat gets compacted (no agent cap applied).
+
+    A diagnostic for checking a provider by hand (curl, scripts/ui_check.py); the web
+    UI does not call it, so it has no client in frontend/src/api/.
+    """
     p = await get_provider(name)
     if not p:
         raise HTTPException(status_code=404, detail="Provider not found")
-    from crabagent.core.agent.context_window import discover_context_window
-    from crabagent.core.agent.token_limits import compression_trigger_tokens, known_model_token_limit
+    from crabagent.core.agent.context_window import run_context_window
+    from crabagent.core.agent.token_limits import (
+        compression_trigger_tokens,
+        get_model_token_limit,
+        known_model_token_limit,
+        user_model_token_limit,
+    )
 
-    known = known_model_token_limit(model)
-    if known is not None:
-        window, source = known, "settings or built-in table"
+    window, source = await run_context_window(p, model, model)
+    if window is None:
+        window = get_model_token_limit(model)
+        if user_model_token_limit(model) is not None:
+            source = "your model_token_limits setting"
+        elif known_model_token_limit(model) is not None:
+            source = "built-in table"
+        else:
+            source = "unknown (the server does not report it; the 1M default applies)"
+        compaction_at = compression_trigger_tokens(model)
     else:
-        window, source = await discover_context_window(p, model)
-    return {
-        "model": model,
-        "context_window": window,
-        "source": source or "unknown (the server does not report it; the 1M default applies)",
-        "compaction_at": compression_trigger_tokens(model, None, window if known is None else None),
-    }
+        compaction_at = compression_trigger_tokens(model, None, window)
+    return {"model": model, "context_window": window, "source": source, "compaction_at": compaction_at}
 
 
 @router.get("/{name}/models")
