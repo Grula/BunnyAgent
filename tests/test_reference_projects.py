@@ -82,7 +82,9 @@ class TestWriteGuard:
             ("write", lambda p: {"file_path": str(p.a / "new.py"), "content": "x"}),
             ("edit", lambda p: {"file_path": str(p.b / "notes.md"), "old_string": "keep", "new_string": "drop"}),
             ("write", lambda p: {"file_path": "../lib-a/new.py", "content": "x"}),  # relative to the workspace
-            ("bash", lambda p: {"command": "ls", "workdir": str(p.a)}),
+            ("bash", lambda p: {"command": "touch new.txt", "workdir": str(p.a)}),
+            ("bash", lambda p: {"command": f"python3 -c 'import sys; sys.path.insert(0, \"{p.a}\"); import auth'"}),
+            ("bash", lambda p: {"command": f"find {p.a} -name '*.pyc' -delete"}),
             ("bash", lambda p: {"command": f"rm {p.b}/notes.md"}),
             ("bash", lambda p: {"command": "sed -i s/keep/drop/ ../lib-b/notes.md"}),
             ("run_tests", lambda p: {"workdir": str(p.a)}),
@@ -125,6 +127,59 @@ class TestWriteGuard:
         assert str(result).startswith("Error:") and "reference project" in str(result)
         assert asked == []  # the user is never asked to approve a refused change
         assert target.read_text(encoding="utf-8") == "keep me\n"
+
+
+class TestReadOnlyShell:
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "ls -la {a}",
+            "find {a} -name '*.py' -not -path '*/node_modules/*' 2>/dev/null | head -50",
+            "cat {a}/auth.py | grep -n verify",
+            "git -C {a} log --oneline -5",
+            "cd {a} && git show HEAD --stat && git diff HEAD~1 -- auth.py",
+            "grep -rn verify_token {a} 2>&1 | sort | uniq -c",
+            "wc -l {a}/*.py; tree -L 2 ../lib-a",
+            "LC_ALL=C ls ~/{home_relative}",
+        ],
+    )
+    def test_reading_commands_may_touch_a_reference(self, projects, command):
+        home_relative = "nowhere"
+        text = command.format(a=projects.a, home_relative=home_relative)
+        assert refs.is_read_only_command(text)
+        assert refs.write_refusal("bash", {"command": text}, _context(projects)) is None
+
+    def test_a_read_only_command_may_run_inside_a_reference(self, projects):
+        args = {"command": "git log --oneline -3 && ls", "workdir": str(projects.a)}
+        assert refs.write_refusal("bash", args, _context(projects)) is None
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "echo hi > {a}/x.txt",
+            "cat {a}/auth.py >> notes.txt",
+            "sed -i s/ok/no/ {a}/auth.py",
+            "cp {a}/auth.py {a}/auth2.py",
+            "rm -rf {a}",
+            "find {a} -name '*.py' -exec rm {{}} +",
+            "ls $(touch {a}/x)",
+            "ls `touch {a}/x`",
+            "sort -o {a}/auth.py {a}/auth.py",
+            "git -C {a} commit -am x",
+            "git -C {a} checkout .",
+            "cat <<EOF > {a}/x\nhi\nEOF",
+            "cd {a} && pytest -q",
+            "tee {a}/x < /dev/null",
+            "cat {a}/auth.py > /dev/null_copy",
+        ],
+    )
+    def test_commands_that_could_write_stay_refused(self, projects, command):
+        text = command.format(a=projects.a)
+        assert not refs.is_read_only_command(text)
+        assert refs.write_refusal("bash", {"command": text}, _context(projects))
+
+    def test_tests_never_run_in_a_reference(self, projects):
+        assert refs.write_refusal("run_tests", {"workdir": str(projects.a)}, _context(projects))
 
 
 class TestPromptAndSearch:

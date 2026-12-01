@@ -13,7 +13,7 @@ interface NavItem {
 
 const items: NavItem[] = [
   { id: "chat", label: "Chat", icon: <MessageSquare size={15} /> },
-  // Browser, Meeting, Calendar, documents and the agent run board live in Work.
+  // Browser, Calendar, documents and the agent run board live in Work.
   { id: "work", label: "Work", icon: <LayoutPanelLeft size={15} /> },
   { id: "agents", label: "Agents", icon: <Users size={15} /> },
   { id: "memory", label: "Memory", icon: <Brain size={15} /> },

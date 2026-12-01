@@ -20,7 +20,6 @@ import {
   Download,
   Archive,
   Globe,
-  Mic,
   Activity,
   Calendar as CalendarIcon,
 } from "lucide-react";
@@ -78,7 +77,6 @@ import { CodePanel, promptFileContext, type CodePanelState, type ExternalFileCha
 import { DocTabs, type DocTab } from "../components/DocTabs";
 import type { CodeEditorHandle } from "../components/code-editor";
 import { PrototypePanel } from "../components/PrototypePanel";
-import { MeetingPanel } from "../components/MeetingPanel";
 import { MarkdownPanel } from "../components/MarkdownPanel";
 import { ImagePanel } from "../components/ImagePanel";
 import BrowserPanel from "../components/BrowserPanel";
@@ -134,7 +132,6 @@ interface Props {
 const WORK_TABS: { id: WorkTab; label: string; icon: React.ReactNode }[] = [
   { id: "documents", label: "Documents", icon: <FileText size={13} /> },
   { id: "browser", label: "Browser", icon: <Globe size={13} /> },
-  { id: "meeting", label: "Meeting", icon: <Mic size={13} /> },
   { id: "calendar", label: "Calendar", icon: <CalendarIcon size={13} /> },
   { id: "timeline", label: "Timeline", icon: <Activity size={13} /> },
 ];
@@ -236,6 +233,46 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
 
   const [docPanelMaximized, setDocPanelMaximized] = useState(false);
 
+  // ── Work view chat column (resizable + persistent; full width on phones) ──
+  const WORK_CHAT_MIN = 320;
+  const WORK_CHAT_DEFAULT = 440;
+  const WORK_CHAT_STORAGE_KEY = "crabagent_work_chat_width";
+  const workChatMax = () => Math.max(WORK_CHAT_MIN, Math.floor(window.innerWidth * 0.5));
+  const [workChatWidth, setWorkChatWidth] = useState<number>(() => {
+    try {
+      const saved = parseInt(localStorage.getItem(WORK_CHAT_STORAGE_KEY) ?? "", 10);
+      if (saved >= WORK_CHAT_MIN && saved <= workChatMax()) return saved;
+    } catch {}
+    return Math.min(WORK_CHAT_DEFAULT, workChatMax());
+  });
+  const workChatWidthRef = useRef(workChatWidth);
+  workChatWidthRef.current = workChatWidth;
+
+  const handleWorkChatResizeStart = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const startWidth = workChatWidthRef.current;
+    // Full-screen overlay so the document preview (an iframe) can't swallow the drag.
+    const overlay = document.createElement("div");
+    overlay.style.cssText = "position:fixed;inset:0;z-index:9999;cursor:col-resize;";
+    document.body.appendChild(overlay);
+    const handleMouseMove = (ev: MouseEvent) => {
+      setWorkChatWidth(Math.min(workChatMax(), Math.max(WORK_CHAT_MIN, startWidth + ev.clientX - startX)));
+    };
+    const handleMouseUp = () => {
+      document.removeEventListener("mousemove", handleMouseMove);
+      document.removeEventListener("mouseup", handleMouseUp);
+      overlay.remove();
+      setWorkChatWidth((w) => {
+        try { localStorage.setItem(WORK_CHAT_STORAGE_KEY, String(w)); } catch {}
+        return w;
+      });
+    };
+    document.addEventListener("mousemove", handleMouseMove);
+    document.addEventListener("mouseup", handleMouseUp);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // ── Work page state ────────────────────────────────────────────
   const [mobileWorkChat, setMobileWorkChat] = useState(false);
   const [pendingHighlight, setPendingHighlight] = useState<{ path?: string; text?: string } | null>(null);
@@ -296,7 +333,6 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
     workspaceFileKind(fileBaseName(currentDocPath)) === "code";
   const codeActiveRef = useRef(codeActive);
   codeActiveRef.current = codeActive;
-  const [meetingActive, setMeetingActive] = useState(false);
   const [fileTreeRefreshKey, setFileTreeRefreshKey] = useState(0);
   // +1 after each finished iteration (LLM call done, token usage persisted) to drive the stats bar refresh
   const [statsTick, setStatsTick] = useState(0);
@@ -318,7 +354,7 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
    * The single entry point for changing the Work tab. Leaving the Documents tab
    * unmounts CodePanel, which drops every open buffer: while the editor is dirty
    * the change waits for a confirmation and Cancel keeps both the tab and the
-   * buffer. The tab bar, the agent timeline, "Start meeting", opening a document
+   * buffer. The tab bar, the agent timeline, opening a document
    * and a hash route all come through here; a clean editor switches straight
    * away. Answers false while the confirmation is pending, so App can hold the
    * route (and its hash) until the user decides.
@@ -359,11 +395,6 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
     if (tab) handleWorkTabClick(tab);
     onViewChange("work");
   }, [onViewChange, handleWorkTabClick]);
-
-  const handleStartMeeting = useCallback(() => {
-    setMeetingActive(true);
-    openWork("meeting");
-  }, [openWork]);
 
   // What the agent is told about the Work page with each prompt: the open
   // file's kind on the Documents tab, otherwise the tab itself.
@@ -1961,8 +1992,19 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
       {mode === "work" ? (
         /* ── WORK MODE ───────────────────────────────────────── */
         <>
-          {/* AI Chat — left sidebar (350px) */}
-          <div className={cn("w-[350px] shrink-0 min-h-0 overflow-hidden border-r border-[var(--border)] flex-col md:flex", mobileWorkChat ? "flex max-md:flex-1 max-md:w-0" : "hidden")}>
+          {/* AI Chat — left sidebar, resizable (drag its right edge) */}
+          <div
+            style={{ "--work-chat-w": `${workChatWidth}px` } as React.CSSProperties}
+            className={cn("relative md:w-[var(--work-chat-w)] shrink-0 min-h-0 overflow-hidden border-r border-[var(--border)] flex-col md:flex", mobileWorkChat ? "flex max-md:flex-1 max-md:w-0" : "hidden")}
+          >
+            <div
+              className="hidden md:block absolute right-0 inset-y-0 w-2 z-10 cursor-col-resize select-none group"
+              onMouseDown={handleWorkChatResizeStart}
+              title={"Drag to resize the chat"}
+              aria-label={"Resize the chat"}
+            >
+              <div className="absolute inset-y-0 right-0 w-[2px] bg-transparent group-hover:bg-[var(--accent)] group-active:bg-[var(--accent)] transition-colors" />
+            </div>
             <div className="flex-1 min-h-0 flex flex-col">
               {activeSession ? (
                 <>
@@ -2069,9 +2111,6 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
                     >
                       {tab.icon}
                       {tab.label}
-                      {tab.id === "meeting" && meetingActive && (
-                        <span aria-label="Meeting in progress" className="w-1.5 h-1.5 rounded-full bg-[var(--danger)]" />
-                      )}
                     </button>
                   );
                 })}
@@ -2092,18 +2131,6 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
                     className="p-1 rounded text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] transition-colors"
                   >
                     <X size={14} />
-                  </button>
-                </>
-              )}
-              {workTab === "meeting" && meetingActive && (
-                <>
-                  <div className="w-px h-4 mx-1 bg-[var(--border)]" />
-                  <button
-                    onClick={() => setMeetingActive(false)}
-                    className="flex items-center gap-1 px-2 py-1 rounded text-[11px] text-[var(--text-tertiary)] hover:text-[var(--danger)] hover:bg-[var(--danger-bg)] transition-colors"
-                  >
-                    <X size={13} />
-                    {"Close meeting"}
                   </button>
                 </>
               )}
@@ -2153,32 +2180,6 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
                   />
                 )}
                 {workTab === "calendar" && <CalendarPage />}
-                {/* Stays mounted while the meeting runs, so switching tabs does not end it. */}
-                {meetingActive && activeSession && (
-                  <div className={cn("h-full", workTab !== "meeting" && "hidden")}>
-                    <MeetingPanel
-                      sessionId={activeSession.session_id}
-                      onPrompt={(text) => {
-                        setMessages((prev) => [...prev, { id: `u-${Date.now()}`, role: "user", content: text }]);
-                        setSending(true);
-                        sessionsApi.sendPrompt(activeSession.session_id, text, selectedModel, undefined, effectiveAgent, activeEffort, selectedProvider ?? undefined, currentDocPath || undefined)
-                          .catch(() => setSending(false));
-                      }}
-                    />
-                  </div>
-                )}
-                {workTab === "meeting" && !(meetingActive && activeSession) && (
-                  <div className="h-full flex items-center justify-center text-[var(--text-tertiary)]">
-                    <div className="text-center">
-                      <Mic size={32} className="mx-auto mb-3 opacity-30" />
-                      {activeSession ? (
-                        <Button size="sm" onClick={handleStartMeeting}>{"Start meeting"}</Button>
-                      ) : (
-                        <p className="text-sm">{"Start or open a conversation to hold a meeting."}</p>
-                      )}
-                    </div>
-                  </div>
-                )}
                 {workTab === "documents" && (
                   <>
                     {/* Kept mounted (just hidden) while a document is shown, so its

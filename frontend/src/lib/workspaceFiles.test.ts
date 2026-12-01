@@ -71,7 +71,7 @@ describe("workspaceFiles", () => {
 
   it("asks before a dirty editor is unmounted by a Work tab switch", () => {
     // Documents hosts the editor: any other tab unmounts it and drops the buffers.
-    for (const nextTab of ["timeline", "calendar", "browser", "meeting"]) {
+    for (const nextTab of ["timeline", "calendar", "browser"]) {
       expect(needsDiscardConfirmForWorkTabSwitch({ currentTab: "documents", nextTab, codeDirty: true, markdownDirty: false })).toBe(true);
     }
     // Clicking the tab you are already on changes nothing.
@@ -83,7 +83,7 @@ describe("workspaceFiles", () => {
   });
 
   it("does not ask for Work tab switches that do not leave Documents", () => {
-    for (const currentTab of ["timeline", "calendar", "browser", "meeting"]) {
+    for (const currentTab of ["timeline", "calendar", "browser"]) {
       expect(needsDiscardConfirmForWorkTabSwitch({ currentTab, nextTab: "documents", codeDirty: true, markdownDirty: false })).toBe(false);
     }
   });

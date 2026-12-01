@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Chat and Work are separate top-level pages; Browser, Meeting, Calendar and
+// Chat and Work are separate top-level pages; Browser, Calendar, Timeline and
 // documents are tabs of Work. Old #/browser and #/calendar links must still land there.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -25,8 +25,10 @@ describe("routeFromHash", () => {
   });
 
   it("opens a Work tab", () => {
-    expect(at("#/work/meeting")).toEqual({ page: "work", tab: "meeting" });
+    expect(at("#/work/calendar")).toEqual({ page: "work", tab: "calendar" });
     expect(at("#/work/nonsense")).toEqual({ page: "work", tab: undefined });
+    // The Meeting tab was removed: old links land on Work's default tab.
+    expect(at("#/work/meeting")).toEqual({ page: "work", tab: undefined });
   });
 
   it("sends the old browser and calendar pages to their Work tabs", () => {

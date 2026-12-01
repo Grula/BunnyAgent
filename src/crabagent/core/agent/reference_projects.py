@@ -15,11 +15,111 @@ from __future__ import annotations
 
 import json
 import os
+import re
+import shlex
 from pathlib import Path
 from typing import Any
 
 MAX_REFERENCES = 5
 SECTION_HEADING = "## Reference projects (read-only)"
+
+# Shell commands allowed on a reference project: every part of the command must be one
+# of these programs, with nothing that can write. Running the project's own code
+# (python, npm, make, pytest) is left out on purpose: it writes caches into it.
+_READ_ONLY_PROGRAMS = frozenset(
+    {
+        "ls",
+        "find",
+        "cat",
+        "head",
+        "tail",
+        "wc",
+        "grep",
+        "egrep",
+        "fgrep",
+        "rg",
+        "tree",
+        "file",
+        "stat",
+        "du",
+        "sort",
+        "uniq",
+        "cut",
+        "nl",
+        "diff",
+        "cmp",
+        "md5sum",
+        "sha256sum",
+        "cd",
+        "pwd",
+        "echo",
+        "basename",
+        "dirname",
+        "realpath",
+        "readlink",
+    }
+)
+_READ_ONLY_GIT = frozenset(
+    {
+        "log",
+        "show",
+        "diff",
+        "status",
+        "blame",
+        "ls-files",
+        "ls-tree",
+        "grep",
+        "rev-parse",
+        "describe",
+        "shortlog",
+        "cat-file",
+    }
+)
+_GIT_OPTIONS_WITH_VALUE = frozenset({"-C", "-c", "--git-dir", "--work-tree"})
+_UNSAFE_FIND_ACTIONS = frozenset(
+    {"-exec", "-execdir", "-ok", "-okdir", "-delete", "-fprint", "-fprint0", "-fprintf", "-fls"}
+)
+_HARMLESS_REDIRECTS = re.compile(r"\d?>\s*/dev/null(?![\w/.-])|\d?>&\d")
+_COMMAND_SEPARATORS = re.compile(r"\|\||&&|;|\||\n")
+_ENV_ASSIGNMENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
+
+
+def is_read_only_command(command: str) -> bool:
+    """Whether a shell command can only read: known read-only programs, no writing redirects,
+    no command substitution, no find -exec/-delete. Unsure means no."""
+    text = _HARMLESS_REDIRECTS.sub(" ", command)
+    if any(marker in text for marker in (">", "`", "$(", "<(", "<<")):
+        return False
+    for segment in _COMMAND_SEPARATORS.split(text):
+        try:
+            words = shlex.split(segment)
+        except ValueError:
+            return False
+        while words and _ENV_ASSIGNMENT.match(words[0]):
+            words.pop(0)
+        words = [word for word in words if word != "&"]
+        if not words:
+            continue
+        program = Path(words[0]).name
+        if program == "git":
+            rest, subcommand = iter(words[1:]), ""
+            for word in rest:
+                if word in _GIT_OPTIONS_WITH_VALUE:
+                    next(rest, None)
+                elif not word.startswith("-"):
+                    subcommand = word
+                    break
+            if subcommand not in _READ_ONLY_GIT:
+                return False
+            continue
+        if program not in _READ_ONLY_PROGRAMS:
+            return False
+        if program == "find" and _UNSAFE_FIND_ACTIONS.intersection(words):
+            return False
+        if program == "sort" and any(word == "-o" or word.startswith("--output") for word in words):
+            return False
+    return True
+
 
 # Tools that create or change files, and the arguments that hold the target path.
 _WRITE_PATH_ARGS: dict[str, tuple[str, ...]] = {
@@ -134,18 +234,20 @@ def write_refusal(tool_name: str, arguments: dict[str, Any], context: Any) -> st
             return f"Error: {target} is in the reference project {reference}. {hint} Make changes in the workspace."
 
     if tool_name in _COMMAND_DIR_ARGS:
+        command = arguments.get("command")
+        read_only = tool_name == "bash" and isinstance(command, str) and is_read_only_command(command)
+        shell_hint = (
+            "Only read-only commands may touch them (ls, find, cat, head, grep, git log/show/diff, ...; "
+            "no redirects, no -exec, nothing that runs their code)."
+        )
         folder = _resolve(arguments.get(_COMMAND_DIR_ARGS[tool_name]), workspace)
         reference = reference_containing(folder, context) if folder else None
-        if reference:
-            return f"Error: {tool_name} can't run inside the reference project {reference}. {hint}"
-        command = arguments.get("command")
-        if tool_name == "bash" and isinstance(command, str):
+        if reference and not read_only:
+            return f"Error: {tool_name} can't run this inside the reference project {reference}. {shell_hint} {hint}"
+        if tool_name == "bash" and isinstance(command, str) and not read_only:
             for reference in references:
                 if _mentions(command, reference, workspace):
-                    return (
-                        f"Error: this command touches the reference project {reference}, and bash is not "
-                        f"used on reference projects. {hint}"
-                    )
+                    return f"Error: this command could change the reference project {reference}. {shell_hint} {hint}"
     return None
 
 
@@ -174,8 +276,9 @@ def prompt_section(context: Any) -> str:
         f"{SECTION_HEADING}\n\n"
         "The user attached these projects so you can learn from them for the work in this workspace:\n"
         f"{listed}\n\n"
-        '- Read them with read, grep and glob (absolute paths) and code_search(project="<path>"). '
-        "Never change them: writes, edits and shell commands that touch them are refused.\n"
+        '- Read them with read, grep and glob (absolute paths) and code_search(project="<path>"); '
+        "in the shell only read-only commands (ls, find, cat, git log/show/diff). Never change them: "
+        "writes, edits and commands that could change them, run their code or their tests are refused.\n"
         "- When the task builds on them, study them before changing anything here. Ask concrete "
         "questions (how one of them does X, in which files) instead of reading everything; if you can "
         "delegate, give each project to a scout in parallel with those questions.\n"
