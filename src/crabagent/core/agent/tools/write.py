@@ -18,8 +18,10 @@ def _previous_text(path) -> str | None:
     name="write",
     description=(
         "Write content to a file. Creates parent directories if needed. "
-        "Overwrites existing files. Both file_path and content are required "
-        "and must be non-empty. For a file that already exists, prefer edit "
+        "Overwrites existing files. Both file_path and content are required. "
+        "content may be empty only to create a new empty file (such as an "
+        "empty __init__.py); an existing file is never overwritten with "
+        "empty content. For a file that already exists, prefer edit "
         "to change part of it: write replaces the whole file and silently "
         "discards anything not included in the new content. Use write for "
         "new files or intentional full rewrites. Overwriting an existing file "
@@ -34,7 +36,10 @@ def _previous_text(path) -> str | None:
             },
             "content": {
                 "type": "string",
-                "description": "The full text content to write to the file. Must be a non-empty string.",
+                "description": (
+                    "The full text content to write to the file. An empty string is accepted "
+                    "only when the file does not exist yet."
+                ),
             },
         },
         "required": ["file_path", "content"],
@@ -44,8 +49,8 @@ def _previous_text(path) -> str | None:
 def write_file(file_path: str, content: str, context=None) -> str:
     if not file_path or not file_path.strip():
         return "Error: file_path is required and must be a non-empty path"
-    if not content:
-        return "Error: content is required and must be a non-empty string"
+    if content is None:
+        return "Error: content is required"
 
     path, error = resolve_tool_path(file_path, context)
     if error:
@@ -55,6 +60,13 @@ def write_file(file_path: str, content: str, context=None) -> str:
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         with file_lock(path):
+            # Empty content can only create a file: over an existing one it is far more
+            # likely a cut-off tool call than an intended wipe.
+            if not content and path.exists():
+                return (
+                    f"Error: content is empty and {file_path} already exists; refusing to "
+                    "replace it with nothing. Pass the full new content, or edit the file."
+                )
             if tracker is not None:
                 refusal = tracker.check(path, file_path, action="overwriting")
                 if refusal:

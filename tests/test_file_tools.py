@@ -27,10 +27,31 @@ def test_write_file_rejects_empty_path(tmp_path: Path):
     assert "file_path is required" in result
 
 
-def test_write_file_rejects_empty_content(tmp_path: Path):
+def test_write_file_rejects_missing_content(tmp_path: Path):
     context = AgentContext(workspace=tmp_path)
-    result = write_file("a.txt", "", context=context)
+    result = write_file("a.txt", None, context=context)  # type: ignore[arg-type]
     assert "content is required" in result
+    assert not (tmp_path / "a.txt").exists()
+
+
+def test_write_file_creates_new_empty_file(tmp_path: Path):
+    context = AgentContext(workspace=tmp_path)
+    result = write_file("pkg/__init__.py", "", context=context)
+
+    assert "Successfully wrote 0 bytes" in result
+    assert (tmp_path / "pkg" / "__init__.py").read_text(encoding="utf-8") == ""
+
+
+def test_write_file_refuses_to_empty_existing_file(tmp_path: Path):
+    target = tmp_path / "a.txt"
+    target.write_text("keep me", encoding="utf-8")
+    context = AgentContext(workspace=tmp_path)
+
+    result = write_file("a.txt", "", context=context)
+
+    assert result.startswith("Error:")
+    assert "already exists" in result
+    assert target.read_text(encoding="utf-8") == "keep me"
 
 
 def test_write_file_creates_nested_dirs(tmp_path: Path):
