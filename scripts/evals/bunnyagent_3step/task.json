@@ -47,9 +47,7 @@
         "-p",
         "no:cacheprovider",
         "-n",
-        "auto",
-        "--deselect",
-        "tests/test_semantic_summary_real_provider.py"
+        "auto"
       ],
       "env": {
         "PYTHONPATH": "src"

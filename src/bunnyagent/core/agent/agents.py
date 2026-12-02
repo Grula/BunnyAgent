@@ -135,9 +135,6 @@ _TEAM_PROMPT_TOOL_LINES: tuple[str, ...] = (
     '`delegate_parallel(tasks)`: Run multiple independent agent tasks simultaneously (no ordering)',
     '`handoff_to(agent_name, context_summary)`: Hand off work to another agent with context',
     '`run_pipeline(steps)`: Multi-step workflow with dependencies. Every step sets depends_on ([] to start at once); a coder waiting for tests or a review waiting for code must depend on them.',
-    '`delegate_background(agent_name, task)`: Start a sub-agent in the background and keep working; collect it '
-    'with `background_status` / `background_wait`. Background agents get no tools except an optional `read` and '
-    'stop after 5 minutes, so use them for drafting or reasoning, not research or edits.',
 )
 
 # Shared-workspace bullet lines, in display order.
@@ -992,6 +989,15 @@ async def spawn_sub_agent(
     background: bool = False,
     structured_result: bool = False,
 ) -> str | BackgroundAgentResult:
+    """Run *agent_name* on *task* as a sub-agent of *parent_context* and return its report.
+
+    ``background=True`` runs it with no one to ask: tools that would ask for
+    confirmation are left out; it isn't listed among the running sub-agents and
+    writes nothing into the parent's chat, shared memory or task records; the
+    result comes back as a :class:`BackgroundAgentResult`. Nothing calls it
+    that way since the old no-tools background delegation was removed (2026-12);
+    it is kept as the base for background sub-agents with tools.
+    """
     from bunnyagent.core.agent.context import AgentContext
     from bunnyagent.core.agent.loop import run_agent
     from bunnyagent.core.agent.tools.registry import ToolRegistry, resolve_permission

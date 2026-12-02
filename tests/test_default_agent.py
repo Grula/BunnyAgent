@@ -369,7 +369,7 @@ def test_coding_workers_get_a_trimmed_toolset():
     # definition was sent on every request.
     for name in ("coder", "tester"):
         perms = next(a for a in db.DEFAULT_AGENTS if a["name"] == name)["tool_permissions"]
-        for tool in ("collab_browser_open", "background_wait", "delegate_background", "office_read",
+        for tool in ("collab_browser_open", "office_read",
                      "spreadsheet_read", "memory_save", "memory_recall", "tool_search"):
             assert perms.get(tool) == "deny", (name, tool)
         assert perms["read"] == perms["edit"] == perms["bash"] == "auto"
@@ -428,7 +428,7 @@ def test_engineer_is_a_solo_fast_path():
             "code_search", "switch_agent"} <= tools
     # Solo: it can't fan out to the team, and has no browser or office tools.
     assert not tools & {"delegate_task", "delegate_parallel", "run_pipeline", "handoff_to", "plan_task",
-                        "delegate_background", "collab_browser_open", "office_read"}
+                        "collab_browser_open", "office_read"}
     perms = engineer["tool_permissions"]
     assert perms["edit"] == perms["bash"] == perms["run_tests"] == perms["diagnostics"] == "auto"
     goal = engineer["goal"]

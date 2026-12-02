@@ -112,7 +112,6 @@ interface Props {
   workTab: WorkTab;
   onWorkTabChange: (tab: WorkTab) => void;
   onActiveSessionChange?: (sessionId: string | null) => void;
-  onActiveBranchChange?: (branch: string) => void;
   /**
    * Filled with this page's leave-work guard. The nav bar lives above the page,
    * so going from Work to any other page asks the page first: with unsaved
@@ -143,7 +142,7 @@ const STARTER_PROMPTS = [
   { icon: <MessageSquare size={14} />, label: "Write a doc", prompt: "Write a document about " },
 ];
 
-export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange, onActiveSessionChange, onActiveBranchChange, leaveWorkGuardRef, workTabGuardRef }: Props) {
+export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange, onActiveSessionChange, leaveWorkGuardRef, workTabGuardRef }: Props) {
   const mode = view;
   const [workspace, setWorkspace] = useState<string>("");
   const [goal, setGoal] = useState<GoalData | null>(null);
@@ -927,10 +926,6 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
   }, [currentDocPath, guardDocClose, openDocs, docState?.filePath, codeStarted, lastCodePath, activateDoc]);
 
   // Sync active session ID to parent (for NavBar language switcher reset)
-  useEffect(() => {
-    onActiveBranchChange?.(activeBranch);
-  }, [activeBranch, onActiveBranchChange]);
-
   useEffect(() => {
     onActiveSessionChange?.(activeSession?.session_id || null);
   }, [activeSession?.session_id, onActiveSessionChange]);

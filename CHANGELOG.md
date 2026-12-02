@@ -40,6 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 - **Meeting**: the Work tab, the `meeting_process` agent tool, `/api/meeting` and `core/meeting/`. The `meeting_sessions` table is dropped on startup; back it up first if you want to keep saved meetings.
+- **Background delegation** (added in 0.18.1): `delegate_background` and the `background_*` / `background_group_*` tools, the background-tasks panel in the chat (desktop and mobile), `/api/sessions/{id}/background-tasks`, semantic summaries of background groups, and the model-council skill's background variant. Background agents had no tools apart from an optional `read`, so they could only draft or reason. Their seven `background_*` tables are dropped on startup, and saved agent permissions for the removed tools (and Meeting's `meeting_process`) are cleared. The full test suite no longer needs `--deselect tests/test_semantic_summary_real_provider.py`.
 
 ## [0.18.1] — Asynchronous Sub-Agent Teams (2026-11-12)
 

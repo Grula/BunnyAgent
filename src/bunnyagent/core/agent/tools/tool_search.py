@@ -135,16 +135,6 @@ GROUPS: tuple[ToolGroup, ...] = (
         ),
     ),
     ToolGroup(
-        name="background_agents",
-        summary="run sub-agents in the background and collect their results later",
-        tools=(
-            "delegate_background", "background_list", "background_status", "background_wait",
-            "background_cancel", "background_group_start", "background_group_status",
-            "background_group_wait", "background_group_cancel",
-        ),
-        keywords=("background agent", "background agents", "background group"),
-    ),
-    ToolGroup(
         name="memory_admin",
         summary="list, replace and delete saved memories",
         tools=("memory_replace", "memory_list", "memory_forget"),

@@ -44,101 +44,6 @@ class ProviderConfig(Base):
     updated_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 
 
-class BackgroundDelegation(Base):
-    __tablename__ = "background_delegations"
-
-    id: Mapped[str] = mapped_column(String(32), primary_key=True)
-    user_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
-    session_id: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
-    branch_id: Mapped[str] = mapped_column(String(32), nullable=False)
-    agent_name: Mapped[str] = mapped_column(String(100), nullable=False)
-    task: Mapped[str] = mapped_column(Text, nullable=False)
-    status: Mapped[str] = mapped_column(String(20), nullable=False)
-    result: Mapped[str] = mapped_column(Text, default="")
-    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=utcnow)
-    updated_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
-
-
-class BackgroundGroup(Base):
-    __tablename__ = "background_groups"
-
-    id: Mapped[str] = mapped_column(String(32), primary_key=True)
-    user_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
-    session_id: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
-    branch_id: Mapped[str] = mapped_column(String(32), nullable=False)
-    status: Mapped[str] = mapped_column(String(20), nullable=False)
-    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=utcnow)
-    updated_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
-
-
-class BackgroundDelivery(Base):
-    """Opt-in UI-only outbox record and durable acknowledgement."""
-    __tablename__ = "background_deliveries"
-    group_id: Mapped[str] = mapped_column(String(32), primary_key=True)
-    user_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
-    session_id: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
-    branch_id: Mapped[str] = mapped_column(String(32), nullable=False)
-    status: Mapped[str] = mapped_column(String(20), nullable=False)
-    terminal_status: Mapped[str] = mapped_column(String(20), nullable=False, default="")
-    acknowledged_at: Mapped[datetime.datetime | None] = mapped_column(DateTime, nullable=True)
-    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=utcnow)
-
-
-class BackgroundGroupSummary(Base):
-    """Opt-in summary stored separately from conversation messages."""
-    __tablename__ = "background_group_summaries"
-    group_id: Mapped[str] = mapped_column(String(32), primary_key=True)
-    status: Mapped[str] = mapped_column(String(20), nullable=False)
-    text: Mapped[str] = mapped_column(Text, nullable=False, default="")
-
-
-class BackgroundSemanticSummary(Base):
-    """A frozen, explicitly authorized semantic summary request."""
-    __tablename__ = "background_semantic_summaries"
-    group_id: Mapped[str] = mapped_column(String(32), primary_key=True)
-    status: Mapped[str] = mapped_column(String(20), nullable=False)
-    snapshot: Mapped[str] = mapped_column(Text, nullable=False)
-    text: Mapped[str] = mapped_column(Text, nullable=False, default="")
-    run_id: Mapped[str] = mapped_column(String(32), nullable=False)
-
-
-class BackgroundStartCommand(Base):
-    """Durable start request forwarded to whichever process owns the executor.
-
-    Payloads carry only non-secret execution parameters (workspace path, model
-    and provider names, agent name, task text, allowed tools); API keys
-    are re-resolved from the provider store by the executing process.
-    """
-    __tablename__ = "background_start_commands"
-
-    id: Mapped[str] = mapped_column(String(32), primary_key=True)
-    kind: Mapped[str] = mapped_column(String(20), nullable=False)
-    record_id: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
-    user_id: Mapped[int] = mapped_column(Integer, nullable=False)
-    session_id: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
-    branch_id: Mapped[str] = mapped_column(String(32), nullable=False)
-    payload: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
-    status: Mapped[str] = mapped_column(String(20), nullable=False)
-    note: Mapped[str] = mapped_column(Text, nullable=False, default="")
-    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=utcnow)
-    updated_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
-
-
-class BackgroundGroupStep(Base):
-    __tablename__ = "background_group_steps"
-
-    group_id: Mapped[str] = mapped_column(String(32), primary_key=True)
-    step_id: Mapped[str] = mapped_column(String(100), primary_key=True)
-    agent_name: Mapped[str] = mapped_column(String(100), nullable=False)
-    task: Mapped[str] = mapped_column(Text, nullable=False)
-    depends_on: Mapped[list] = mapped_column(JSON, nullable=False)
-    allowed_tools: Mapped[list] = mapped_column(JSON, nullable=False)
-    status: Mapped[str] = mapped_column(String(20), nullable=False)
-    job_id: Mapped[str] = mapped_column(String(32), default="")
-    result: Mapped[str] = mapped_column(Text, default="")
-    updated_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
-
-
 class User(Base):
     __tablename__ = "users"
 
@@ -947,6 +852,39 @@ async def drop_column_if_exists(conn, table: str, column: str) -> bool:
     return True
 
 
+# Tables of background delegation, removed in 2026-12; init_db drops them.
+_REMOVED_BACKGROUND_TABLES = (
+    "background_delegations", "background_groups", "background_deliveries", "background_group_summaries",
+    "background_semantic_summaries", "background_start_commands", "background_group_steps",
+)
+
+# Tools that were removed. Saved agent profiles would keep their permission entries
+# forever, so init_db strips them (_strip_removed_tool_permissions).
+_REMOVED_TOOLS = (
+    "meeting_process",  # Meeting, 2026-12
+    # Background delegation, 2026-12
+    "delegate_background", "background_list", "background_status", "background_wait", "background_cancel",
+    "background_group_start", "background_group_status", "background_group_wait", "background_group_cancel",
+)
+
+
+async def _strip_removed_tool_permissions() -> None:
+    import json as _json
+
+    from sqlalchemy import select
+
+    async with async_session_factory() as db:
+        for profile in (await db.execute(select(AgentProfile))).scalars():
+            try:
+                perms = _json.loads(profile.tool_permissions or "{}")
+            except ValueError:
+                continue
+            if isinstance(perms, dict) and any(tool in perms for tool in _REMOVED_TOOLS):
+                kept = {tool: value for tool, value in perms.items() if tool not in _REMOVED_TOOLS}
+                profile.tool_permissions = _json.dumps(kept)
+        await db.commit()
+
+
 async def init_db() -> None:
     _ensure_workspace_dirs()
     _migrate_db_to_home()
@@ -1177,6 +1115,9 @@ async def init_db() -> None:
 
         # The Meeting feature was removed (2026-12): drop its table and its indexes.
         await conn.execute(text("DROP TABLE IF EXISTS meeting_sessions"))
+        # So was background delegation (delegate_background, background groups; 2026-12).
+        for table in _REMOVED_BACKGROUND_TABLES:
+            await conn.execute(text(f"DROP TABLE IF EXISTS {table}"))
 
     from bunnyagent.core.provider_store import migrate_plaintext_keys
 
@@ -1195,6 +1136,7 @@ async def init_db() -> None:
     await _ensure_default_admin()
     await _ensure_default_agents()
     await _ensure_default_permissions_profile()
+    await _strip_removed_tool_permissions()
 
     try:
         migrated = await migrate_task_records_to_agent_runs()
@@ -1267,14 +1209,10 @@ _ORGANISER_AND_ADMIN_TOOLS = (
 
 # Tools a coding worker (coder, tester) never uses, measured over the team's
 # runs: each one only adds definitions to every request. Browser checks belong
-# to ui_checker; orchestration (background jobs) to the architect.
-_BACKGROUND_TOOLS = (
-    "delegate_background", "background_list", "background_status", "background_wait", "background_cancel",
-    "background_group_start", "background_group_status", "background_group_wait", "background_group_cancel",
-)
+# to ui_checker.
 _OFFICE_READ_TOOLS = ("office_read", "office_query", "office_help", "spreadsheet_read", "spreadsheet_export")
 _NOT_FOR_CODING_WORKERS = (
-    _SHARED_BROWSER_TOOLS, _BACKGROUND_TOOLS, _OFFICE_READ_TOOLS, ("memory_save", "memory_recall", "tool_search"),
+    _SHARED_BROWSER_TOOLS, _OFFICE_READ_TOOLS, ("memory_save", "memory_recall", "tool_search"),
 )
 
 # The team a fresh install starts with: an architect who plans and delegates,
@@ -1345,7 +1283,6 @@ DEFAULT_AGENTS = [
             "delegate_parallel": "deny",
             "run_pipeline": "deny",
             "plan_task": "deny",
-            "delegate_background": "deny",
             "handoff_to": "deny",
         },
         "skills": ["docs-lookup", "web-research"],
@@ -1564,7 +1501,6 @@ DEFAULT_AGENTS = [
             "web_scrape": "deny",
             "browser": "deny",
             "plan_task": "deny",
-            "delegate_background": "deny",
         },
         "skills": [
             "plan",
@@ -1762,7 +1698,7 @@ DEFAULT_AGENTS = [
             "git_commit": "deny",
             "create_pull_request": "deny",
             **_deny(
-                *_NOT_FOR_THE_TEAM, _ORGANISER_AND_ADMIN_TOOLS, _BACKGROUND_TOOLS, _OFFICE_READ_TOOLS,
+                *_NOT_FOR_THE_TEAM, _ORGANISER_AND_ADMIN_TOOLS, _OFFICE_READ_TOOLS,
                 ("memory_save", "memory_recall", "tool_search", "diagnostics", "plan_update"),
             ),
             **{tool: "auto" for tool in _SHARED_BROWSER_TOOLS},

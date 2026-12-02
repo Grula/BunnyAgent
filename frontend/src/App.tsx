@@ -11,7 +11,6 @@ import { cn } from "./lib/cn";
 import { connectGlobalSSE } from "./api/monitor";
 import { toast } from "./components/ui/Toast";
 import { FtsStatusBar } from "./components/FtsStatusBar";
-import { BackgroundTasks } from "./components/BackgroundTasks";
 import { MobileConsole } from "./pages/mobile/MobileConsole";
 
 export type PageId = "chat" | "work" | "agents" | "memory" | "usage" | "settings";
@@ -172,7 +171,6 @@ function AuthenticatedApp({ onLogout }: { onLogout: () => void }) {
     () => routeFromHash()?.tab ?? readStored(WORK_TAB_STORAGE_KEY, workTabs) ?? "documents",
   );
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
-  const [activeBranch, setActiveBranch] = useState<string | undefined>();
   const [ftsStatus, setFtsStatus] = useState<FtsRebuild | null>(null);
   // ChatPage registers its leave-work guard here: the page stays mounted, but
   // the nav bar lives above it, so a move away from Work has to ask it first.
@@ -284,7 +282,6 @@ function AuthenticatedApp({ onLogout }: { onLogout: () => void }) {
   return (
     <div className="flex flex-col h-dvh overflow-hidden">
       <NavBar currentPage={page} onNavigate={handleNavigate} onLogout={onLogout} sessionId={activeSessionId} />
-      {isChatOrWork && activeSessionId && <BackgroundTasks key={`${activeSessionId}:${activeBranch}`} sessionId={activeSessionId} activeBranch={activeBranch} />}
       <div className="flex-1 relative overflow-hidden">
         {/* Chat and Work are two views of one ChatPage, so the conversation, the
             live event stream and open documents survive switching between them. */}
@@ -295,7 +292,6 @@ function AuthenticatedApp({ onLogout }: { onLogout: () => void }) {
             workTab={workTab}
             onWorkTabChange={setWorkTab}
             onActiveSessionChange={setActiveSessionId}
-            onActiveBranchChange={setActiveBranch}
             leaveWorkGuardRef={leaveWorkGuardRef}
             workTabGuardRef={workTabGuardRef}
           />

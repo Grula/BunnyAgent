@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 
 Interface = Literal["web", "terminal"]
 
-PROMPT_REVISION = 6
+PROMPT_REVISION = 7
 
 
 def _local_now() -> datetime:
