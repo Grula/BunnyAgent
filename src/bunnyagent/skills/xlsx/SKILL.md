@@ -1,22 +1,24 @@
 ---
 name: xlsx
-description: Create, edit, analyze and fix Excel workbooks (.xlsx/.xlsm/.csv) with live formulas, number formats, charts, pivots and financial-model conventions, then recalculate and check formula errors. Use whenever a spreadsheet is the input or deliverable (budget, model, tracker, CSV to Excel).
+description: Create, edit, analyze and fix Excel workbooks (.xlsx/.xlsm/.csv) with live formulas, number formats, charts, conditional formats and financial-model conventions, then recalculate and check formula errors. Use whenever a spreadsheet is the input or deliverable (budget, model, tracker, CSV to Excel).
 ---
 
 # Spreadsheets (.xlsx)
 
 Scripts and references below are relative to the skill directory shown when this skill loads.
 
-| Task | First choice | Fallback / bulk |
-|---|---|---|
-| Look at a workbook | `office_read` (text mode lists sheets, values and formula cells with computed results; `sheet`, `cols`, `offset` to page) | `pandas.read_excel`, openpyxl |
-| Build a sheet with formulas & formatting | `office_create` + `office_batch_edit` (formulas are evaluated on write) | openpyxl script ([references/openpyxl-recipes.md](references/openpyxl-recipes.md)) |
-| Load thousands of rows | `officecli import book.xlsx /Sheet1 --file data.csv --header` (bash) | pandas `to_excel`, then style with openpyxl |
-| Edit an existing model | locate with `office_query`, change with `office_edit` | openpyxl (keep formulas: never save a `data_only=True` workbook) |
-| Charts, pivots, validation, conditional formats | `office_edit` add `chart` / `pivottable` / `validation` / CF | openpyxl charts |
-| Check formulas | `python scripts/check_formulas.py book.xlsx` | `office_query('cell:contains("#REF!")', mode="selector")` |
+| Task | Use |
+|---|---|
+| Look at a workbook | `spreadsheet_read`: `overview` first (sheets, sizes, header row, fills, merged/hidden cells), then `mode="rows"` to page through rows; `formulas=true` shows each formula next to its last calculated value. Without the tool: openpyxl (two loads, see below) or `pandas.read_excel` |
+| Analyze a large sheet in code | `spreadsheet_export` (one sheet to CSV, formatting as extra columns), then pandas |
+| Build a sheet with formulas & formatting | openpyxl script ([references/openpyxl-recipes.md](references/openpyxl-recipes.md)) |
+| Load thousands of rows | pandas `to_excel` through `ExcelWriter(engine="openpyxl")`, then style with openpyxl |
+| Edit an existing model | openpyxl `load_workbook(path)` (keeps formulas), change only the target cells, save to a new file |
+| Charts, validation, conditional formats, Excel tables | openpyxl (recipes file); charts reference cell ranges and stay live |
+| Check formulas | `python scripts/check_formulas.py book.xlsx` (add `--recalc` when LibreOffice is installed) |
+| Look at it | `python scripts/render_to_images.py book.xlsx`, then `read` the PNGs (needs LibreOffice) |
 
-OfficeCLI property names and paths for Excel: [references/officecli-xlsx.md](references/officecli-xlsx.md). When unsure, `office_help(file_format="xlsx")` or bash `officecli help xlsx <element>` (e.g. `cell`, `chart`, `pivottable`).
+Not every agent has `spreadsheet_read` / `spreadsheet_export`; if they are not in your tool list, use openpyxl or pandas. openpyxl and pandas are not preinstalled: `pip install openpyxl pandas` (`check_formulas.py` needs openpyxl too). Old `.xls`: convert first with `soffice --headless --convert-to xlsx file.xls`.
 
 ## Requirements for every workbook you deliver
 
@@ -29,51 +31,34 @@ OfficeCLI property names and paths for Excel: [references/officecli-xlsx.md](ref
 
 ## Workflow
 
-1. **Understand the data and the ask.** `office_read` the input (or profile it with pandas). Note sheet names, header rows, units, blanks, merged cells, existing formulas.
+1. **Understand the data and the ask.** `spreadsheet_read` the input (or profile it with pandas). Note sheet names, header rows, units, blanks, merged cells, existing formulas.
 2. **Plan the layout** before writing cells: which tab holds inputs, calculations, outputs; where totals go; which cells are inputs. Guidance on structure and formula patterns: [references/workbook-design.md](references/workbook-design.md). Financial models: [references/financial-models.md](references/financial-models.md).
-3. **Write 2-3 representative formulas first** and confirm they return what you expect (`office_query` the cell, or `office_read`). A formula can evaluate cleanly and still point at the wrong row.
-4. **Build out** the rest in batches (`office_batch_edit`, ~20-60 commands per batch). Copy patterns consistently across rows/periods.
+3. **Write 2-3 representative formulas first** and check them: re-read the formula text against the cells it should reference, and with LibreOffice installed run `check_formulas.py --recalc --write-back` on a scratch copy and read the computed values. A formula can evaluate cleanly and still point at the wrong row.
+4. **Build out** the rest in loops so every row/period gets the same formula pattern.
 5. **Format**: number formats, widths, freeze panes, header style, input-cell color.
-6. **Verify** (next section), fix, re-verify.
+6. **Verify** (below), fix, re-verify.
 7. **Report**: output path, sheets created, key formulas/assumptions, anything unverified.
-
-## Building with the office tools
-
-```json
-[{"command":"set","path":"/Sheet1","props":{"name":"Model"}},
- {"command":"set","path":"/Model/A1","props":{"value":"Month","bold":"true"}},
- {"command":"set","path":"/Model/B1","props":{"value":"Revenue","bold":"true"}},
- {"command":"set","path":"/Model/A2","props":{"value":"2026-01-01","numFmt":"mmm-yy"}},
- {"command":"set","path":"/Model/B2","props":{"value":"42000","numFmt":"#,##0"}},
- {"command":"set","path":"/Model/B14","props":{"formula":"SUM(B2:B13)","numFmt":"#,##0","bold":"true"}},
- {"command":"set","path":"/Model/col[A]","props":{"width":"14"}},
- {"command":"set","path":"/Model","props":{"freeze":"A2"}}]
-```
-- Formulas go in `formula` **without** the leading `=`. Paths: `/Sheet/A1`, ranges `/Sheet/A1:C3`, `/Sheet/row[3]`, `/Sheet/col[B]`. Sheet names are case-sensitive.
-- Check exact prop spellings if a command fails (`numFmt` may also be accepted as `numberformat`; `office_help` lists the current names).
-- If `set` on an empty cell is rejected, `add` the cell first (`parent=/Sheet1`, `type=cell`, `props.ref=B2`).
-- OfficeCLI computes formula results when you write them. If you later change an input that other formulas depend on, re-`set` the dependent formulas (or recalc with LibreOffice) so stored results are not stale.
 
 ## Building with openpyxl / pandas
 
-Install on demand: `pip install openpyxl pandas`. Key facts (details and code in [references/openpyxl-recipes.md](references/openpyxl-recipes.md)):
-- openpyxl writes formula strings **without results**. Excel recalculates on open, but pandas, `data_only=True` readers, previewers and email clients show blanks until the file is recalculated (`check_formulas.py --recalc --write-back`, needs LibreOffice).
+Code for sheets, formats, tables, charts, validation, comments and print setup: [references/openpyxl-recipes.md](references/openpyxl-recipes.md). Key facts:
+- Formulas are strings with the leading `=`: `ws["B14"] = "=SUM(B2:B13)"`.
+- openpyxl writes formulas **without results**. Excel recalculates on open, but pandas, `data_only=True` readers, `spreadsheet_read`, previewers and email clients show blanks until the file is recalculated (`check_formulas.py --recalc --write-back`, needs LibreOffice).
 - `load_workbook(data_only=True)` returns cached values and **drops formulas** - never save that workbook over the original. Reading a model needs two loads: one for formulas, one for values.
 - `.xlsm`: `load_workbook(path, keep_vba=True)` or the macros are lost.
 - Merged cells: write only the top-left cell.
 - Cross-sheet references to names with spaces need quotes: `='Input Data'!B5`.
+- openpyxl cannot create pivot tables (it keeps existing ones); build summaries with `SUMIFS` / `COUNTIFS` formulas.
 - Functions newer than Excel 2010 must be stored with the `_xlfn.` prefix when written by openpyxl (`_xlfn.TEXTJOIN`, `_xlfn.IFS`, `_xlfn.SWITCH`, `_xlfn.MAXIFS`, `_xlfn.MINIFS`, `_xlfn.CONCAT`), or Excel shows `#NAME?`.
 - Avoid dynamic-array functions (`XLOOKUP`, `FILTER`, `SORT`, `UNIQUE`, `SEQUENCE`, `LET`, `LAMBDA`) unless the user is known to use current Excel only: older Excel, LibreOffice and most readers can't evaluate them, and library-written files lack spill metadata. Use `INDEX/MATCH`, `SUMIFS`, `SUMPRODUCT`, and do sorting/filtering/dedup in Python before writing.
 
 ## Verify before reporting done
 
-1. **Formula audit:** `python scripts/check_formulas.py out.xlsx` - error cells, formulas without cached values, compatibility problems, external links, row-pattern outliers (one hand-edited cell in a copied row), hardcoded numbers inside formulas. With LibreOffice installed add `--recalc` (checks a recalculated copy) and `--write-back` (stores the results in the file). Exit code 1 means error values exist.
-2. **Spot-check values:** `office_read` shows `cell: =FORMULA -> value` for formula cells. Recompute 2-3 key numbers independently (pandas or mental math). Check totals equal the sum of their parts, percentages are stored as fractions (0.15 displays as 15%), and signs are right.
-3. **Find errors by query:** `office_query('cell:contains("#DIV/0!")', mode="selector")` (repeat for `#REF!`, `#NAME?`, `#VALUE!`, `#N/A`).
-4. **Issues:** bash `officecli view out.xlsx issues` and `officecli validate out.xlsx` when the binary is reachable.
-5. **Look at it:** `office_render` (HTML with charts inline) - check for `####` (column too narrow), truncated headers, charts pointing at the right ranges, leftover placeholders (`TBD`, `xxx`, `{{...}}`). For print-like output, `python scripts/render_to_images.py out.xlsx` renders pages to PNG for `read`.
+1. **Formula audit:** `python scripts/check_formulas.py out.xlsx` - error cells by type, formulas without cached values, compatibility problems, external links, row-pattern outliers (one hand-edited cell in a copied row), hardcoded numbers inside formulas. With LibreOffice installed add `--recalc` (checks a recalculated copy) and `--write-back` (stores the results in the file). Exit code 1 means error values exist.
+2. **Spot-check values:** once the file has calculated values, read formula cells next to their results (`spreadsheet_read(mode="rows", formulas=true)`, or openpyxl `data_only=True`). Recompute 2-3 key numbers independently (pandas or mental math). Check totals equal the sum of their parts, percentages are stored as fractions (0.15 displays as 15%), and signs are right.
+3. **Look at it:** `python scripts/render_to_images.py out.xlsx` renders the printed pages to PNG for `read` - check for `####` (column too narrow), truncated headers, charts pointing at the right ranges, leftover placeholders (`TBD`, `xxx`, `{{...}}`). Without LibreOffice the script says so: skip this step and say the visual check was skipped.
 
-Never ship while the audit reports error cells. "No errors" proves formulas evaluate, not that they are right - the spot-checks in step 2 are what catch wrong ranges.
+Never ship while the audit reports error cells. "No errors" proves formulas evaluate, not that they are right - the spot-checks in step 2 are what catch wrong ranges. Without LibreOffice, formula results cannot be computed here: say in the report that Excel will calculate them on open and that the values were checked only by recomputing key numbers in Python.
 
 ## Financial model quick rules (unless the file or user says otherwise)
 
@@ -90,7 +75,7 @@ Full conventions, scenario selectors, sensitivity tables and checks: [references
 
 - Preserve leading zeros and long IDs as text (`dtype=str` in pandas; `@` number format).
 - Parse dates into real dates (not text) and apply a date format; keep the source's timezone semantics.
-- Large data: put raw data on its own sheet as an Excel table, summaries on a separate sheet referencing it with `SUMIFS`/pivot tables.
+- Large data: put raw data on its own sheet as an Excel table, summaries on a separate sheet referencing it with `SUMIFS` / `COUNTIFS` formulas.
 - Writing CSV back out: confirm delimiter, encoding (UTF-8 with BOM if the user opens it in Excel and it has non-ASCII text), and decimal separator.
 
 <!-- Adapted from Anthropic claude-code skills/xlsx/SKILL.md (Apache-2.0). Modified for BunnyAgent. -->

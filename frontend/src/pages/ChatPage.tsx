@@ -50,9 +50,7 @@ import BranchSelector from "../components/BranchSelector";
 import FileBrowser from "../components/FileBrowser";
 import NotificationBell from "../components/NotificationBell";
 import FloatingMenu from "../components/ui/FloatingMenu";
-import { ScheduledTaskPanel } from "../components/ScheduledTaskPanel";
 import TaskPanel from "../components/TaskPanel";
-import EmailPanel from "../components/EmailPanel";
 import SkillsPanel from "../components/SkillsPanel";
 import { AgentRunBoard } from "../components/AgentRunBoard";
 import { AgentTimeline } from "../components/AgentTimeline";
@@ -72,7 +70,6 @@ import { reasoningOptions, effectiveEffort } from "../lib/reasoningEffort";
 import { dbMessagesToChat } from "../lib/messageTransforms";
 import { planContinuationPrompt, planLabel, type PlanFile } from "../lib/planContinuation";
 import { getPlanFiles } from "../api/files";
-import { DocumentPanel, DocState } from "../components/DocumentPanel";
 import { CodePanel, promptFileContext, type CodePanelState, type ExternalFileChange } from "../components/CodePanel";
 import { DocTabs, type DocTab } from "../components/DocTabs";
 import type { CodeEditorHandle } from "../components/code-editor";
@@ -81,7 +78,6 @@ import { MarkdownPanel } from "../components/MarkdownPanel";
 import { ImagePanel } from "../components/ImagePanel";
 import BrowserPanel from "../components/BrowserPanel";
 import { SSEEvent } from "../api/events";
-import * as documentsApi from "../api/documents";
 import {
   closeDocDiscardPrompt,
   forgetDiscardedMarkdownEdits,
@@ -93,7 +89,6 @@ import {
   needsDiscardConfirmForLeaveWork,
   needsDiscardConfirmForSessionSwitch,
   needsDiscardConfirmForWorkTabSwitch,
-  needsOfficePreview,
   queuePendingPrompt,
   workspaceFileKind,
 } from "../lib/workspaceFiles";
@@ -192,7 +187,6 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
   }, [setSelectedModel]);
 
   // ── Document panel state (must be before useChatState) ─────────
-  const [docState, setDocState] = useState<DocState | null>(null);
   const [currentDocPath, setCurrentDocPath] = useState<string | null>(null);
   // ── Open editor bridge (Work → Documents) ────────────────────
   // Refs, not state: the prompt path reads them synchronously and a re-render
@@ -207,31 +201,6 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
   const fileChangeSeqRef = useRef(0);
 
   // ── Document panel width (resizable + persistent) ──────────────
-  // Layout: [SessionList 256px] [Chat flex-1] [DocPanel]
-  // We must keep chat area >= 380px so the drag handle is always reachable.
-  const DOC_PANEL_MIN = 360;
-  const DOC_PANEL_DEFAULT = 520;
-  const DOC_PANEL_STORAGE_KEY = "bunnyagent_doc_panel_width";
-  const SESSION_LIST_W = 256; // w-64 = 16rem = 256px
-  // The composer and stats bar fit on one row from about 512px; below that they wrap.
-  const CHAT_MIN_W = 460;
-
-  /** Dynamic max: viewport minus sidebar minus minimum chat width */
-  const docPanelMax = () => window.innerWidth - SESSION_LIST_W - CHAT_MIN_W;
-
-  const [docPanelWidth, setDocPanelWidth] = useState<number>(() => {
-    try {
-      const saved = localStorage.getItem(DOC_PANEL_STORAGE_KEY);
-      if (saved) {
-        const w = parseInt(saved, 10);
-        if (w >= DOC_PANEL_MIN && w <= docPanelMax()) return w;
-      }
-    } catch {}
-    return Math.min(DOC_PANEL_DEFAULT, docPanelMax());
-  });
-
-  const [docPanelMaximized, setDocPanelMaximized] = useState(false);
-
   // ── Work view chat column (resizable + persistent; full width on phones) ──
   const WORK_CHAT_MIN = 320;
   const WORK_CHAT_DEFAULT = 440;
@@ -274,7 +243,6 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
 
   // ── Work page state ────────────────────────────────────────────
   const [mobileWorkChat, setMobileWorkChat] = useState(false);
-  const [pendingHighlight, setPendingHighlight] = useState<{ path?: string; text?: string } | null>(null);
   // Documents open next to the code editor, in open order (markdown, prototype
   // HTML, office). The code editor keeps its own tabs; this list is only what
   // the tab strip adds beside the code chip. Both survive a document switch, so
@@ -318,8 +286,9 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
   const [pendingPrompt, setPendingPrompt] = useState<PendingPrompt | null>(null);
   // Kind of file open in the Documents tab. `image` keeps its own branch so the
   // office preview and the code editor are never asked to render one.
-  type WorkspaceType = "document" | "code" | "prototype" | "markdown" | "image";
-  const [workspaceType, setWorkspaceType] = useState<WorkspaceType>("document");
+  // "file": nothing open, or a file no panel renders.
+  type WorkspaceType = "file" | "code" | "prototype" | "markdown" | "image";
+  const [workspaceType, setWorkspaceType] = useState<WorkspaceType>("file");
   // The code editor is the visible panel: the active path is a code file. While
   // it is false CodePanel stays mounted but hidden behind the open document.
   // Read from the path, not from `workspaceType`: that state is filled by an
@@ -402,94 +371,6 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
   const promptWorkspaceType = mode === "work" ? (docsLikeTab ? workspaceType : workTab) : undefined;
   const promptWorkMode = mode === "work" && docsLikeTab;
 
-  const docPanelWidthRef = useRef(docPanelWidth);
-  docPanelWidthRef.current = docPanelWidth;
-
-  const handleDocPanelResizeStart = useCallback((e: React.MouseEvent) => {
-    e.preventDefault();
-    const startX = e.clientX;
-    const startWidth = docPanelWidthRef.current;
-
-    // Full-screen overlay to capture all mouse events (prevents iframe from stealing them)
-    const overlay = document.createElement("div");
-    overlay.style.cssText =
-      "position:fixed;inset:0;z-index:9999;cursor:col-resize;";
-    document.body.appendChild(overlay);
-
-    const handleMouseMove = (ev: MouseEvent) => {
-      const delta = startX - ev.clientX; // drag left → wider panel
-      const maxW = docPanelMax();
-      const newWidth = Math.min(maxW, Math.max(DOC_PANEL_MIN, startWidth + delta));
-      setDocPanelWidth(newWidth);
-    };
-
-    const handleMouseUp = () => {
-      document.removeEventListener("mousemove", handleMouseMove);
-      document.removeEventListener("mouseup", handleMouseUp);
-      overlay.remove();
-      setDocPanelWidth((w) => {
-        localStorage.setItem(DOC_PANEL_STORAGE_KEY, String(w));
-        return w;
-      });
-    };
-
-    document.addEventListener("mousemove", handleMouseMove);
-    document.addEventListener("mouseup", handleMouseUp);
-  }, []);
-
-  const handleDocEvent = useCallback((event: SSEEvent) => {
-    const { type, data } = event;
-    if (type === "doc_op_start") {
-      const file = (data.file as string) || "unknown";
-      setDocState({
-        fileName: file.split("/").pop() || file,
-        filePath: file,
-        busy: true,
-        previewHtml: null,
-        previewLoading: false,
-        previewError: null,
-        events: [{ message: `📄 ${data.operation as string} ${file}`, timestamp: Date.now(), status: "running" }],
-      });
-      // Show the Work page's Documents tab when the AI starts working on a document
-      openWork("documents");
-    } else if (type === "doc_op_delta") {
-      setDocState((prev) => {
-        if (!prev) return prev;
-        return {
-          ...prev,
-          busy: true,
-          events: [...prev.events, { message: data.message as string, timestamp: Date.now(), status: "running" }],
-        };
-      });
-      // Track element_path for highlight
-      if (data.element_path) {
-        setPendingHighlight({ path: data.element_path as string });
-      }
-    } else if (type === "doc_op_preview") {
-      setDocState((prev) => {
-        if (!prev) return prev;
-        return { ...prev, previewHtml: (data.html as string) || prev.previewHtml, previewLoading: false };
-      });
-    } else if (type === "doc_op_done") {
-      setDocState((prev) => {
-        if (!prev) return prev;
-        const ok = data.status === "ok";
-        // If we have a pending highlight from delta, keep it for the new preview
-        return {
-          ...prev,
-          busy: false,
-          previewLoading: false,
-          events: [
-            ...prev.events,
-            { message: (data.message as string) || (ok ? "✅ Complete" : "❌ Failed"), timestamp: Date.now(), status: ok ? "done" : "error" },
-          ],
-        };
-      });
-      // Refresh file tree to show new/modified files
-      setFileTreeRefreshKey((k) => k + 1);
-    }
-  }, [openWork]);
-
   const wrappedOnEvent = useCallback((event: SSEEvent) => {
     if (event.type === "iteration_end" || event.type === "sub_agent_end") {
       // That LLM call's token usage was just persisted — trigger a debounced stats bar refresh
@@ -522,12 +403,8 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
       // Completed or archived goals should not continue occupying the chat header.
       if (snapshot) setGoal(["complete", "cleared"].includes(snapshot.status) ? null : snapshot);
     }
-    if (event.type.startsWith("doc_op_")) {
-      handleDocEvent(event);
-    } else {
-      handleAgentRunBoardEvent(event);
-    }
-  }, [handleAgentRunBoardEvent, handleDocEvent]);
+    handleAgentRunBoardEvent(event);
+  }, [handleAgentRunBoardEvent]);
 
   // Stable (ref-only) callbacks: an inline arrow here would be fine too, but
   // these never need to re-render anything.
@@ -677,82 +554,31 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
     if (docsSessionRef.current === sessionId) return;
     docsSessionRef.current = sessionId;
     setOpenDocs([]);
-    setDocState(null);
     setCurrentDocPath(null);
     setCodeStarted(false);
     setLastCodePath(null);
-    setWorkspaceType("document");
+    setWorkspaceType("file");
     // The panels are gone with the previous chat's workspace: forget their dirt.
     markdownDirtyRef.current.clear();
   }, [activeSession?.session_id]);
 
   // ── Open a file from the tree into the Documents tab ──────────
-  const openDocInPanel = useCallback(async (path: string, name: string) => {
-    const ws = activeSession?.workspace || workspace || "";
+  const openDocInPanel = useCallback((path: string, name: string) => {
     // A code file becomes a tab in the code editor, which stays mounted (and
     // keeps every other code tab and buffer) while documents come and go.
     if (workspaceFileKind(name) === "code") {
       setCodeStarted(true);
       setLastCodePath(path);
       setCurrentDocPath(path);
-      setDocState(null);
       openWork("documents");
       return;
     }
-    // Every other kind is a document tab beside the code chip, in open order.
+    // Every other kind is a document tab beside the code chip, in open order,
+    // rendered by its own panel (Markdown, HTML, image).
     setOpenDocs((prev) => (prev.some((doc) => doc.path === path) ? prev : [...prev, { path, name }]));
-    // Markdown and HTML have their own panels: no Office preview request.
-    if (!needsOfficePreview(name)) {
-      setCurrentDocPath(path);
-      setDocState(null);
-      openWork("documents");
-      return;
-    }
-    setDocState({
-      fileName: name,
-      filePath: path,
-      busy: true,
-      previewHtml: null,
-      previewLoading: true,
-      previewError: null,
-      events: [{ message: `📄 Opening ${name}…`, timestamp: Date.now(), status: "running" }],
-      workspace: ws || undefined,
-    });
     setCurrentDocPath(path);
     openWork("documents");
-    let installTimer: ReturnType<typeof setTimeout> | null = null;
-    try {
-      const preview = await documentsApi.getPreview(path, ws, (status) => {
-        // Show install progress in preview error area
-        const pct = status.progress || 0;
-        const msg = status.message || "Installing...";
-        const progressMsg = `⏳ Installing OfficeCLI automatically... ${pct}%\n${msg}`;
-        setDocState((prev) => prev ? { ...prev, previewError: progressMsg, previewLoading: true } : prev);
-      });
-      if (installTimer) clearTimeout(installTimer);
-      setDocState((prev) => prev ? {
-        ...prev,
-        busy: false,
-        previewLoading: false,
-        previewHtml: preview.html,
-        previewError: null,
-        events: [...prev.events, { message: `✅ Opened ${name}`, timestamp: Date.now(), status: "done" }],
-      } : prev);
-    } catch (e: any) {
-      if (installTimer) clearTimeout(installTimer);
-      // If it was an install failure, show a more helpful message
-      const isInstallFail = e?.message?.includes("OfficeCLI");
-      setDocState((prev) => prev ? {
-        ...prev,
-        busy: false,
-        previewLoading: false,
-        previewError: isInstallFail
-          ? "❌ OfficeCLI installation failed. Install it manually:\nwinget install HaiYing.OfficeCLI\nor visit https://github.com/iOfficeAI/OfficeCLI/releases"
-          : (e?.message || "Failed to open document"),
-        events: [...prev.events, { message: `❌ Failed: ${e?.message || "Unknown error"}`, timestamp: Date.now(), status: "error" }],
-      } : prev);
-    }
-  }, [activeSession?.workspace, workspace, openWork]);
+  }, [openWork]);
 
   /**
    * Closing a document (its tab's X or its panel's X) drops the tab and unmounts
@@ -810,7 +636,7 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
    * one on screen — a dirty Markdown buffer confirms first.
    */
   const handleOpenDoc = useCallback((path: string, name: string) => {
-    guardDocSwitch(path, () => { void openDocInPanel(path, name); });
+    guardDocSwitch(path, () => openDocInPanel(path, name));
   }, [guardDocSwitch, openDocInPanel]);
 
   /** The tab strip: the code chip (once the editor started) then the documents. */
@@ -822,23 +648,10 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
     currentDocPath,
   });
 
-  /** Show an open document chip; an office preview reloads when another one is cached. */
-  const activateDoc = useCallback((path: string, name: string) => {
-    guardDocSwitch(path, () => {
-      if (needsOfficePreview(name)) {
-        // One office preview at a time: another document re-runs the load.
-        if (docState?.filePath === path) {
-          setCurrentDocPath(path);
-          return;
-        }
-        void openDocInPanel(path, name);
-        return;
-      }
-      // Markdown and HTML panels are keyed by path and cheap to remount.
-      setDocState(null);
-      setCurrentDocPath(path);
-    });
-  }, [docState?.filePath, guardDocSwitch, openDocInPanel]);
+  /** Show an open document chip. Its panel is keyed by path and cheap to remount. */
+  const activateDoc = useCallback((path: string) => {
+    guardDocSwitch(path, () => setCurrentDocPath(path));
+  }, [guardDocSwitch]);
 
   const handleSelectDocTab = useCallback((path: string) => {
     if (codeStarted && path === lastCodePath) {
@@ -848,7 +661,7 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
       return;
     }
     const doc = openDocs.find((item) => item.path === path);
-    if (doc) activateDoc(doc.path, doc.name);
+    if (doc) activateDoc(doc.path);
   }, [codeStarted, lastCodePath, openDocs, activateDoc, guardDocSwitch]);
 
   /**
@@ -864,8 +677,6 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
       setOpenDocs(openDocs.filter((doc) => doc.path !== path));
       // A closed panel is unmounted, so its dirty report is stale.
       markdownDirtyRef.current.delete(path);
-      // The cached office preview goes with its tab.
-      if (docState?.filePath === path) setDocState(null);
       if (codeActive || currentDocPath !== path) return;
       const fallback = fallbackAfterClose({
         openDocs,
@@ -874,16 +685,15 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
       });
       if (!fallback) {
         setCurrentDocPath(null);
-        setDocState(null);
         return;
       }
       if (fallback.kind === "code") {
         setCurrentDocPath(fallback.path);
         return;
       }
-      activateDoc(fallback.path, fallback.name);
+      activateDoc(fallback.path);
     });
-  }, [guardDocClose, openDocs, docState?.filePath, codeActive, currentDocPath, codeStarted, lastCodePath, activateDoc]);
+  }, [guardDocClose, openDocs, codeActive, currentDocPath, codeStarted, lastCodePath, activateDoc]);
 
   /**
    * A panel's own close button: drop its tab and hand the area to what the
@@ -893,18 +703,11 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
    */
   const closeActiveDoc = useCallback(() => {
     const closing = currentDocPath;
-    // An agent-started document can have a preview but no tab yet (docState
-    // only): there is nothing to fall back to, drop the preview.
-    if (!closing) {
-      setDocState(null);
-      return;
-    }
+    if (!closing) return;
     guardDocClose(closing, () => {
       setOpenDocs((prev) => prev.filter((doc) => doc.path !== closing));
       // The panel being closed is unmounted: forget its dirty report.
       markdownDirtyRef.current.delete(closing);
-      // Only the closed document's cached preview goes; a neighbour's can be reused.
-      if (docState?.filePath === closing) setDocState(null);
       const fallback = fallbackAfterClose({
         openDocs,
         closedPath: closing,
@@ -912,18 +715,15 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
       });
       if (!fallback) {
         setCurrentDocPath(null);
-        setDocState(null);
         return;
       }
       if (fallback.kind === "code") {
-        // The editor takes the area: no document preview belongs to it.
-        setDocState(null);
         setCurrentDocPath(fallback.path);
         return;
       }
-      activateDoc(fallback.path, fallback.name);
+      activateDoc(fallback.path);
     });
-  }, [currentDocPath, guardDocClose, openDocs, docState?.filePath, codeStarted, lastCodePath, activateDoc]);
+  }, [currentDocPath, guardDocClose, openDocs, codeStarted, lastCodePath, activateDoc]);
 
   // Sync active session ID to parent (for NavBar language switcher reset)
   useEffect(() => {
@@ -1056,7 +856,6 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
   const [compressionError, setCompressionError] = useState("");
   const [showMcpServers, setShowMcpServers] = useState(false);
   const [showTasks, setShowTasks] = useState(false);
-  const [showEmail, setShowEmail] = useState(false);
 
   useEffect(() => {
     if (!selectedModel || providerModels.length === 0) return;
@@ -1071,7 +870,6 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
     );
     setSelectedProvider(matchingProvider?.provider.name ?? null);
   }, [selectedModel, providerModels, selectedProvider]);
-  const [showScheduledTasks, setShowScheduledTasks] = useState(false);
   const [showSkills, setShowSkills] = useState(false);
   const [viewingSubAgent, setViewingSubAgent] = useState<string | null>(null);
   const [showDelegate, setShowDelegate] = useState(false);
@@ -1596,7 +1394,7 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
 
   // ── Workspace type detection ──────────────────────────────
   // Extension lists live in lib/workspaceFiles, shared with the file tree.
-  const detectWorkspaceType = (name: string): WorkspaceType => workspaceFileKind(name) ?? "document";
+  const detectWorkspaceType = (name: string): WorkspaceType => workspaceFileKind(name) ?? "file";
 
   useEffect(() => {
     if (currentDocPath) {
@@ -1604,27 +1402,6 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
       setWorkspaceType(type);
     }
   }, [currentDocPath]);
-
-  const handleAIEdit = useCallback((instruction: string, selectedText: string) => {
-    // Workspace context (file path, type) is already injected via workspace message.
-    // Only need to send the selected text + instruction.
-    if (!activeSession) return;
-    const text = selectedText
-      ? `Modify this content (original):\n\n> ${selectedText}\n\nChange request: ${instruction}`
-      : instruction;
-    if (text.trim() && !sending) {
-      setMessages((prev) => [...prev, { id: `u-${Date.now()}`, role: "user", content: text }]);
-      setSending(true);
-      sessionsApi.sendPrompt(
-        activeSession.session_id, text, selectedModel, undefined, effectiveAgent,
-        activeEffort, selectedProvider ?? undefined,
-        currentDocPath || undefined,
-        promptWorkspaceType,
-        promptWorkMode,
-      )
-        .catch(() => setSending(false));
-    }
-  }, [activeSession, selectedModel, effectiveAgent, activeEffort, selectedProvider, currentDocPath, promptWorkspaceType, promptWorkMode, sending, setMessages, setSending]);
 
   const completedTasks = agentRunBoardRuns.filter((t) => t.status === "done");
 
@@ -1959,8 +1736,6 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
           onOpenProviders={() => setShowProviders(true)}
           onOpenMcpServers={() => setShowMcpServers(true)}
           onOpenTasks={() => setShowTasks(true)}
-          onOpenEmail={() => setShowEmail(true)}
-          onOpenScheduledTasks={() => setShowScheduledTasks(true)}
           onOpenSkills={() => setShowSkills(true)}
           onQuickAction={handleQuickAction}
           mobileOpen={mobileSidebarOpen}
@@ -2111,25 +1886,6 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
                 })}
               </div>
 
-              {/* The office preview in the tab bar; hidden while the code editor
-                  takes the area (its state is kept for when the doc returns). */}
-              {workTab === "documents" && docState && !codeActive && (
-                <>
-                  <div className="w-px h-4 mx-1 bg-[var(--border)]" />
-                  <span className="min-w-0 text-[13px] font-medium truncate text-[var(--text-primary)]">
-                    {docState.fileName}
-                  </span>
-                  <button
-                    onClick={closeActiveDoc}
-                    title={"Close document"}
-                    aria-label={"Close document"}
-                    className="p-1 rounded text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] transition-colors"
-                  >
-                    <X size={14} />
-                  </button>
-                </>
-              )}
-
               <div className="flex-1 min-w-0" />
               <Button
                 size="icon"
@@ -2214,46 +1970,6 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
                         name={fileBaseName(currentDocPath)}
                         absolute={isAbsolutePath(currentDocPath)}
                         onClose={closeActiveDoc}
-                      />
-                    ) : docState ? (
-                      <DocumentPanel
-                        doc={docState}
-                        onClose={closeActiveDoc}
-                        maximized={false}
-                        onToggleMaximize={() => {}}
-                        onDownload={() => {
-                          if (docState?.filePath) {
-                            const link = document.createElement("a");
-                            link.href = `/api/documents/download?path=${encodeURIComponent(docState.filePath)}`;
-                            link.download = docState.fileName;
-                            link.click();
-                          }
-                        }}
-                        onRefreshPreview={async () => {
-                          if (!docState?.filePath) return;
-                          setDocState((prev) => prev ? { ...prev, previewLoading: true } : prev);
-                          try {
-                            const preview = await documentsApi.getPreview(
-                              docState.filePath,
-                              docState.workspace || activeSession?.workspace || "",
-                            );
-                            setDocState((prev) => prev ? {
-                              ...prev,
-                              previewLoading: false,
-                              previewHtml: preview.html,
-                              previewError: null,
-                            } : prev);
-                          } catch (e: any) {
-                            setDocState((prev) => prev ? {
-                              ...prev,
-                              previewLoading: false,
-                              previewError: e?.message || "Failed to refresh preview",
-                            } : prev);
-                          }
-                        }}
-                        workMode={true}
-                        pendingHighlight={pendingHighlight}
-                        onAIEdit={handleAIEdit}
                       />
                     ) : (
                       <div className="h-full flex items-center justify-center text-[var(--text-tertiary)]">
@@ -2496,80 +2212,6 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
         refreshTrigger={fileTreeRefreshKey}
       />
 
-      {/* Document Panel — right sidebar when AI is working on a doc */}
-      {docState && (
-        <div
-          className={cn(
-            "flex flex-col bg-[var(--bg-primary)] shrink-0 transition-[width] duration-150 max-md:!absolute max-md:inset-0 max-md:z-30 max-md:!w-full max-md:!max-w-none",
-            docPanelMaximized
-              ? "absolute inset-y-0 right-0 z-30 border-l-0 shadow-[-8px_0_24px_rgba(0,0,0,0.35)]"
-              : "relative border-l border-[var(--border)]",
-          )}
-          style={
-            docPanelMaximized
-              ? { width: `calc(100% - ${SESSION_LIST_W}px)` }
-              : { width: docPanelWidth, maxWidth: `calc(100% - ${SESSION_LIST_W}px - ${CHAT_MIN_W}px)` }
-          }
-        >
-          {/* Drag handle for resizing — only in sidebar mode */}
-          {!docPanelMaximized && (
-            <div
-              className="absolute left-0 inset-y-0 w-3 z-10 cursor-col-resize select-none
-                         hover:w-4 transition-all group"
-              onMouseDown={handleDocPanelResizeStart}
-            >
-              {/* Visible drag rail */}
-              <div className="absolute inset-y-0 left-0 w-[3px]
-                              bg-[var(--border-strong)] group-hover:bg-[var(--accent)]
-                              group-active:bg-[var(--accent)] transition-colors" />
-              {/* Grip dots — appear on hover */}
-              <div className="flex flex-col items-center justify-center h-full gap-[3px] pl-[2px]
-                              opacity-0 group-hover:opacity-100 transition-opacity">
-                <div className="w-[4px] h-[4px] rounded-full bg-[var(--accent)]" />
-                <div className="w-[4px] h-[4px] rounded-full bg-[var(--accent)]" />
-                <div className="w-[4px] h-[4px] rounded-full bg-[var(--accent)]" />
-              </div>
-            </div>
-          )}
-          <DocumentPanel
-            doc={docState}
-            onClose={() => { setDocState(null); setCurrentDocPath(null); }}
-            maximized={docPanelMaximized}
-            onToggleMaximize={() => setDocPanelMaximized((v) => !v)}
-            onDownload={() => {
-              // Trigger download via backend
-              if (docState?.filePath) {
-                const link = document.createElement("a");
-                link.href = `/api/documents/download?path=${encodeURIComponent(docState.filePath)}`;
-                link.download = docState.fileName;
-                link.click();
-              }
-            }}
-            onRefreshPreview={async () => {
-              if (!docState?.filePath) return;
-              setDocState((prev) => prev ? { ...prev, previewLoading: true } : prev);
-              try {
-                const preview = await documentsApi.getPreview(
-                  docState.filePath,
-                  docState.workspace || activeSession?.workspace || "",
-                );
-                setDocState((prev) => prev ? {
-                  ...prev,
-                  previewLoading: false,
-                  previewHtml: preview.html,
-                  previewError: null,
-                } : prev);
-              } catch (e: any) {
-                setDocState((prev) => prev ? {
-                  ...prev,
-                  previewLoading: false,
-                  previewError: e?.message || "Failed to refresh preview",
-                } : prev);
-              }
-            }}
-          />
-        </div>
-      )}
         </>
       )}
 
@@ -2636,23 +2278,10 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
         />
       )}
 
-      {showScheduledTasks && (
-        <ScheduledTaskPanel
-          onClose={() => setShowScheduledTasks(false)}
-          onSwitchSession={onSelectSessionById}
-        />
-      )}
-
       {showTasks && (
         <TaskPanel
           onClose={() => setShowTasks(false)}
           onSwitchSession={onSelectSessionById}
-        />
-      )}
-
-      {showEmail && (
-        <EmailPanel
-          onClose={() => setShowEmail(false)}
         />
       )}
 

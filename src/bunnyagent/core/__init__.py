@@ -80,7 +80,6 @@ import bunnyagent.core.agent.tools.glob  # noqa: F401
 import bunnyagent.core.agent.tools.grep  # noqa: F401
 import bunnyagent.core.agent.tools.image  # noqa: F401
 import bunnyagent.core.agent.tools.memory  # noqa: F401
-import bunnyagent.core.agent.tools.office  # noqa: F401
 import bunnyagent.core.agent.tools.plan  # noqa: F401
 import bunnyagent.core.agent.tools.read  # noqa: F401
 import bunnyagent.core.agent.tools.shared  # noqa: F401

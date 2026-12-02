@@ -417,20 +417,6 @@ async def _background_startup(app: FastAPI) -> None:
     except Exception as e:
         logger.exception("Failed to start scheduler: %s", e)
 
-    # ── OfficeCLI detection ──
-    try:
-        from bunnyagent.core.office.manager import get_office_manager
-
-        office_mgr = get_office_manager()
-        if await office_mgr.detect():
-            app.state.office_available = True
-            logger.info("OfficeCLI available — office tools enabled")
-        else:
-            app.state.office_available = False
-            logger.info("OfficeCLI not found — office tools will report helpful install message")
-    except Exception as e:
-        logger.exception("OfficeCLI detection failed: %s", e)
-
 
 def create_app() -> FastAPI:
     app = FastAPI(
@@ -494,8 +480,6 @@ def create_app() -> FastAPI:
     from bunnyagent.serve.api.chatgpt_auth import router as chatgpt_router
     from bunnyagent.serve.api.collab_browser import router as collab_browser_router
     from bunnyagent.serve.api.confirm import router as confirm_router
-    from bunnyagent.serve.api.documents import router as documents_router
-    from bunnyagent.serve.api.email import router as email_router
     from bunnyagent.serve.api.event import router as event_router
     from bunnyagent.serve.api.execution import router as execution_router
     from bunnyagent.serve.api.files import router as files_router
@@ -506,13 +490,11 @@ def create_app() -> FastAPI:
     from bunnyagent.serve.api.message import router as message_router
     from bunnyagent.serve.api.molt import router as molt_router
     from bunnyagent.serve.api.notification import router as notification_router
-    from bunnyagent.serve.api.officecli import router as officecli_router
     from bunnyagent.serve.api.prompt import router as prompt_router
     from bunnyagent.serve.api.provider import router as provider_router
     from bunnyagent.serve.api.push import router as push_router
     from bunnyagent.serve.api.quota import router as quota_router
     from bunnyagent.serve.api.replay import router as replay_router
-    from bunnyagent.serve.api.scheduled_task import router as scheduled_task_router
     from bunnyagent.serve.api.session import router as session_router
     from bunnyagent.serve.api.settings import router as settings_router
     from bunnyagent.serve.api.task import router as task_router
@@ -533,7 +515,6 @@ def create_app() -> FastAPI:
     app.include_router(quota_router, prefix="/api")
     app.include_router(mcp_server_router, prefix="/api")
     app.include_router(confirm_router, prefix="/api")
-    app.include_router(documents_router, prefix="/api")
     app.include_router(branch_router, prefix="/api")
     app.include_router(files_router, prefix="/api")
     app.include_router(input_router, prefix="/api")
@@ -542,12 +523,9 @@ def create_app() -> FastAPI:
     app.include_router(settings_router, prefix="/api")
     app.include_router(todo_router, prefix="/api")
     app.include_router(notification_router, prefix="/api")
-    app.include_router(officecli_router, prefix="/api")
-    app.include_router(scheduled_task_router, prefix="/api")
     app.include_router(task_router, prefix="/api")
     app.include_router(task_request_router, prefix="/api")
     app.include_router(work_router, prefix="/api")
-    app.include_router(email_router, prefix="/api")
     app.include_router(token_usage_router, prefix="/api")
     app.include_router(push_router, prefix="/api")
     app.include_router(chatgpt_router, prefix="/api")

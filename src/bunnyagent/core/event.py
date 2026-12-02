@@ -55,12 +55,6 @@ class EventType(StrEnum):
     GOAL_CONTINUATION_SCHEDULED = "goal_continuation_scheduled"
     GOAL_CONTINUATION_STARTED = "goal_continuation_started"
 
-    # Office document operations
-    DOC_OP_START = "doc_op_start"
-    DOC_OP_DELTA = "doc_op_delta"
-    DOC_OP_PREVIEW = "doc_op_preview"
-    DOC_OP_DONE = "doc_op_done"
-
     # LLM retry countdown
     LLM_RETRY = "llm_retry"
 

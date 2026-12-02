@@ -419,8 +419,8 @@ def test_each_missing_capability_goes_to_one_specialist():
                                                        "bash": "deny", "edit": "deny", "write": "deny",
                                                        "create_tool": "deny"}},  # asks first: not preferred
         {"name": "researcher", "tool_permissions": {"bash": "deny", "edit": "deny", "write": "deny",
-                                                    "create_tool": "deny", "email_check": "deny",
-                                                    "email_send": "deny"}},
+                                                    "create_tool": "deny", "calendar_list": "deny",
+                                                    "calendar_add": "deny"}},
         {"name": "toolsmith", "tool_permissions": {}},
     ]
 

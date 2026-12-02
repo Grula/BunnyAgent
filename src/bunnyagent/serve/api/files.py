@@ -550,7 +550,6 @@ def read_text_file(
 _FILE_CONTEXT_CONTENT_LIMIT = 64 * 1024
 
 _EDITOR_TYPE_LABELS = {
-    "document": "Office document",
     "code": "code file",
     "prototype": "HTML prototype",
     "markdown": "Markdown document",

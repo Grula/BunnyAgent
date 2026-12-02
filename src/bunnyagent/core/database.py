@@ -253,50 +253,12 @@ class Task(Base):
     updated_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 
 
-class EmailConfig(Base):
-    __tablename__ = "email_configs"
-
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    user_id: Mapped[int] = mapped_column(Integer, nullable=False, unique=True, default=1)
-    imap_host: Mapped[str] = mapped_column(String(200), default="")
-    imap_port: Mapped[int] = mapped_column(Integer, default=993)
-    imap_user: Mapped[str] = mapped_column(String(200), default="")
-    imap_pass: Mapped[str] = mapped_column(Text, default="")
-    smtp_host: Mapped[str] = mapped_column(String(200), default="")
-    smtp_port: Mapped[int] = mapped_column(Integer, default=587)
-    smtp_user: Mapped[str] = mapped_column(String(200), default="")
-    smtp_pass: Mapped[str] = mapped_column(Text, default="")
-    check_interval: Mapped[int] = mapped_column(Integer, default=300)
-    enabled: Mapped[bool] = mapped_column(Boolean, default=False)
-    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=utcnow)
-    updated_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
-
-
 class AppSetting(Base):
     __tablename__ = "app_settings"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     key: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
     value: Mapped[str] = mapped_column(Text, default="")
-    updated_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
-
-
-class ScheduledTask(Base):
-    __tablename__ = "scheduled_tasks"
-
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    user_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
-    name: Mapped[str] = mapped_column(String(200), nullable=False)
-    prompt: Mapped[str] = mapped_column(Text, nullable=False)
-    cron_expression: Mapped[str] = mapped_column(String(100), nullable=False)
-    model: Mapped[str] = mapped_column(String(200), default="")
-    enabled: Mapped[bool] = mapped_column(Boolean, default=True)
-    next_run_at: Mapped[datetime.datetime | None] = mapped_column(DateTime, nullable=True)
-    last_run_at: Mapped[datetime.datetime | None] = mapped_column(DateTime, nullable=True)
-    last_status: Mapped[str] = mapped_column(String(20), default="")
-    last_error: Mapped[str] = mapped_column(Text, default="")
-    last_conversation_id: Mapped[str] = mapped_column(String(32), default="")
-    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 
 
@@ -865,7 +827,15 @@ _REMOVED_TOOLS = (
     # Background delegation, 2026-12
     "delegate_background", "background_list", "background_status", "background_wait", "background_cancel",
     "background_group_start", "background_group_status", "background_group_wait", "background_group_cancel",
+    # Email, scheduled tasks and the OfficeCLI-based Office tools, 2026-12
+    "email_send", "email_check", "email_send_draft", "email_reply_draft", "daily_digest", "task_remind",
+    "scheduled_task_create", "scheduled_task_list", "scheduled_task_get", "scheduled_task_update",
+    "scheduled_task_delete", "scheduled_task_pause", "scheduled_task_resume",
+    "office_read", "office_help", "office_batch_edit", "office_create", "office_edit", "office_query", "office_render",
 )
+
+# Tables of other removed features (email and scheduled tasks, 2026-12); init_db drops them.
+_REMOVED_FEATURE_TABLES = ("email_configs", "scheduled_tasks")
 
 
 async def _strip_removed_tool_permissions() -> None:
@@ -1118,6 +1088,9 @@ async def init_db() -> None:
         # So was background delegation (delegate_background, background groups; 2026-12).
         for table in _REMOVED_BACKGROUND_TABLES:
             await conn.execute(text(f"DROP TABLE IF EXISTS {table}"))
+        # And email and scheduled tasks (2026-12).
+        for table in _REMOVED_FEATURE_TABLES:
+            await conn.execute(text(f"DROP TABLE IF EXISTS {table}"))
 
     from bunnyagent.core.provider_store import migrate_plaintext_keys
 
@@ -1169,12 +1142,7 @@ async def _ensure_default_admin():
 
 # Tool groups the default team never needs; the plain assistant keeps them.
 # Listed tool by tool so they show up on the Agents page.
-_EMAIL_TOOLS = ("email_check", "email_reply_draft", "email_send", "email_send_draft")
 _CALENDAR_TOOLS = ("calendar_add", "calendar_delete", "calendar_list", "calendar_today", "calendar_update")
-_SCHEDULED_TASK_TOOLS = (
-    "scheduled_task_create", "scheduled_task_delete", "scheduled_task_get", "scheduled_task_list",
-    "scheduled_task_pause", "scheduled_task_resume", "scheduled_task_update",
-)
 _SHARED_BROWSER_TOOLS = (
     "collab_browser_authorize_local_preview", "collab_browser_click", "collab_browser_history",
     "collab_browser_observe", "collab_browser_open", "collab_browser_press_key", "collab_browser_screenshot",
@@ -1192,27 +1160,25 @@ _COMPUTER_CONTROL_TOOLS = ("computer_observe", "computer_act")
 # Building tools and editing AGENTS.md are left to the main assistant, never the team.
 _TOOLSMITH_TOOLS = ("create_tool", "update_tool", "delete_tool", "update_agents_md")
 
-_NOT_FOR_THE_TEAM = (
-    _EMAIL_TOOLS, _CALENDAR_TOOLS, _SCHEDULED_TASK_TOOLS, _IMAGE_TOOLS, _COMPUTER_CONTROL_TOOLS, _TOOLSMITH_TOOLS,
-)
+_NOT_FOR_THE_TEAM = (_CALENDAR_TOOLS, _IMAGE_TOOLS, _COMPUTER_CONTROL_TOOLS, _TOOLSMITH_TOOLS)
 
-# Personal organiser, office-editing and admin tools the team (architect, coder,
-# tester, reviewer, researcher, scout) never needs; the run view already shows progress. molt_rollback restores a workspace snapshot and could undo other agents'
-# work; memory admin can delete lessons and user memories.
+# Personal organiser and admin tools the team (architect, coder, tester, reviewer,
+# researcher, scout) never needs; the run view already shows progress. molt_rollback
+# restores a workspace snapshot and could undo other agents' work; memory admin can
+# delete lessons and user memories.
 _ORGANISER_AND_ADMIN_TOOLS = (
-    "task_add", "task_update", "task_list", "task_done", "task_delete", "task_remind",
-    "todo_add", "todo_list", "todo_done", "todo_delete", "daily_digest",
+    "task_add", "task_update", "task_list", "task_done", "task_delete",
+    "todo_add", "todo_list", "todo_done", "todo_delete",
     "conversation_search", "agent_runs_inspect", "workmode_inspect", "molt_rollback",
     "memory_forget", "memory_replace", "memory_list",
-    "office_render", "office_create", "office_edit", "office_batch_edit",
 )
 
 # Tools a coding worker (coder, tester) never uses, measured over the team's
 # runs: each one only adds definitions to every request. Browser checks belong
 # to ui_checker.
-_OFFICE_READ_TOOLS = ("office_read", "office_query", "office_help", "spreadsheet_read", "spreadsheet_export")
+_SPREADSHEET_TOOLS = ("spreadsheet_read", "spreadsheet_export")
 _NOT_FOR_CODING_WORKERS = (
-    _SHARED_BROWSER_TOOLS, _OFFICE_READ_TOOLS, ("memory_save", "memory_recall", "tool_search"),
+    _SHARED_BROWSER_TOOLS, _SPREADSHEET_TOOLS, ("memory_save", "memory_recall", "tool_search"),
 )
 
 # The team a fresh install starts with: an architect who plans and delegates,
@@ -1270,8 +1236,6 @@ DEFAULT_AGENTS = [
             "git_status": "auto",
             "web_search": "auto",
             "web_scrape": "auto",
-            "office_read": "auto",
-            "office_query": "auto",
             "bash": "confirm",
             "run_tests": "confirm",
             "switch_agent": "auto",
@@ -1483,11 +1447,13 @@ DEFAULT_AGENTS = [
         "tool_permissions": {
             "git_commit": "deny",
             "create_pull_request": "deny",
-            **_deny(*_NOT_FOR_THE_TEAM, _SHARED_BROWSER_TOOLS, _ORGANISER_AND_ADMIN_TOOLS, _OFFICE_READ_TOOLS),
+            **_deny(*_NOT_FOR_THE_TEAM, _SHARED_BROWSER_TOOLS, _ORGANISER_AND_ADMIN_TOOLS),
             "delegate_task": "auto",
             "delegate_parallel": "auto",
             "run_pipeline": "auto",
             "read": "auto",
+            # It has no bash, and users attach spreadsheets to its chats.
+            "spreadsheet_read": "auto",
             "grep": "auto",
             "glob": "auto",
             "git_diff": "auto",
@@ -1698,7 +1664,7 @@ DEFAULT_AGENTS = [
             "git_commit": "deny",
             "create_pull_request": "deny",
             **_deny(
-                *_NOT_FOR_THE_TEAM, _ORGANISER_AND_ADMIN_TOOLS, _OFFICE_READ_TOOLS,
+                *_NOT_FOR_THE_TEAM, _ORGANISER_AND_ADMIN_TOOLS, _SPREADSHEET_TOOLS,
                 ("memory_save", "memory_recall", "tool_search", "diagnostics", "plan_update"),
             ),
             **{tool: "auto" for tool in _SHARED_BROWSER_TOOLS},
@@ -1753,7 +1719,7 @@ DEFAULT_AGENTS = [
         "tool_permissions": {
             "git_commit": "deny",
             "create_pull_request": "deny",
-            **_deny(*_NOT_FOR_THE_TEAM, _SHARED_BROWSER_TOOLS, _ORGANISER_AND_ADMIN_TOOLS, _OFFICE_READ_TOOLS),
+            **_deny(*_NOT_FOR_THE_TEAM, _SHARED_BROWSER_TOOLS, _ORGANISER_AND_ADMIN_TOOLS, _SPREADSHEET_TOOLS),
             "read": "auto",
             "glob": "auto",
             "grep": "auto",
@@ -1803,7 +1769,7 @@ DEFAULT_AGENTS = [
         "tool_permissions": {
             "git_commit": "deny",
             "create_pull_request": "deny",
-            **_deny(*_NOT_FOR_THE_TEAM, _SHARED_BROWSER_TOOLS, _ORGANISER_AND_ADMIN_TOOLS, _OFFICE_READ_TOOLS),
+            **_deny(*_NOT_FOR_THE_TEAM, _SHARED_BROWSER_TOOLS, _ORGANISER_AND_ADMIN_TOOLS, _SPREADSHEET_TOOLS),
             "read": "auto",
             "glob": "auto",
             "grep": "auto",
@@ -1844,7 +1810,7 @@ DEFAULT_AGENTS = [
             "git_commit": "deny",
             "create_pull_request": "deny",
             **_deny(
-                *_NOT_FOR_THE_TEAM, _SHARED_BROWSER_TOOLS, _ORGANISER_AND_ADMIN_TOOLS, _OFFICE_READ_TOOLS,
+                *_NOT_FOR_THE_TEAM, _SHARED_BROWSER_TOOLS, _ORGANISER_AND_ADMIN_TOOLS, _SPREADSHEET_TOOLS,
                 ("git_diff", "git_status", "molt_diff", "diagnostics", "plan_update"),
             ),
             "read": "auto",
@@ -1908,20 +1874,23 @@ def parse_removed_builtin_agents(value: str | None) -> set[str]:
 
 AGENT_PERMISSION_UPDATES_SETTING = "agent_permission_updates"
 
-# Tools turned off once in the saved profiles of built-in agents. A saved permission
-# wins over DEFAULT_AGENTS (the user may have set it on the Agents page), so a tool
-# the team stops using would otherwise stay on in existing installs. Each update runs
-# once, and its id is recorded in AGENT_PERMISSION_UPDATES_SETTING, so turning a tool
-# back on afterwards sticks. (id, agents, tools to deny)
-_PERMISSION_UPDATES: tuple[tuple[str, tuple[str, ...], tuple[str, ...]], ...] = (
+# Permissions changed once in the saved profiles of built-in agents. A saved permission
+# wins over DEFAULT_AGENTS (the user may have set it on the Agents page), so a changed
+# default would otherwise never reach existing installs. Each update runs once, in
+# order, and its id is recorded in AGENT_PERMISSION_UPDATES_SETTING, so changing the
+# tool again on the Agents page afterwards sticks. (id, agents, {tool: permission})
+_PERMISSION_UPDATES: tuple[tuple[str, tuple[str, ...], dict[str, str]], ...] = (
     # Reading Office files is the general assistant's job, not the coding team's.
-    ("2026-12-team-office-reading", ("architect", "the_reviewer", "scout", "researcher"), _OFFICE_READ_TOOLS),
+    # (It also turned off the OfficeCLI tools, which were removed later in 2026-12.)
+    ("2026-12-team-office-reading", ("architect", "the_reviewer", "scout", "researcher"), _deny(_SPREADSHEET_TOOLS)),
+    # ...except reading a spreadsheet the user attached: the architect did that, and it has no bash.
+    ("2026-12-architect-spreadsheet-reading", ("architect",), {"spreadsheet_read": "auto"}),
 )
 
 
 def _apply_permission_updates(profile, updates, _json) -> None:
-    tools = [tool for _id, names, denied in updates if profile.name in names for tool in denied]
-    if not tools:
+    changes = {tool: value for _id, names, perms in updates if profile.name in names for tool, value in perms.items()}
+    if not changes:
         return
     try:
         perms = _json.loads(profile.tool_permissions or "{}")
@@ -1929,7 +1898,7 @@ def _apply_permission_updates(profile, updates, _json) -> None:
         perms = {}
     if not isinstance(perms, dict):
         perms = {}
-    perms.update(dict.fromkeys(tools, "deny"))
+    perms.update(changes)
     profile.tool_permissions = _json.dumps(perms)
 
 

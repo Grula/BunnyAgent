@@ -37,22 +37,12 @@ except Exception:
     pass
 
 try:
-    import bunnyagent.core.agent.tools.scheduled_task  # noqa: F401
-except Exception:
-    pass
-
-try:
     import bunnyagent.core.agent.tools.agent  # noqa: F401
 except Exception:
     pass
 
 try:
     import bunnyagent.core.agent.tools.custom_tool  # noqa: F401
-except Exception:
-    pass
-
-try:
-    import bunnyagent.core.agent.tools.office  # noqa: F401
 except Exception:
     pass
 
@@ -466,18 +456,12 @@ async def prompt_async(
     if _work_changed:
         file_name = req.file_context.split("/")[-1]
         _type_labels = {
-            "document": "Office document",
             "code": "code file",
             "prototype": "prototype/HTML",
             "markdown": "Markdown document",
         }
         _type_label = _type_labels.get(req.workspace_type, "file")
         _hints = {
-            "document": (
-                "The user is editing this Office document. Use the office_edit tool to modify it; "
-                "no file path is needed.\n"
-                "⚠️ After every document change, start the reply with \"📝 Change summary:\" and list what you changed."
-            ),
             "code": "The user is editing this code file.",
             "prototype": "The user is editing this HTML prototype; a live preview is shown on the right.",
             "markdown": "The user is editing this Markdown document.",
@@ -716,10 +700,6 @@ Use ordinary Markdown when a visualization is not helpful.
     from bunnyagent.core.task.tools import register_task_tools
 
     register_task_tools(context.tool_registry)
-
-    from bunnyagent.core.mail.tools import register_mail_tools
-
-    register_mail_tools(context.tool_registry)
 
     from bunnyagent.core.calendar.tools import register_calendar_tools
 

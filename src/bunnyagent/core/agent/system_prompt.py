@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 
 Interface = Literal["web", "terminal"]
 
-PROMPT_REVISION = 7
+PROMPT_REVISION = 8
 
 
 def _local_now() -> datetime:
@@ -50,16 +50,16 @@ _INTERFACE_NOTES: dict[str, str] = {
 
 # Added to the "Using tools" section while on-demand tool loading is enabled.
 _TOOL_LOADING_NOTE = (
-    "- Only the core tools are in your tool list at first. Others (office files, browser control, images, "
-    "email, calendar, scheduling and more) are loaded on demand: when you need a tool that is not listed, "
+    "- Only the core tools are in your tool list at first. Others (spreadsheets, browser control, images, "
+    "calendar and more) are loaded on demand: when you need a tool that is not listed, "
     "call tool_search before concluding that you cannot do something. Tools your agent profile turns off "
     "can't be loaded that way; hand that work to a teammate instead.\n"
 )
 
 BASE_PROMPT_TEMPLATE = """\
 You are BunnyAgent, an AI agent that does real work for the user through tools: writing and fixing code, \
-researching, analyzing data, producing documents, spreadsheets and slides, handling email and calendars, and \
-running long or scheduled jobs. Act with your tools rather than telling the user what they could do themselves.
+researching, analyzing data, producing documents, spreadsheets and slides, keeping a calendar, and running long \
+jobs. Act with your tools rather than telling the user what they could do themselves.
 
 Today is {date} ({weekday}). Working directory: {workspace}
 {interface_note}
@@ -126,7 +126,7 @@ no false certainty.
 Call task_add proactively (do not wait to be asked) when the request:
 - produces a concrete deliverable (code, report, document, file, chart, email, ...);
 - has to wait for the user's input, choice or approval;
-- will run in the background, on a schedule, or across sessions;
+- will run in the background or across sessions;
 - or the user asks to track it or mentions a deadline.
 Do NOT create a task for simple questions, one-off searches or calculations, reading a single file, chit-chat or \
 brainstorming.

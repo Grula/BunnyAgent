@@ -60,13 +60,13 @@ describe("FileTree open-in-workspace action", () => {
     expect(onOpenDoc).toHaveBeenCalledWith("src/small.ts", "small.ts");
   });
 
-  it("keeps offering the action for markdown and office files", () => {
+  it("offers the action for markdown but not for office files, which have no preview", () => {
     renderTree([
       entry("note.md", "note.md"),
       entry("report.docx", "report.docx"),
     ]);
     expect(openAction("note.md")).not.toBeNull();
-    expect(openAction("report.docx")).not.toBeNull();
+    expect(openAction("report.docx")).toBeNull();
   });
 
   it("offers the action for images too: they open in their own tab", () => {

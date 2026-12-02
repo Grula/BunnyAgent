@@ -50,7 +50,7 @@ def _load_full_registry():
 
     ``bunnyagent.core`` registers the always-on tools; ``serve.api.prompt`` pulls
     in the lazily registered capability-gated ones (browser, collaboration
-    browser, computer, scheduled_task, agent, custom tool).
+    browser, computer, agent, custom tool).
     """
     import bunnyagent.core  # noqa: F401
 
@@ -205,22 +205,6 @@ def test_project_memory_to_prompt_is_empty_without_data():
 
     memory = ProjectProfile(workspace=".", tech_stack=["(unknown)"])
     assert memory.to_prompt() == ""
-
-
-def test_scheduled_task_messages_are_english_regardless_of_locale():
-    """U6 removes the locale pipeline: output must be English for every locale."""
-    import bunnyagent.core  # noqa: F401
-    import bunnyagent.serve.api.prompt  # noqa: F401
-
-    from bunnyagent.core.agent.tools import scheduled_task as st
-
-    for locale in ("en", "zh-CN", "zh_CN", "zh"):
-        message = st._t("scheduled_task_not_found", locale, id=1)
-        assert not CJK_RE.search(message), (
-            f"locale={locale!r} still returns Chinese: {message!r} -- "
-            "the locale plumbing was not removed"
-        )
-        assert "1" in message
 
 
 def test_message_service_task_result_card_is_english():

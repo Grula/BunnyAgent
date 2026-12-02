@@ -1,8 +1,8 @@
 # python-docx recipes
 
-Install on demand: `pip install python-docx` (import name `docx`). Use it when the office
-tools cannot express something, or for bulk generation from data. It can create and edit
-`.docx` (not `.doc`), but cannot render or recalculate fields.
+Install on demand: `pip install python-docx` (import name `docx`). It is the main way to
+create and edit Word documents here. It can create and edit `.docx` (not `.doc`), but
+cannot render or recalculate fields.
 
 ## Skeleton with styles set up properly
 
@@ -138,8 +138,8 @@ add_field(toc_para, 'TOC \\o "1-3" \\h \\z \\u')
 settings = doc.settings.element
 upd = OxmlElement("w:updateFields"); upd.set(qn("w:val"), "true"); settings.append(upd)
 ```
-The TOC shows placeholder text until the document is opened in Word (or refreshed with
-LibreOffice / `officecli refresh`). Tell the user that page numbers populate on open.
+The TOC shows placeholder text until Word updates the fields (`updateFields` makes it
+offer that on open). Tell the user that page numbers populate on open.
 
 ## Templates and placeholder filling
 
@@ -166,10 +166,8 @@ def replace_everywhere(doc, mapping):
         for part in (s.header, s.footer, s.first_page_header, s.first_page_footer):
             fix(part.paragraphs)
 ```
-Alternatively `officecli merge template.docx out.docx --data '{"name":"Acme"}'` handles
-split tokens, tables, headers and footers in one step.
-
-After filling, scan for leftovers: `grep -E '\{\{|\}\}'` on `office_read` output.
+After filling, scan for leftovers: `grep -E '\{\{|\}\}'` on text extracted with python-docx
+from the body, tables, headers and footers (pandoc skips headers and footers).
 
 ## Reading
 
@@ -179,5 +177,6 @@ for i, p in enumerate(doc.paragraphs):
 for t in doc.tables:
     print([[c.text for c in row.cells] for row in t.rows])
 ```
-`doc.paragraphs` skips text inside tables, text boxes and headers; `office_read` or
-`pandoc -t markdown` give a fuller picture.
+`doc.paragraphs` skips text inside tables, text boxes and headers; `pandoc -t markdown`
+includes tables (not headers or footers). For headers and footers walk each
+section's header/footer paragraphs, as `replace_everywhere` does.

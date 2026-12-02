@@ -186,9 +186,6 @@ def is_read_only_command(command: str) -> bool:
 _WRITE_PATH_ARGS: dict[str, tuple[str, ...]] = {
     "write": ("file_path",),
     "edit": ("file_path",),
-    "office_create": ("file_path",),
-    "office_edit": ("file_path",),
-    "office_batch_edit": ("file_path",),
     "spreadsheet_export": ("output_path",),
 }
 # Tools that run commands, and the argument naming the folder they run in.

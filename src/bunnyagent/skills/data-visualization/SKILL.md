@@ -41,9 +41,9 @@ this skill loads.
 | Image for chat, a report, a PDF or a slide | matplotlib (PNG 200 dpi / SVG) | [references/matplotlib-plotly.md](references/matplotlib-plotly.md) |
 | Interactive single chart | plotly -> standalone HTML | same |
 | Dashboard / multi-chart page | one self-contained HTML file (inline SVG or a pinned chart library) | [references/html-dashboards.md](references/html-dashboards.md) |
-| Inside an Excel workbook | native chart via `office_edit` (xlsx skill) - stays linked to cells | xlsx skill |
-| Inside a PowerPoint deck | native chart via `office_edit` (pptx skill) - editable by the user | pptx skill |
-| Inside a Word document | PNG from matplotlib, or a native docx chart via `office_edit` | docx skill |
+| Inside an Excel workbook | native openpyxl chart - stays linked to cells | xlsx skill |
+| Inside a PowerPoint deck | native python-pptx chart (`add_chart`) - editable by the user | pptx skill |
+| Inside a Word document | PNG from matplotlib, inserted with python-docx `add_picture` | docx skill |
 
 Install on demand: `pip install matplotlib pandas` (`plotly` and `kaleido` for interactive
 / plotly-to-PNG). Prefer native Office charts when the user will edit the file.

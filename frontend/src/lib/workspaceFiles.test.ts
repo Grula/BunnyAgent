@@ -12,7 +12,6 @@ import {
   needsDiscardConfirmForLeaveWork,
   needsDiscardConfirmForSessionSwitch,
   needsDiscardConfirmForWorkTabSwitch,
-  needsOfficePreview,
   opensInWorkspace,
   queuePendingPrompt,
   workspaceFileKind,
@@ -27,10 +26,7 @@ describe("workspaceFiles", () => {
     }
   });
 
-  it("keeps the existing office, markdown and prototype routing", () => {
-    expect(workspaceFileKind("report.docx")).toBe("document");
-    expect(workspaceFileKind("sheet.xlsx")).toBe("document");
-    expect(workspaceFileKind("slides.pptx")).toBe("document");
+  it("keeps the markdown and prototype routing", () => {
     expect(workspaceFileKind("note.md")).toBe("markdown");
     expect(workspaceFileKind("page.HTML")).toBe("prototype");
     // `.svg` is an image, not code or a document.
@@ -38,27 +34,19 @@ describe("workspaceFiles", () => {
     expect(workspaceFileKind("diagram.svg")).not.toBe("code");
   });
 
-  it("only asks for an Office preview for office and unknown files", () => {
-    // Code, Markdown and HTML render in their own panel: no preview request.
-    expect(needsOfficePreview("small.ts")).toBe(false);
-    expect(needsOfficePreview("note.md")).toBe(false);
-    expect(needsOfficePreview("page.html")).toBe(false);
-    // An image renders in ImagePanel, so no preview request either.
-    expect(needsOfficePreview("logo.png")).toBe(false);
-    // Office documents still go through the preview service.
-    expect(needsOfficePreview("report.docx")).toBe(true);
-    // An extension no panel owns keeps the previous preview behaviour.
-    expect(needsOfficePreview("archive.zip")).toBe(true);
-    expect(needsOfficePreview("README")).toBe(true);
+  it("does not open Office files in the workspace: they have no preview", () => {
+    for (const name of ["report.docx", "sheet.xlsx", "slides.pptx"]) {
+      expect(workspaceFileKind(name)).toBeNull();
+      expect(opensInWorkspace(name)).toBe(false);
+    }
   });
 
   it("classifies images as their own openable kind", () => {
     for (const name of ["logo.png", "photo.jpg", "icon.svg", "banner.webp", "shot.JPEG"]) {
       expect(opensInWorkspace(name)).toBe(true);
       expect(workspaceFileKind(name)).toBe("image");
-      // An image must never be sent to the editor or the office preview.
+      // An image must never be sent to the editor.
       expect(isCodeFile(name)).toBe(false);
-      expect(needsOfficePreview(name)).toBe(false);
     }
   });
 

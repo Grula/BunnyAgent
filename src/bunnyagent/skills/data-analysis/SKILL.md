@@ -10,9 +10,9 @@ sure you are. Follow the stages in order; skip only what the question makes unne
 Scripts and references are relative to the skill directory shown when this skill loads.
 
 **Tools:** `bash` with Python (`pip install pandas` if missing; add `openpyxl` for Excel,
-`pyarrow` for Parquet, `duckdb` for SQL over files), `office_read` for a quick look at
-.xlsx, the `pdf` skill for tables inside PDFs, `web_search` only for external context
-(benchmarks, events) - and cite it.
+`pyarrow` for Parquet, `duckdb` for SQL over files), `spreadsheet_read` (if you have it)
+for a quick look at .xlsx/.ods/.csv, the `pdf` skill for tables inside PDFs, `web_search`
+only for external context (benchmarks, events) - and cite it.
 
 ## 1. Frame the question
 

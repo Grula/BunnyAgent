@@ -456,11 +456,9 @@ _CAPABILITIES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("web search", ("web_search", "web_scrape")),
     ("browser", ("browser_navigate",)),
     ("shared browser", ("collab_browser_open",)),
-    ("office documents", ("office_read", "office_edit", "office_create")),
+    ("spreadsheets", ("spreadsheet_read",)),
     ("images", ("image_generate", "image_edit")),
-    ("email", ("email_check", "email_send")),
     ("calendar", ("calendar_list", "calendar_add")),
-    ("scheduled tasks", ("scheduled_task_list", "scheduled_task_create")),
     ("computer control", ("computer_act",)),
     ("building tools", ("create_tool",)),
 )
@@ -1089,8 +1087,7 @@ async def spawn_sub_agent(
     # A tool the profile marks "confirm" asks the user through the parent's
     # confirmation channel, one request at a time, and an approval then holds
     # for the rest of this run (shared with the parent). Unattended parents
-    # (scheduled tasks, background jobs) have no channel, so their sub-agents
-    # run such tools without asking, as before.
+    # have no channel, so their sub-agents run such tools without asking, as before.
     parent_confirm = None if background else parent_context.confirm_callback
     if parent_confirm is not None:
         confirm_lock = parent_context.metadata.setdefault("_confirm_lock", asyncio.Lock())

@@ -283,7 +283,6 @@ async def sync_ical_source(
 class CalendarSettingsRequest(BaseModel):
     morning_brief_enabled: bool | None = None
     morning_brief_time: str | None = None
-    morning_brief_channel: str | None = None
     event_reminder_enabled: bool | None = None
 
 

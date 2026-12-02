@@ -133,7 +133,8 @@ def recalc_copy(src: Path, workdir: Path) -> Path:
     soffice = find_soffice()
     if not soffice:
         raise RuntimeError("LibreOffice (soffice) is not installed; cannot recalculate. "
-                           "Install it, or rebuild the formulas with office_edit (its engine stores computed values).")
+                           "Install it, or run without --recalc and report that formula results were not verified "
+                           "(Excel calculates them when the file is opened).")
     profile = workdir / "profile"
     (profile / "user").mkdir(parents=True)
     (profile / "user" / "registrymodifications.xcu").write_text(RECALC_XCU, encoding="utf-8")
@@ -224,7 +225,7 @@ def print_report(rep: dict, limit: int, recalculated: bool) -> None:
             print(f"  {err:8} x{len(cells)}: {show(cells)}")
     if rep["no_cached_value"]:
         print(f"\nNO VALUE  {len(rep['no_cached_value'])} formula(s) have no cached result "
-              f"(run with --recalc, or verify via office_read): {show(rep['no_cached_value'])}")
+              f"(run with --recalc to compute them with LibreOffice): {show(rep['no_cached_value'])}")
     if rep["compat"]:
         print("\nCOMPAT  (Excel 365-only functions; replace unless the user only uses current Excel)")
         for name, cells in rep["compat"].items():

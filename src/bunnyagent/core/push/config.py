@@ -39,8 +39,6 @@ class PushConfig:
     # Per-event toggles
     notify_task_done: bool = True
     notify_task_waiting: bool = True  # task waiting for user input/authorization
-    notify_schedule_result: bool = True
-    notify_email_summary: bool = False
     # Bark options
     sound: str = "minuet"
     time_sensitive: bool = True  # let waiting-for-you notifications break through Focus

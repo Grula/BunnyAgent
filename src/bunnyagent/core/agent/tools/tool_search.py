@@ -49,19 +49,10 @@ class ToolGroup:
 
 GROUPS: tuple[ToolGroup, ...] = (
     ToolGroup(
-        name="office",
-        summary="create, read and edit Word, Excel and PowerPoint files; analyse spreadsheets and CSV",
-        tools=(
-            "office_create", "office_read", "office_edit", "office_batch_edit",
-            "office_query", "office_render", "office_help",
-            "spreadsheet_read", "spreadsheet_export",
-        ),
-        keywords=(
-            "word document", "word doc", "word file", "ms word", "microsoft word", "docx",
-            "excel", "xlsx", "xls", "spreadsheet", "spreadsheets", "workbook", "ods", "fods",
-            "powerpoint", "pptx", "ppt", "slide deck", "slides", "slide", "presentation",
-            "office document",
-        ),
+        name="spreadsheets",
+        summary="read Excel, ODS and CSV spreadsheets and export a sheet to CSV",
+        tools=("spreadsheet_read", "spreadsheet_export"),
+        keywords=("excel", "xlsx", "xls", "spreadsheet", "spreadsheets", "workbook", "ods", "fods"),
     ),
     ToolGroup(
         name="browser",
@@ -104,34 +95,11 @@ GROUPS: tuple[ToolGroup, ...] = (
         ),
     ),
     ToolGroup(
-        name="email",
-        summary="read, draft and send email, daily digests and task reminders",
-        tools=(
-            "email_send", "email_check", "email_send_draft", "email_reply_draft",
-            "daily_digest", "task_remind",
-        ),
-        keywords=("email", "emails", "e-mail", "mail", "inbox", "mailbox", "digest", "newsletter"),
-    ),
-    ToolGroup(
         name="calendar",
         summary="list, add, change and delete calendar events",
         tools=("calendar_add", "calendar_list", "calendar_today", "calendar_update", "calendar_delete"),
         keywords=(
             "calendar", "appointment", "meeting", "meetings", "agenda", "availability", "reschedule",
-        ),
-    ),
-    ToolGroup(
-        name="schedules",
-        summary="create and manage tasks that run on a schedule",
-        tools=(
-            "scheduled_task_create", "scheduled_task_list", "scheduled_task_get",
-            "scheduled_task_update", "scheduled_task_delete", "scheduled_task_pause",
-            "scheduled_task_resume",
-        ),
-        keywords=(
-            "schedule", "scheduled", "scheduling", "every day", "every morning", "every evening",
-            "every night", "every week", "every month", "every hour", "daily", "weekly", "hourly",
-            "monthly", "cron", "remind me", "reminder", "recurring", "periodically",
         ),
     ),
     ToolGroup(
@@ -462,7 +430,7 @@ def describe_loadable_groups(tool_defs: list[dict[str, Any]] | None, context: An
     """Make the tool_search definition in *tool_defs* list only the groups *context* can load.
 
     The registered description names every group, but an agent profile that denies
-    email or calendar tools must not see them offered on every request.
+    calendar or image tools must not see them offered on every request.
     """
     for tool in tool_defs or ():
         function = tool.get("function") or {}
@@ -479,7 +447,8 @@ def describe_loadable_groups(tool_defs: list[dict[str, Any]] | None, context: An
             "query": {
                 "type": "string",
                 "description": (
-                    'A group name ("office"), a tool name ("email_send"), or keywords ("send a calendar invite"). '
+                    'A group name ("spreadsheets"), a tool name ("calendar_add"), or keywords '
+                    '("send a calendar invite"). '
                     'Several groups can be requested at once, separated by commas. Use "list" to see all groups.'
                 ),
             },

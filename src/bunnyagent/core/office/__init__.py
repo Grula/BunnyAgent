@@ -1,3 +1,1 @@
-from bunnyagent.core.office.manager import OfficeManager, OfficeResult, get_office_manager
-
-__all__ = ["OfficeManager", "OfficeResult", "get_office_manager"]
+"""Spreadsheet reading and export (spreadsheet.py), used by the spreadsheet tools."""

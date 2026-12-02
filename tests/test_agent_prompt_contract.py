@@ -244,10 +244,9 @@ class TestAgentCapabilities:
     def test_lists_what_the_profile_allows_in_plain_words(self):
         caps = agents_module.agent_capabilities(
             {"bash": "deny", "edit": "deny", "write": "deny", "web_search": "confirm", "web_scrape": "confirm",
-             "browser": "deny", "collab_browser_open": "deny", "office_read": "deny", "office_edit": "deny",
-             "office_create": "deny", "image_generate": "deny", "image_edit": "deny", "email_check": "deny",
-             "email_send": "deny", "calendar_list": "deny", "calendar_add": "deny", "scheduled_task_list": "deny",
-             "scheduled_task_create": "deny", "computer_act": "deny", "create_tool": "deny"}
+             "browser": "deny", "collab_browser_open": "deny", "spreadsheet_read": "deny",
+             "image_generate": "deny", "image_edit": "deny", "calendar_list": "deny", "calendar_add": "deny",
+             "computer_act": "deny", "create_tool": "deny"}
         )
         assert caps == ["read files", "git diff", "web search (asks first)"]
 
@@ -263,11 +262,10 @@ class TestAgentCapabilities:
 class TestTeamPromptCapabilities:
     @pytest.mark.asyncio
     async def test_shared_capabilities_are_listed_once(self, monkeypatch: pytest.MonkeyPatch):
-        everything_but = {"browser": "deny", "collab_browser_open": "deny", "office_read": "deny",
-                          "office_edit": "deny", "office_create": "deny", "image_generate": "deny",
-                          "image_edit": "deny", "email_check": "deny", "email_send": "deny",
-                          "calendar_list": "deny", "calendar_add": "deny", "scheduled_task_list": "deny",
-                          "scheduled_task_create": "deny", "computer_act": "deny", "create_tool": "deny",
+        everything_but = {"browser": "deny", "collab_browser_open": "deny", "spreadsheet_read": "deny",
+                          "image_generate": "deny", "image_edit": "deny",
+                          "calendar_list": "deny", "calendar_add": "deny",
+                          "computer_act": "deny", "create_tool": "deny",
                           "git_diff": "deny", "git_status": "deny"}
 
         async def fake_registry():

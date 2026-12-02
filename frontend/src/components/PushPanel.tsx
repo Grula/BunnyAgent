@@ -21,8 +21,6 @@ export default function PushPanel() {
   const [deepLink, setDeepLink] = useState("");
   const [notifyTaskDone, setNotifyTaskDone] = useState(true);
   const [notifyTaskWaiting, setNotifyTaskWaiting] = useState(true);
-  const [notifyScheduleResult, setNotifyScheduleResult] = useState(true);
-  const [notifyEmailSummary, setNotifyEmailSummary] = useState(false);
 
   const applyStatus = (s: PushStatus) => {
     setStatus(s);
@@ -35,8 +33,6 @@ export default function PushPanel() {
     setDeepLink(s.config.deep_link_base || "");
     setNotifyTaskDone(s.notify_task_done);
     setNotifyTaskWaiting(s.notify_task_waiting);
-    setNotifyScheduleResult(s.notify_schedule_result);
-    setNotifyEmailSummary(s.notify_email_summary);
   };
 
   const fetchStatus = useCallback(async () => {
@@ -67,8 +63,6 @@ export default function PushPanel() {
         deep_link_base: deepLink,
         notify_task_done: notifyTaskDone,
         notify_task_waiting: notifyTaskWaiting,
-        notify_schedule_result: notifyScheduleResult,
-        notify_email_summary: notifyEmailSummary,
       });
       toast.success("Push settings saved");
       await fetchStatus();
@@ -216,14 +210,6 @@ export default function PushPanel() {
           <label className="flex items-center justify-between py-1 cursor-pointer text-sm text-[var(--text-secondary)]">
             <span>Push when a task is waiting for authorization (time-sensitive, breaks through Focus)</span>
             <input type="checkbox" checked={notifyTaskWaiting} onChange={(e) => setNotifyTaskWaiting(e.target.checked)} className="accent-[var(--brand)]" />
-          </label>
-          <label className="flex items-center justify-between py-1 cursor-pointer text-sm text-[var(--text-secondary)]">
-            <span>Push scheduled task results</span>
-            <input type="checkbox" checked={notifyScheduleResult} onChange={(e) => setNotifyScheduleResult(e.target.checked)} className="accent-[var(--brand)]" />
-          </label>
-          <label className="flex items-center justify-between py-1 cursor-pointer text-sm text-[var(--text-secondary)]">
-            <span>Email digest push</span>
-            <input type="checkbox" checked={notifyEmailSummary} onChange={(e) => setNotifyEmailSummary(e.target.checked)} className="accent-[var(--brand)]" />
           </label>
         </div>
 

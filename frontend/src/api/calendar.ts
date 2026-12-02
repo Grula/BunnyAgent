@@ -43,7 +43,6 @@ export interface IcalSource {
 export interface CalendarSettings {
   morning_brief_enabled: boolean;
   morning_brief_time: string;
-  morning_brief_channel: string;
   event_reminder_enabled: boolean;
 }
 

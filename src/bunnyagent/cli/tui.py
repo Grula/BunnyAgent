@@ -1350,7 +1350,7 @@ class TuiSession:
     async def _setup_ctx(self, cid, hist, ms, sid):
         for m in ["bash", "edit", "glob", "grep", "read", "web", "write"]:
             __import__(f"bunnyagent.core.agent.tools.{m}")
-        for m in ["browser", "scheduled_task", "agent", "custom_tool"]:
+        for m in ["browser", "agent", "custom_tool"]:
             try:
                 __import__(f"bunnyagent.core.agent.tools.{m}")
             except Exception:
@@ -1361,7 +1361,6 @@ class TuiSession:
         from bunnyagent.core.molt.tools import register_molt_tools
         from bunnyagent.core.todo.tools import register_todo_tools
         from bunnyagent.core.task.tools import register_task_tools
-        from bunnyagent.core.mail.tools import register_mail_tools
         from bunnyagent.core.tool_loader import discover_and_register_tools
 
         ws = (self.args.workspace or settings.workspace).resolve()
@@ -1372,7 +1371,6 @@ class TuiSession:
         register_molt_tools(registry)
         register_todo_tools(registry)
         register_task_tools(registry)
-        register_mail_tools(registry)
 
         from bunnyagent.core.calendar.tools import register_calendar_tools
 

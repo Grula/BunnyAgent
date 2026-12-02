@@ -6,7 +6,7 @@ description: Read, extract (text, tables, images), merge, split, rotate, waterma
 # PDF Processing
 
 Scripts and references are relative to the skill directory shown when this skill loads.
-The office tools do not open PDFs - use Python and command-line tools via `bash`.
+Work on PDFs with Python and command-line tools via `bash`.
 
 ## Dependencies (install only what the task needs)
 

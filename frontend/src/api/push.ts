@@ -10,8 +10,6 @@ export interface PushConfig {
   deep_link_base: string;
   notify_task_done: boolean;
   notify_task_waiting: boolean;
-  notify_schedule_result: boolean;
-  notify_email_summary: boolean;
   sound: string;
   time_sensitive: boolean;
   saved_at: string;
@@ -23,8 +21,6 @@ export interface PushStatus {
   deep_link_base: string;
   notify_task_done: boolean;
   notify_task_waiting: boolean;
-  notify_schedule_result: boolean;
-  notify_email_summary: boolean;
   sound: string;
   time_sensitive: boolean;
   configured: boolean;

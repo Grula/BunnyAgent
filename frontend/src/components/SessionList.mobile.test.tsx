@@ -23,9 +23,7 @@ const baseProps = {
   onToggleHistorySearchable: vi.fn(),
   onOpenProviders: vi.fn(),
   onOpenMcpServers: vi.fn(),
-  onOpenScheduledTasks: vi.fn(),
   onOpenTasks: vi.fn(),
-  onOpenEmail: vi.fn(),
   onOpenSkills: vi.fn(),
 };
 

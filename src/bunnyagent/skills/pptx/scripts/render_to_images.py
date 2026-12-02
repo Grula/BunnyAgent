@@ -49,8 +49,8 @@ def office_to_pdf(src: Path, workdir: Path) -> Path:
     if not soffice:
         raise RuntimeError(
             "LibreOffice (soffice) not found. Install it (apt install libreoffice / brew install --cask "
-            "libreoffice / winget install TheDocumentFoundation.LibreOffice), or preview with the "
-            "office_render tool instead."
+            "libreoffice / winget install TheDocumentFoundation.LibreOffice). A visual check needs "
+            "LibreOffice; without it, skip the visual check and report that it was skipped."
         )
     profile = workdir / "lo-profile"
     profile.mkdir(parents=True, exist_ok=True)

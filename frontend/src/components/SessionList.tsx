@@ -7,13 +7,11 @@ import {
   ChevronLeft,
   Search,
   Plug,
-  Clock,
   Settings as SettingsIcon,
   GitBranch,
   MessageSquare,
   X as XIcon,
   ListTodo,
-  Mail,
   Zap,
   BarChart3,
   Bell,
@@ -37,9 +35,7 @@ interface Props {
   onToggleHistorySearchable: (session: Session) => void;
   onOpenProviders: () => void;
   onOpenMcpServers: () => void;
-  onOpenScheduledTasks: () => void;
   onOpenTasks: () => void;
-  onOpenEmail: () => void;
   onOpenSkills: () => void;
   onQuickAction?: (action: "digest" | "remind" | "inbox") => void;
   mobileOpen?: boolean;
@@ -57,9 +53,7 @@ export default function SessionList({
   onToggleHistorySearchable,
   onOpenProviders,
   onOpenMcpServers,
-  onOpenScheduledTasks,
   onOpenTasks,
-  onOpenEmail,
   onOpenSkills,
   onQuickAction,
   mobileOpen = false,
@@ -204,7 +198,6 @@ export default function SessionList({
         <div className="flex-1" />
         <ToolButton onClick={onOpenSkills} icon={<Sparkles size={15} />} title="Skills" />
         <ToolButton onClick={onOpenMcpServers} icon={<Plug size={15} />} title={"MCP Servers"} />
-        <ToolButton onClick={onOpenScheduledTasks} icon={<Clock size={15} />} title={"Scheduled Tasks"} />
         <ToolButton onClick={onOpenProviders} icon={<SettingsIcon size={15} />} title={"LLM Providers"} />
       </div>
     );
@@ -504,13 +497,6 @@ export default function SessionList({
             <ListTodo size={15} />
           </button>
           <button
-            onClick={onOpenEmail}
-            title={"Email Configuration"}
-            className="p-1.5 rounded-lg text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] transition-colors"
-          >
-            <Mail size={15} />
-          </button>
-          <button
             onClick={onOpenMcpServers}
             title={"MCP Servers"}
             className="p-1.5 rounded-lg text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] transition-colors"
@@ -523,13 +509,6 @@ export default function SessionList({
             className="p-1.5 rounded-lg text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] transition-colors"
           >
             <Sparkles size={15} />
-          </button>
-          <button
-            onClick={onOpenScheduledTasks}
-            title={"Scheduled Tasks"}
-            className="p-1.5 rounded-lg text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] transition-colors"
-          >
-            <Clock size={15} />
           </button>
           <button
             onClick={onOpenProviders}

@@ -392,11 +392,10 @@ def _prepare_db_copy(tmp: Path, username: str | None) -> str:
         target.execute(
             "update users set password_hash = ? where username = ?", (hash_password(PREVIEW_PASSWORD), username)
         )
-        for table in ("scheduled_tasks", "mcp_servers", "email_configs"):
-            try:
-                target.execute(f"update {table} set enabled = 0")
-            except sqlite3.OperationalError:
-                pass
+        try:
+            target.execute("update mcp_servers set enabled = 0")
+        except sqlite3.OperationalError:
+            pass
         target.commit()
     finally:
         target.close()

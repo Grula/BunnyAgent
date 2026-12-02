@@ -25,9 +25,6 @@ logger = logging.getLogger(__name__)
 TOOL_ARTIFACT_MAP: dict[str, tuple[str, str]] = {
     "write": ("created", "file"),
     "edit": ("modified", "file"),
-    "office_create": ("created", "file"),
-    "office_edit": ("modified", "file"),
-    "office_batch_edit": ("modified", "file"),
     "image_generate": ("created", "file"),
     "image_edit": ("modified", "file"),
 }

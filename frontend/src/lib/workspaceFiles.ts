@@ -14,9 +14,6 @@ export const CODE_EXTENSIONS: ReadonlySet<string> = new Set([
   "css", "scss", "vue", "svelte", "sh", "bash", "yaml", "yml", "toml", "sql",
 ]);
 
-/** Office documents rendered by the preview service. */
-export const OFFICE_EXTENSIONS: ReadonlySet<string> = new Set(["xlsx", "docx", "pptx"]);
-
 /** Markdown files rendered by MarkdownPanel. */
 export const MARKDOWN_EXTENSIONS: ReadonlySet<string> = new Set(["md"]);
 
@@ -29,7 +26,7 @@ export const IMAGE_EXTENSIONS: ReadonlySet<string> = new Set([
 ]);
 
 /** Panel that renders a file in the Documents tab. */
-export type WorkspaceFileKind = "code" | "markdown" | "prototype" | "document" | "image";
+export type WorkspaceFileKind = "code" | "markdown" | "prototype" | "image";
 
 /** Lowercase extension without the dot; "" for a name that has none. */
 export function fileExtension(name: string): string {
@@ -47,7 +44,7 @@ export function isAbsolutePath(path: string): boolean {
   return path.startsWith("/");
 }
 
-/** True for files the code editor opens (rather than the office preview). */
+/** True for files the code editor opens (rather than another panel). */
 export function isCodeFile(name: string): boolean {
   return CODE_EXTENSIONS.has(fileExtension(name));
 }
@@ -61,23 +58,13 @@ export function workspaceFileKind(name: string): WorkspaceFileKind | null {
   // Images have their own panel; `.svg` must not fall through to code or document.
   if (IMAGE_EXTENSIONS.has(`.${ext}`)) return "image";
   if (CODE_EXTENSIONS.has(ext)) return "code";
-  if (OFFICE_EXTENSIONS.has(ext)) return "document";
+  // Office files (.docx, .xlsx, .pptx) have no panel: the tree offers a download.
   return null;
 }
 
 /** True when the tree should offer "Open in workspace" for this file. */
 export function opensInWorkspace(name: string): boolean {
   return workspaceFileKind(name) !== null;
-}
-
-/**
- * True for files that need an Office preview request before they can render:
- * the office documents and anything with no dedicated panel. Code, Markdown,
- * HTML and images render in their own panel and must not call the preview service.
- */
-export function needsOfficePreview(name: string): boolean {
-  const kind = workspaceFileKind(name);
-  return kind === null || kind === "document";
 }
 
 /**

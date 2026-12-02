@@ -128,3 +128,68 @@ async def test_removed_tools_are_stripped_from_saved_agent_permissions(monkeypat
         assert json.loads(rows[name]) == kept, name
     assert rows["broken"] == "not json"  # unreadable: left as it was
     await engine.dispose()
+
+
+_EMAIL_SCHEDULE_AND_OFFICECLI_TOOLS = (
+    "email_send", "email_check", "email_send_draft", "email_reply_draft", "daily_digest", "task_remind",
+    "scheduled_task_create", "scheduled_task_list", "scheduled_task_get", "scheduled_task_update",
+    "scheduled_task_delete", "scheduled_task_pause", "scheduled_task_resume",
+    "office_read", "office_help", "office_batch_edit", "office_create", "office_edit", "office_query", "office_render",
+)
+
+
+def test_email_scheduled_tasks_and_officecli_are_gone():
+    import bunnyagent.core  # noqa: F401  (registers the built-in tools)
+    import bunnyagent.serve.api.prompt  # noqa: F401  (and the lazily imported ones)
+    from bunnyagent.core.agent.tools.registry import registry
+    from bunnyagent.core.agent.tools.tool_search import GROUPS
+    from bunnyagent.serve import scheduler
+
+    for module in ("bunnyagent.core.mail", "bunnyagent.core.agent.tools.scheduled_task",
+                   "bunnyagent.core.agent.tools.office", "bunnyagent.core.office.manager",
+                   "bunnyagent.serve.api.email", "bunnyagent.serve.api.scheduled_task",
+                   "bunnyagent.serve.api.officecli", "bunnyagent.serve.api.documents"):
+        assert importlib.util.find_spec(module) is None, module
+    for tool in _EMAIL_SCHEDULE_AND_OFFICECLI_TOOLS:
+        assert registry.get(tool) is None, tool
+        assert all(tool not in group.tools for group in GROUPS), tool
+    # Spreadsheet reading stays: it is plain Python and the architect uses it.
+    assert registry.get("spreadsheet_read") is not None and registry.get("spreadsheet_export") is not None
+    # The scheduler keeps only the calendar and memory jobs.
+    assert not hasattr(scheduler.SchedulerService, "add_task")
+    assert not hasattr(scheduler.SchedulerService, "start_email_poll_for_user")
+
+
+def test_removed_tools_are_listed_for_permission_cleanup():
+    import bunnyagent.core.database as database
+
+    assert set(_EMAIL_SCHEDULE_AND_OFFICECLI_TOOLS) <= set(database._REMOVED_TOOLS)
+
+
+@pytest.mark.asyncio
+async def test_init_db_drops_the_email_and_scheduled_task_tables(tmp_path, monkeypatch):
+    from sqlalchemy import text
+    from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+
+    import bunnyagent.core.database as database
+
+    engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path / 'with-email-and-tasks.db'}")
+    # A database from before the removal, with a weekly task and an email account saved in it.
+    async with engine.begin() as conn:
+        await conn.execute(text("CREATE TABLE scheduled_tasks (id INTEGER PRIMARY KEY, name VARCHAR(200))"))
+        await conn.execute(text("CREATE INDEX ix_scheduled_tasks_user_id ON scheduled_tasks(name)"))
+        await conn.execute(text("INSERT INTO scheduled_tasks (name) VALUES ('Weekly audit')"))
+        await conn.execute(text("CREATE TABLE email_configs (id INTEGER PRIMARY KEY, smtp_pass TEXT)"))
+        await conn.execute(text("INSERT INTO email_configs (smtp_pass) VALUES ('secret')"))
+
+    monkeypatch.setattr(database, "engine", engine)
+    monkeypatch.setattr(database, "async_session_factory", async_sessionmaker(engine, expire_on_commit=False))
+    monkeypatch.setattr(database, "_ensure_workspace_dirs", lambda: None)
+    monkeypatch.setattr(database, "_migrate_db_to_home", lambda: None)
+    await database.init_db()
+
+    async with engine.begin() as conn:
+        tables = [row[0] for row in (await conn.execute(text("SELECT name FROM sqlite_master"))).fetchall()]
+    assert not [name for name in tables if "scheduled_task" in name or "email_config" in name]
+    assert "conversations" in tables
+    await engine.dispose()

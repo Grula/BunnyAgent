@@ -1,7 +1,7 @@
 # Editing .docx XML directly
 
-Use this when neither the office tools nor python-docx can express the change, or when
-you need exact control over tracked changes and comments. A `.docx` is a ZIP; the main
+Use this when python-docx cannot express the change, or when you need exact control over
+tracked changes and comments. A `.docx` is a ZIP; the main
 text lives in `word/document.xml`.
 
 ## Helper script
@@ -93,13 +93,15 @@ Formatting-only change: inside the run's `<w:rPr>` add
 Turn on change tracking for the user's later edits: add `<w:trackRevisions/>` to
 `word/settings.xml`.
 
-Check your work: `list-changes` shows every revision; `office_read` shows the text as it
-reads with changes applied. Every intended edit must appear as a revision - an edit made
-outside `<w:ins>`/`<w:del>` is invisible in the "original" view and defeats the redline.
+Check your work: `list-changes` shows every revision; `pandoc -t plain` shows the text as
+it reads with changes accepted (pandoc's default). Every intended edit must appear as a
+revision - an edit made outside `<w:ins>`/`<w:del>` is invisible in the "original" view and
+defeats the redline.
 
-Accepting changes: `accept-all` (script), `officecli set f.docx /revision --prop
-revision.action=accept`, or LibreOffice. Viewers differ on fully deleted paragraphs; if an
-empty bullet remains in a preview, check the XML before assuming the document is wrong.
+Accepting changes: `accept-all` (script). Rejecting one: remove the `<w:ins>` element with
+its runs, and unwrap the `<w:del>` (keep its runs, turn `<w:delText>` back into `<w:t>`).
+Viewers differ on fully deleted paragraphs; if an empty bullet remains in a preview, check
+the XML before assuming the document is wrong.
 
 ## Comments
 
@@ -121,19 +123,19 @@ in the body:
   <w:p><w:r><w:annotationRef/></w:r><w:r><w:t>Cap looks low for this deal size.</w:t></w:r></w:p>
 </w:comment>
 ```
-Until the anchors are placed, the comment exists but is not shown. Replies and the
-"resolved" flag live in `commentsExtended.xml` (`w15:commentEx` with `w15:paraIdParent`,
-`w15:done`); the office tools handle those (`parentId`, `done`) - prefer them for threads.
+Until the anchors are placed, the comment exists but is not shown. The `comment` script
+command creates all of this for a single comment. Replies and the "resolved" flag live in
+`commentsExtended.xml` (`w15:commentEx` with `w15:paraIdParent`, `w15:done`), which needs
+its own relationship and content-type override; the script does not create them.
 
 ## Images by hand
 
 Copy the image to `word/media/`, add a relationship (Type `.../relationships/image`), a
 `<Default Extension="png" ContentType="image/png"/>` in `[Content_Types].xml` if missing, and
-an inline `<w:drawing>`. This is long and error-prone - use `office_edit` (picture) or
-python-docx `add_picture` instead whenever possible.
+an inline `<w:drawing>`. This is long and error-prone - use python-docx `add_picture`
+(or `run.add_picture` to place it inside an existing paragraph) whenever possible.
 
 ## Validation
 
-- `officecli validate out.docx` (schema) and `officecli view out.docx issues`.
 - Re-open with python-docx (`docx.Document("out.docx")`) - it fails fast on broken packages.
 - Render with `scripts/render_to_images.py` and look at the pages.

@@ -168,12 +168,24 @@ def duplicate_slide(prs, index):
         dst.notes_slide.notes_text_frame.text = src.notes_slide.notes_text_frame.text
     return dst
 ```
-A duplicated chart still points at the same chart part - editing one changes both. For
-independent copies, prefer `officecli add deck.pptx / --from '/slide[N]'`, which clones
-all related parts, or rebuild the chart. Do structural work (duplicate, delete, reorder)
-before editing content.
+A duplicated chart still points at the same chart part - editing one changes both. For an
+independent copy, remove the copied chart frame from the new slide and add the chart again
+with `add_chart`. Do structural work (duplicate, delete, reorder) before editing content.
 
 ## Template workflow
+
+python-pptx rejects `.potx` files, even renamed; convert the content type first:
+```python
+import zipfile
+def potx_to_pptx(src, dst):
+    with zipfile.ZipFile(src) as zin, zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED) as zout:
+        for item in zin.infolist():
+            data = zin.read(item.filename)
+            if item.filename == "[Content_Types].xml":
+                data = data.replace(b"presentationml.template.main+xml",
+                                    b"presentationml.presentation.main+xml")
+            zout.writestr(item, data)
+```
 
 1. Inventory the template and render it to see each layout/slide.
 2. Map each content section to a template slide; vary layouts instead of repeating one.
@@ -181,7 +193,7 @@ before editing content.
 4. Replace text shape by shape within each slot's budget; delete unused slots entirely
    (the whole group: shape, icon, text).
 5. Replace images by inserting the new picture at the old one's position/size and removing
-   the old one (or `set` the picture `src` with office_edit).
+   the old one (`old._element.getparent().remove(old._element)`).
 6. Inventory again (no PLACEHOLDER/EMPTY warnings), render, inspect.
 
 ## Speaker notes, sections, metadata
@@ -190,4 +202,4 @@ before editing content.
 slide.notes_slide.notes_text_frame.text = "Talking points..."
 prs.core_properties.title, prs.core_properties.author = "FY26 Review", "Strategy team"
 ```
-python-pptx has no API for sections; use OfficeCLI or leave them as in the template.
+python-pptx has no API for sections; leave them as in the template.

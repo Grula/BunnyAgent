@@ -152,8 +152,9 @@ Files written by openpyxl contain formulas without results. Options:
    every formula and the results are stored; the audit then checks real values.
    LibreOffice may drop features it does not support (slicers, some chart styling, VBA in
    .xlsm) - keep the original if that matters.
-3. Build or re-touch the formulas with `office_edit` / `office_batch_edit`, whose engine stores
-   computed results.
+
+Without LibreOffice only option 1 is left: say so in the report, and check key numbers by
+recomputing them in Python from the inputs.
 
 Install LibreOffice if needed: `apt install libreoffice-calc` / `brew install --cask libreoffice`
 / `winget install TheDocumentFoundation.LibreOffice`.

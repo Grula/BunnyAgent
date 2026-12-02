@@ -25,7 +25,7 @@ class PushPayload:
     title: str
     body: str = ""
     url: str = ""  # deep link opened when the notification is tapped
-    category: str = ""  # task_done | task_waiting | scheduled_task | email ...
+    category: str = ""  # task_done | task_waiting | schedule_brief ...
     sound: str = ""
     time_sensitive: bool = True
 

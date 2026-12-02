@@ -15,8 +15,8 @@ from bunnyagent.core.config import settings
 from tests.test_agent_loop import _async_return, _chunk, _delta, _stream, _tool_call, _usage
 
 CORE = ["read", "bash", "web_search"]
-OFFICE = ["office_create", "office_edit"]
-EMAIL = ["email_send", "email_check"]
+SHEETS = ["spreadsheet_read", "spreadsheet_export"]
+CALENDAR = ["calendar_add", "calendar_list"]
 EXTRA = ["mcp__github__create_issue", "my_custom_tool"]
 
 
@@ -33,7 +33,7 @@ def _registry(names: list[str]) -> ToolRegistry:
 
 
 def _context(names: list[str] | None = None, tmp_path: Path | None = None) -> AgentContext:
-    tool_names = names if names is not None else CORE + OFFICE + EMAIL + ["image_generate"] + EXTRA
+    tool_names = names if names is not None else CORE + SHEETS + CALENDAR + ["image_generate"] + EXTRA
     return AgentContext(workspace=tmp_path or Path.cwd(), tool_registry=_registry(tool_names))
 
 
@@ -71,9 +71,9 @@ def test_everything_is_advertised_when_deferral_is_off(monkeypatch: pytest.Monke
 
     names = _advertised(context)
 
-    assert set(OFFICE) | set(EMAIL) <= names
+    assert set(SHEETS) | set(CALENDAR) <= names
     assert ts.TOOL_SEARCH_NAME not in names
-    assert ts.intercept_unloaded_call(context, "office_create") is None
+    assert ts.intercept_unloaded_call(context, "spreadsheet_read") is None
 
 
 def test_tool_search_is_hidden_when_nothing_can_be_loaded():
@@ -88,10 +88,10 @@ def test_tool_search_is_hidden_when_nothing_can_be_loaded():
 @pytest.mark.parametrize(
     ("message", "expected"),
     [
-        ("Put the Q3 numbers into an Excel spreadsheet", "office"),
-        ("please summarise report.DOCX for me", "office"),
-        ("Email the summary to the team", "email"),
-        ("check my inbox", "email"),
+        ("Put the Q3 numbers into an Excel spreadsheet", "spreadsheets"),
+        ("please summarise sheet.XLSX for me", "spreadsheets"),
+        ("Move the meeting to Friday", "calendar"),
+        ("what is on my agenda", "calendar"),
     ],
 )
 def test_keywords_in_a_user_message_load_the_group(message: str, expected: str):
@@ -105,7 +105,7 @@ def test_keywords_in_a_user_message_load_the_group(message: str, expected: str):
 
 def test_keywords_match_whole_words_only():
     context = _context()
-    context.messages = [{"role": "user", "content": "the mailman emailed nobody; fix the excellent wordplay"}]
+    context.messages = [{"role": "user", "content": "the agendas and calendars look excellent; fix the wordplay"}]
 
     ts.deferred_exclusions(context)
 
@@ -130,23 +130,23 @@ def test_attached_image_loads_the_image_tools():
 def test_message_naming_a_tool_loads_its_group():
     context = _context()
     context.messages = [
-        {"role": "workspace", "content": "The user is editing this Office document. Use the office_edit tool."}
+        {"role": "workspace", "content": "The user is editing this file. Use the spreadsheet_export tool."}
     ]
 
-    assert set(OFFICE) <= _advertised(context)
+    assert set(SHEETS) <= _advertised(context)
 
 
 def test_loaded_skill_that_mentions_tools_loads_their_group():
     context = _context()
     context.messages = [
         {"role": "user", "content": "write up the findings"},
-        {"role": "tool", "name": "skill", "content": "# Skill: docx\nCreate the file with `office_create`."},
-        {"role": "tool", "name": "read", "content": "source code that mentions email_send"},
+        {"role": "tool", "name": "skill", "content": "# Skill: xlsx\nLook at the data with `spreadsheet_read`."},
+        {"role": "tool", "name": "read", "content": "source code that mentions calendar_add"},
     ]
 
     ts.deferred_exclusions(context)
 
-    assert ts.loaded_groups(context) == {"office"}
+    assert ts.loaded_groups(context) == {"spreadsheets"}
 
 
 def test_history_restores_groups_that_were_used_or_searched_for():
@@ -157,29 +157,29 @@ def test_history_restores_groups_that_were_used_or_searched_for():
             "role": "assistant",
             "content": "",
             "tool_calls": [
-                {"id": "1", "function": {"name": "office_create", "arguments": "{}"}},
-                {"id": "2", "function": {"name": ts.TOOL_SEARCH_NAME, "arguments": json.dumps({"query": "email"})}},
+                {"id": "1", "function": {"name": "spreadsheet_read", "arguments": "{}"}},
+                {"id": "2", "function": {"name": ts.TOOL_SEARCH_NAME, "arguments": json.dumps({"query": "calendar"})}},
             ],
         },
     ]
 
     ts.deferred_exclusions(context)
 
-    assert ts.loaded_groups(context) == {"office", "email"}
+    assert ts.loaded_groups(context) == {"spreadsheets", "calendar"}
 
 
 def test_new_messages_are_picked_up_and_compaction_triggers_a_rescan():
     context = _context()
     context.messages = [{"role": "user", "content": "hello"}]
-    assert not (set(OFFICE) & _advertised(context))
+    assert not (set(SHEETS) & _advertised(context))
 
-    context.messages.append({"role": "user", "content": "now build the slides"})
-    assert set(OFFICE) <= _advertised(context)
+    context.messages.append({"role": "user", "content": "now open the workbook"})
+    assert set(SHEETS) <= _advertised(context)
 
     # Compression swaps in a new, shorter list; groups already loaded stay loaded.
-    context.messages = [{"role": "compress", "content": "Summary: the user asked to send an email."}]
+    context.messages = [{"role": "compress", "content": "Summary: the user asked to move a meeting."}]
     names = _advertised(context)
-    assert set(OFFICE) <= names and set(EMAIL) <= names
+    assert set(SHEETS) <= names and set(CALENDAR) <= names
 
 
 # ── the tool_search tool ──────────────────────────────────────────────
@@ -188,29 +188,29 @@ def test_new_messages_are_picked_up_and_compaction_triggers_a_rescan():
 def test_tool_search_loads_a_group_by_name_and_describes_its_tools():
     context = _context()
 
-    result = ts.tool_search("office", context=context)
+    result = ts.tool_search("spreadsheets", context=context)
 
-    assert "Loaded `office`" in result
-    assert "- office_create: office_create does something useful." in result
+    assert "Loaded `spreadsheets`" in result
+    assert "- spreadsheet_read: spreadsheet_read does something useful." in result
     assert "next step" in result
-    assert set(OFFICE) <= _advertised(context)
+    assert set(SHEETS) <= _advertised(context)
 
 
 def test_tool_search_accepts_a_tool_name_keywords_and_several_groups():
     context = _context()
 
-    assert "Loaded `email`" in ts.tool_search("email_send", context=context)
-    assert "Already loaded `email`" in ts.tool_search("send a newsletter", context=context)
-    both = ts.tool_search("office, images", context=_context())
-    assert "Loaded `office`" in both and "Loaded `images`" in both
+    assert "Loaded `calendar`" in ts.tool_search("calendar_add", context=context)
+    assert "Already loaded `calendar`" in ts.tool_search("reschedule the appointment", context=context)
+    both = ts.tool_search("spreadsheets, images", context=_context())
+    assert "Loaded `spreadsheets`" in both and "Loaded `images`" in both
 
 
 def test_tool_search_lists_groups_and_reports_no_match():
     context = _context()
 
     listing = ts.tool_search("list", context=context)
-    assert "- office: " in listing and "- email: " in listing
-    assert "calendar" not in listing  # not registered in this context
+    assert "- spreadsheets: " in listing and "- calendar: " in listing
+    assert "browser" not in listing  # not registered in this context
 
     assert "No tool group matches 'quantum teleporter'" in ts.tool_search("quantum teleporter", context=context)
     assert ts.loaded_groups(context) == set()
@@ -218,23 +218,23 @@ def test_tool_search_lists_groups_and_reports_no_match():
 
 def test_tool_search_never_offers_tools_the_agent_is_denied():
     context = _context()
-    context.tool_permissions = {"email_send": "deny", "email_check": "deny"}
+    context.tool_permissions = {"calendar_add": "deny", "calendar_list": "deny"}
 
-    assert "No tool group matches" in ts.tool_search("email", context=context)
-    assert "email" not in ts.tool_search("list", context=context)
+    assert "No tool group matches" in ts.tool_search("calendar", context=context)
+    assert "calendar" not in ts.tool_search("list", context=context)
 
 
 def test_tool_search_definition_names_only_the_groups_the_agent_can_load():
     context = _context()
-    context.tool_permissions = {"email_send": "deny", "email_check": "deny", "office_edit": "deny"}
+    context.tool_permissions = {"calendar_add": "deny", "calendar_list": "deny", "spreadsheet_export": "deny"}
     defs = context.tool_registry.tool_defs(exclude_names=ts.deferred_exclusions(context))
 
     ts.describe_loadable_groups(defs, context)
 
     description = next(d["function"]["description"] for d in defs if d["function"]["name"] == ts.TOOL_SEARCH_NAME)
-    assert "- office: " in description and "(office_create)" in description  # office_edit is denied
+    assert "- spreadsheets: " in description and "(spreadsheet_read)" in description  # spreadsheet_export is denied
     assert "- images: " in description
-    assert "email" not in description and "calendar" not in description
+    assert "calendar" not in description and "browser" not in description
     registered = ts.registry.get(ts.TOOL_SEARCH_NAME)
     assert registered is not None and registered.description == ts._DESCRIPTION  # the shared registry is untouched
 
@@ -262,15 +262,15 @@ def test_unloaded_tool_call_is_held_back_and_its_group_loaded():
     context = _context()
     ts.deferred_exclusions(context)
 
-    notice = ts.intercept_unloaded_call(context, "office_create")
+    notice = ts.intercept_unloaded_call(context, "spreadsheet_read")
 
-    assert notice is not None and "did not run" in notice and "`office`" in notice
-    assert "office" in ts.loaded_groups(context)
+    assert notice is not None and "did not run" in notice and "`spreadsheets`" in notice
+    assert "spreadsheets" in ts.loaded_groups(context)
     # Core tools, unknown tools and tools advertised in this step run normally.
     assert ts.intercept_unloaded_call(context, "read") is None
     assert ts.intercept_unloaded_call(context, "no_such_tool") is None
     ts.deferred_exclusions(context)
-    assert ts.intercept_unloaded_call(context, "office_create") is None
+    assert ts.intercept_unloaded_call(context, "spreadsheet_read") is None
 
 
 # ── through the agent loop ────────────────────────────────────────────
@@ -300,8 +300,8 @@ async def test_loop_adds_a_group_to_the_request_after_tool_search(monkeypatch: p
     _patch_model(
         monkeypatch,
         [
-            [_chunk(delta=_delta(tool_calls=[_tool_call("c1", ts.TOOL_SEARCH_NAME, '{"query": "office"}')]))],
-            [_chunk(delta=_delta(tool_calls=[_tool_call("c2", "office_create", '{"value": "x"}')]))],
+            [_chunk(delta=_delta(tool_calls=[_tool_call("c1", ts.TOOL_SEARCH_NAME, '{"query": "spreadsheets"}')]))],
+            [_chunk(delta=_delta(tool_calls=[_tool_call("c2", "spreadsheet_read", '{"value": "x"}')]))],
             [_chunk(delta=_delta(content="done"), finish_reason="stop", usage=_usage())],
         ],
         seen,
@@ -309,11 +309,11 @@ async def test_loop_adds_a_group_to_the_request_after_tool_search(monkeypatch: p
 
     messages = await loop.run_agent(context, "prepare the quarterly numbers")
 
-    assert not (set(OFFICE) & seen[0]) and ts.TOOL_SEARCH_NAME in seen[0]
-    assert set(OFFICE) <= seen[1]
+    assert not (set(SHEETS) & seen[0]) and ts.TOOL_SEARCH_NAME in seen[0]
+    assert set(SHEETS) <= seen[1]
     tool_results = [m["content"] for m in messages if m.get("role") == "tool"]
-    assert "Loaded `office`" in tool_results[0]
-    assert tool_results[1] == "ran office_create"
+    assert "Loaded `spreadsheets`" in tool_results[0]
+    assert tool_results[1] == "ran spreadsheet_read"
 
 
 @pytest.mark.parametrize(("model", "offered"), [("gpt-4o", False), ("deepseek-chat", True)])
@@ -340,8 +340,8 @@ async def test_loop_holds_back_a_direct_call_to_an_unloaded_tool(monkeypatch: py
     _patch_model(
         monkeypatch,
         [
-            [_chunk(delta=_delta(tool_calls=[_tool_call("c1", "email_send", '{"value": "guessed"}')]))],
-            [_chunk(delta=_delta(tool_calls=[_tool_call("c2", "email_send", '{"value": "real"}')]))],
+            [_chunk(delta=_delta(tool_calls=[_tool_call("c1", "calendar_add", '{"value": "guessed"}')]))],
+            [_chunk(delta=_delta(tool_calls=[_tool_call("c2", "calendar_add", '{"value": "real"}')]))],
             [_chunk(delta=_delta(content="done"), finish_reason="stop", usage=_usage())],
         ],
         seen,
@@ -349,11 +349,11 @@ async def test_loop_holds_back_a_direct_call_to_an_unloaded_tool(monkeypatch: py
 
     messages = await loop.run_agent(context, "let the team know")
 
-    assert "email_send" not in seen[0]
-    assert "email_send" in seen[1]
+    assert "calendar_add" not in seen[0]
+    assert "calendar_add" in seen[1]
     tool_results = [m["content"] for m in messages if m.get("role") == "tool"]
     assert "did not run" in tool_results[0]
-    assert tool_results[1] == "ran email_send"
+    assert tool_results[1] == "ran calendar_add"
 
 
 def test_group_definitions_are_consistent():
@@ -377,7 +377,7 @@ def test_group_definitions_are_consistent():
 
 
 def test_sub_agent_profile_text_loads_the_tools_its_role_needs():
-    context = _context(CORE + OFFICE + ["create_tool", "update_tool", "conversation_search"])
+    context = _context(CORE + SHEETS + ["create_tool", "update_tool", "conversation_search"])
     context.metadata["_agent_profile_text"] = (
         "Systems Administrator & Tool Developer\nCreate, update, and delete reusable tools for the agent team."
     )
@@ -386,7 +386,7 @@ def test_sub_agent_profile_text_loads_the_tools_its_role_needs():
     names = _advertised(context)
 
     assert {"create_tool", "update_tool"} <= names
-    assert not (set(OFFICE) & names)
+    assert not (set(SHEETS) & names)
 
 
 def test_agent_switch_note_loads_from_the_profile_but_not_from_boilerplate():
@@ -411,7 +411,7 @@ def test_agent_switch_note_loads_from_the_profile_but_not_from_boilerplate():
 
 
 def test_spreadsheet_tools_load_only_when_a_spreadsheet_comes_up():
-    """They were sent with every step of every agent; now they come with the office group."""
+    """They were sent with every step of every agent; now they come with the spreadsheets group."""
     names = CORE + ["spreadsheet_read", "spreadsheet_export"]
     idle = _context(names)
     idle.messages = [{"role": "user", "content": "fix the failing test in tests/test_x.py"}]

@@ -118,10 +118,12 @@ class TestRemovedBuiltins:
             row = (await session.execute(select(db.AgentProfile).where(db.AgentProfile.name == "architect"))).scalar_one()
         assert row.skills is None
 
-    async def test_permission_updates_turn_tools_off_once_in_saved_profiles(self, agents_db):
+    async def test_permission_updates_change_saved_profiles_once(self, agents_db):
         saved = _profile("researcher", builtin=True)
-        saved.tool_permissions = json.dumps({"office_read": "auto", "web_search": "auto"})
-        await _add(agents_db, saved, _profile("general", builtin=True))
+        saved.tool_permissions = json.dumps({"spreadsheet_read": "auto", "web_search": "auto"})
+        architect = _profile("architect", builtin=True)
+        architect.tool_permissions = json.dumps({"spreadsheet_read": "auto"})
+        await _add(agents_db, saved, architect, _profile("general", builtin=True))
         by_name = select(db.AgentProfile).where(db.AgentProfile.name == "researcher")
 
         async def perms(name: str) -> dict[str, str]:
@@ -131,17 +133,40 @@ class TestRemovedBuiltins:
 
         await db._ensure_default_agents()
         researcher = await perms("researcher")
-        assert all(researcher[tool] == "deny" for tool in db._OFFICE_READ_TOOLS)
+        assert all(researcher[tool] == "deny" for tool in db._SPREADSHEET_TOOLS)
         assert researcher["web_search"] == "auto"
-        assert (await perms("general")).get("office_read") != "deny"  # not named in the update
+        assert (await perms("general")).get("spreadsheet_read") != "deny"  # not named in the updates
+        # Updates run in order: the team loses spreadsheet reading, then the architect gets it back.
+        assert (await perms("architect"))["spreadsheet_read"] == "auto"
 
-        # The user turns office_read back on: the next start leaves it on.
+        # The user turns spreadsheet_read back on: the next start leaves it on.
         async with agents_db() as session:
             row = (await session.execute(by_name)).scalar_one()
-            row.tool_permissions = json.dumps({**researcher, "office_read": "auto"})
+            row.tool_permissions = json.dumps({**researcher, "spreadsheet_read": "auto"})
             await session.commit()
         await db._ensure_default_agents()
-        assert (await perms("researcher"))["office_read"] == "auto"
+        assert (await perms("researcher"))["spreadsheet_read"] == "auto"
+
+    async def test_the_architect_gets_spreadsheet_reading_back_after_the_team_update(self, agents_db):
+        """An install that already ran the office-reading update, like the author's."""
+        architect = _profile("architect", builtin=True)
+        architect.tool_permissions = json.dumps({"spreadsheet_read": "deny", "spreadsheet_export": "deny"})
+        researcher = _profile("researcher", builtin=True)
+        researcher.tool_permissions = json.dumps({"spreadsheet_read": "deny"})
+        await _add(agents_db, architect, researcher)
+        async with agents_db() as session:
+            session.add(db.AppSetting(key=db.AGENT_PERMISSION_UPDATES_SETTING,
+                                      value=json.dumps(["2026-12-team-office-reading"])))
+            await session.commit()
+
+        await db._ensure_default_agents()
+
+        async with agents_db() as session:
+            profiles = (await session.execute(select(db.AgentProfile))).scalars()
+            rows = {r.name: json.loads(r.tool_permissions) for r in profiles}
+        assert rows["architect"]["spreadsheet_read"] == "auto"
+        assert rows["architect"]["spreadsheet_export"] == "deny"  # it writes a file
+        assert rows["researcher"]["spreadsheet_read"] == "deny"
 
     async def test_a_fresh_install_records_the_permission_updates(self, agents_db):
         await db._ensure_default_agents()
@@ -195,14 +220,14 @@ class TestDeleteEndpoint:
 
 
 class TestDefaultTeamCapabilities:
-    """The shipped team gets the tools its jobs need, not email or the calendar."""
+    """The shipped team gets the tools its jobs need, not the calendar or images."""
 
     def _caps(self, name: str) -> list[str]:
         agent = next(a for a in db.DEFAULT_AGENTS if a["name"] == name)
         return agents.agent_capabilities(agent["tool_permissions"])
 
     def test_no_default_agent_handles_organiser_or_extra_tools(self):
-        unneeded = {"email", "calendar", "scheduled tasks", "images", "computer control", "building tools"}
+        unneeded = {"calendar", "images", "computer control", "building tools"}
         for agent in db.DEFAULT_AGENTS:
             caps = self._caps(agent["name"])
             assert not unneeded & set(caps), (agent["name"], caps)
@@ -225,16 +250,19 @@ class TestDefaultTeamCapabilities:
     def test_working_agents_lack_organiser_admin_and_rollback_tools(self):
         for name in ("architect", "coder", "tester", "the_reviewer", "researcher", "scout"):
             perms = next(a for a in db.DEFAULT_AGENTS if a["name"] == name)["tool_permissions"]
-            for tool in ("molt_rollback", "memory_forget", "task_add", "todo_add", "conversation_search", "office_edit"):
+            for tool in ("molt_rollback", "memory_forget", "task_add", "todo_add", "conversation_search"):
                 assert perms.get(tool) == "deny", (name, tool)
 
-    def test_only_the_general_assistant_reads_office_files(self):
+    def test_only_the_general_assistant_and_the_architect_read_spreadsheets(self):
+        """Users attach spreadsheets to their chats; the architect has no bash to read one otherwise."""
         perms = {str(a["name"]): cast("dict[str, str]", a["tool_permissions"]) for a in db.DEFAULT_AGENTS}
-        assert {name for name in perms if "office documents" in self._caps(name)} == {"general"}
+        readers = {"general", "architect"}
+        assert {name for name in perms if "spreadsheets" in self._caps(name)} == readers
         for name, agent_perms in perms.items():
+            if name not in readers:
+                assert agent_perms.get("spreadsheet_read") == "deny", name
             if name != "general":
-                for tool in db._OFFICE_READ_TOOLS:
-                    assert agent_perms.get(tool) == "deny", (name, tool)
+                assert agent_perms.get("spreadsheet_export") == "deny", name  # it writes a file
 
     def test_researcher_reads_the_web_but_changes_nothing(self):
         caps = self._caps("researcher")
@@ -369,8 +397,7 @@ def test_coding_workers_get_a_trimmed_toolset():
     # definition was sent on every request.
     for name in ("coder", "tester"):
         perms = next(a for a in db.DEFAULT_AGENTS if a["name"] == name)["tool_permissions"]
-        for tool in ("collab_browser_open", "office_read",
-                     "spreadsheet_read", "memory_save", "memory_recall", "tool_search"):
+        for tool in ("collab_browser_open", "spreadsheet_read", "memory_save", "memory_recall", "tool_search"):
             assert perms.get(tool) == "deny", (name, tool)
         assert perms["read"] == perms["edit"] == perms["bash"] == "auto"
 
@@ -426,9 +453,9 @@ def test_engineer_is_a_solo_fast_path():
     tools = set(profile_tool_names(engineer))
     assert {"read", "edit", "write", "bash", "run_tests", "diagnostics", "git_diff", "git_status",
             "code_search", "switch_agent"} <= tools
-    # Solo: it can't fan out to the team, and has no browser or office tools.
+    # Solo: it can't fan out to the team, and has no shared browser or spreadsheet tools.
     assert not tools & {"delegate_task", "delegate_parallel", "run_pipeline", "handoff_to", "plan_task",
-                        "collab_browser_open", "office_read"}
+                        "collab_browser_open", "spreadsheet_read"}
     perms = engineer["tool_permissions"]
     assert perms["edit"] == perms["bash"] == perms["run_tests"] == perms["diagnostics"] == "auto"
     goal = engineer["goal"]

@@ -516,14 +516,9 @@ async def _setup_agent_context(
     import bunnyagent.core.agent.tools.read  # noqa: F401
     import bunnyagent.core.agent.tools.web  # noqa: F401
     import bunnyagent.core.agent.tools.write  # noqa: F401
-    import bunnyagent.core.agent.tools.office  # noqa: F401
 
     try:
         import bunnyagent.core.agent.tools.browser  # noqa: F401
-    except Exception:
-        pass
-    try:
-        import bunnyagent.core.agent.tools.scheduled_task  # noqa: F401
     except Exception:
         pass
     try:
@@ -531,12 +526,6 @@ async def _setup_agent_context(
     except Exception:
         pass
     from bunnyagent.core.agent.tools import registry as _registry
-
-    # Detect OfficeCLI for office document tools
-    from bunnyagent.core.office.manager import get_office_manager
-
-    office_mgr = get_office_manager()
-    await office_mgr.detect()
 
     workspace = args.workspace or settings.workspace
     workspace = workspace.resolve()
@@ -589,10 +578,6 @@ async def _setup_agent_context(
     from bunnyagent.core.task.tools import register_task_tools
 
     register_task_tools(context.tool_registry)
-
-    from bunnyagent.core.mail.tools import register_mail_tools
-
-    register_mail_tools(context.tool_registry)
 
     from bunnyagent.core.calendar.tools import register_calendar_tools
 

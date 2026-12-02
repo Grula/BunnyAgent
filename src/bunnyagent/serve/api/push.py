@@ -32,8 +32,6 @@ class PushConfigRequest(BaseModel):
     deep_link_base: str | None = None
     notify_task_done: bool | None = None
     notify_task_waiting: bool | None = None
-    notify_schedule_result: bool | None = None
-    notify_email_summary: bool | None = None
     sound: str | None = None
     time_sensitive: bool | None = None
 
@@ -65,8 +63,6 @@ async def get_status(user=Depends(get_current_user), db: AsyncSession = Depends(
         "deep_link_base": cfg.deep_link_base,
         "notify_task_done": cfg.notify_task_done,
         "notify_task_waiting": cfg.notify_task_waiting,
-        "notify_schedule_result": cfg.notify_schedule_result,
-        "notify_email_summary": cfg.notify_email_summary,
         "sound": cfg.sound,
         "time_sensitive": cfg.time_sensitive,
         "configured": bool(cfg.bark_device_key or cfg.ntfy_topic),

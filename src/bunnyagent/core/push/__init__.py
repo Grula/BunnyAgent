@@ -111,10 +111,6 @@ class PushNotification:
             return False
         if category == "task_waiting" and not cfg.notify_task_waiting:
             return False
-        if category == "scheduled_task" and not cfg.notify_schedule_result:
-            return False
-        if category == "email" and not cfg.notify_email_summary:
-            return False
 
         payload = PushPayload(
             title=title,

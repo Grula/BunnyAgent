@@ -106,7 +106,6 @@ HIDDEN_IMPORTS = [
     "bunnyagent.core.agent.tools.memory",
     "bunnyagent.core.agent.tools.custom_tool",
     "bunnyagent.core.agent.tools.sandbox",
-    "bunnyagent.core.agent.tools.scheduled_task",
     "bunnyagent.core.agent.tools.agent",
     "bunnyagent.core.agent.tools.shared",
     "bunnyagent.core.agent.tools.browser",
