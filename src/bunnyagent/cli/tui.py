@@ -44,6 +44,7 @@ SLASH_COMMANDS = [
     "/skills",
     "/skill",
     "/export",
+    "/plan",
     "/abort",
 ]
 
@@ -498,8 +499,14 @@ class TuiSession:
                 "/agent_stats <name>  Agent stats\n"
                 "/memory [list|search|clear]  Team memory\n"
                 "/skills  List skills\n/skill <name>  Show skill\n"
+                "/plan [on|off]  Plan first: research only, then a plan\n"
                 "/abort  Abort running agent\n"
             )
+        elif cmd == "/plan":
+            if self.agent_ctx:
+                from bunnyagent.core.agent.plan_mode import toggle_plan_mode
+
+                self.console.print(f"[dim]{toggle_plan_mode(self.agent_ctx, arg)}[/dim]")
         elif cmd == "/clear":
             if self.agent_ctx:
                 self.agent_ctx.messages.clear()

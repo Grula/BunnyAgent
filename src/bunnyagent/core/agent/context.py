@@ -41,6 +41,13 @@ class AgentContext:
     tool_permissions: dict[str, str] = field(default_factory=dict)
     confirm_callback: Callable[[str, dict[str, Any]], Awaitable[bool]] | None = None
     ask_callback: Callable[[str, list[str] | None], Awaitable[str]] | None = None
+    # Plan mode (core/agent/plan_mode.py): the agent may only read and research, then
+    # asks the user to approve its plan with exit_plan_mode. Sub-agents inherit it.
+    plan_mode: bool = False
+    # Shows a plan to the user and returns their answer (plan_mode.APPROVE, REVISE,
+    # their own words, or "" when nobody answered). None when nobody can approve:
+    # sub-agents, unattended runs and the terminal UI end the turn with the plan instead.
+    plan_approval_callback: Callable[[str], Awaitable[str]] | None = None
     middlewares: MiddlewareChain | None = None
     # Files read and written in this run: edit/write refuse a file the agent
     # hasn't read or that changed on disk since (see tools/file_state.py).

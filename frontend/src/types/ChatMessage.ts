@@ -34,6 +34,8 @@ export interface ChatMessage {
   options?: string[];
   input_answer?: string;
   input_multiple?: boolean;
+  /** role "user_input": "plan" when the question is a plan to approve (exit_plan_mode) */
+  input_kind?: string;
   source?: "builtin" | "mcp";
   server_name?: string;
   images?: string[];

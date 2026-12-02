@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useEffect, useLayoutEffect, type ReactNode } from "react";
-import { ArrowUp, Square, Paperclip, Bot, Target } from "lucide-react";
+import { ArrowUp, Square, Paperclip, Bot, Target, ClipboardList } from "lucide-react";
 import { cn } from "../lib/cn";
 import { loadDraft, saveDraft } from "../lib/composerDrafts";
 
@@ -26,7 +26,13 @@ interface Props {
   canSendEmpty?: boolean;
   /** Keeps unsent text per key (a chat's session id): each chat gets its own draft back */
   draftKey?: string;
+  /** Plan mode for the next message (lib/planMode.ts); the toggle shows only with onPlanModeChange */
+  planMode?: boolean;
+  onPlanModeChange?: (on: boolean) => void;
 }
+
+const PLAN_MODE_HINT =
+  "Plan mode: the agent only researches, then asks you to approve a plan before it changes anything";
 
 const MAX_INPUT_HEIGHT = 240;
 
@@ -54,6 +60,8 @@ export default function ChatInput({
   seed,
   canSendEmpty,
   draftKey,
+  planMode = false,
+  onPlanModeChange,
 }: Props) {
   const [input, setInput] = useState(() => (draftKey ? loadDraft(draftKey) : ""));
   // Whose draft `input` holds right now. Switching chats first swaps the text,
@@ -123,7 +131,7 @@ export default function ChatInput({
         }}
         onKeyDown={handleKeyDown}
         onPaste={onFilePaste}
-        placeholder={placeholder}
+        placeholder={planMode ? "Describe the task: the agent plans it first and asks for your approval" : placeholder}
         aria-label="Message"
         disabled={replaying}
         autoFocus={autoFocus}
@@ -166,6 +174,28 @@ export default function ChatInput({
             className={iconButton}
           >
             <Bot size={16} />
+          </button>
+        )}
+        {onPlanModeChange && (
+          <button
+            type="button"
+            onClick={() => onPlanModeChange(!planMode)}
+            disabled={replaying}
+            aria-pressed={planMode}
+            aria-label="Plan mode"
+            title={planMode ? `${PLAN_MODE_HINT}. On: click to turn it off.` : PLAN_MODE_HINT}
+            className={
+              planMode
+                ? cn(
+                    "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-colors",
+                    "border border-[var(--brand-border)] bg-[var(--brand-bg)] text-[var(--brand)]",
+                    "disabled:pointer-events-none disabled:opacity-40",
+                  )
+                : iconButton
+            }
+          >
+            <ClipboardList size={16} />
+            {planMode && <span>{"Plan"}</span>}
           </button>
         )}
         {toolbar && (

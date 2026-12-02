@@ -74,6 +74,7 @@ import bunnyagent.core.agent.tools.code_search  # noqa: F401
 import bunnyagent.core.agent.tools.conversation  # noqa: F401
 import bunnyagent.core.agent.tools.diagnostics  # noqa: F401
 import bunnyagent.core.agent.tools.edit  # noqa: F401
+import bunnyagent.core.agent.tools.exit_plan_mode  # noqa: F401
 import bunnyagent.core.agent.tools.git  # noqa: F401
 import bunnyagent.core.agent.tools.git_write  # noqa: F401
 import bunnyagent.core.agent.tools.glob  # noqa: F401

@@ -1111,6 +1111,8 @@ async def spawn_sub_agent(
         str(agent_def.get(field) or "") for field in ("role", "goal", "backstory")
     )
     sub_context.metadata["_sub_agent_depth"] = current_depth + 1
+    # Plan mode holds for the helpers too: they research and report, and change nothing.
+    sub_context.plan_mode = bool(getattr(parent_context, "plan_mode", False))
     if agent_def.get("compaction_max_tokens"):
         sub_context.metadata["compaction_max_tokens"] = agent_def["compaction_max_tokens"]
     parent_user_id = parent_context.metadata.get("user_id", 0)

@@ -22,6 +22,7 @@ from bunnyagent.core.agent.multimodal import (
     split_multimodal_tool_result,
     stringify_tool_result,
 )
+from bunnyagent.core.agent.plan_mode import can_ask_for_approval, plan_mode_note
 from bunnyagent.core.agent.token_limits import compression_trigger_tokens
 from bunnyagent.core.agent.tool_telemetry import classify_tool_outcome
 from bunnyagent.core.agent.tools.tool_search import describe_loadable_groups, intercept_unloaded_call
@@ -594,6 +595,8 @@ async def _run_agent(
             if is_vision_model(context.metadata.get("_resolved_model", context.model or "")):
                 # A model that sees images reads them itself: no image-analysis helpers.
                 excluded_tools = direct_vision_redundant_tool_names(context.tool_registry) | {"analyze_image"}
+        if not can_ask_for_approval(context):
+            excluded_tools = excluded_tools | {"exit_plan_mode"}  # only while a plan can be approved
         # On-demand loading: tool groups the conversation has not needed yet
         # are left out of the request (see tools/tool_search.py).
         excluded_tools = excluded_tool_names(context, never_sent=excluded_tools)
@@ -620,7 +623,9 @@ async def _run_agent(
             completion_params = {
                 "model": model,
                 **llm,
-                "messages": with_step_note(_build_messages(context, text_only=_force_text_only), context),
+                "messages": with_plan_mode_note(
+                    with_step_note(_build_messages(context, text_only=_force_text_only), context), context
+                ),
                 "tools": tools,
                 **({} if provider.provider_type == "chatgpt" else {"max_tokens": settings.max_tokens}),
                 "stream": True,
@@ -1441,6 +1446,29 @@ def with_step_note(messages: list[dict], context: AgentContext) -> list[dict]:
     if not note:
         return messages
     return [*messages, {"role": "user", "content": note}]
+
+
+def with_plan_mode_note(messages: list[dict], context: AgentContext) -> list[dict]:
+    """End the request with the plan-mode reminder while plan mode is on (never the history).
+
+    Merged into a copy of the last user message (the user's prompt, or the step note
+    after tool results), so the request never has two user messages in a row: strict
+    chat templates of local models reject that. After tool results it is a message of its own.
+    """
+    note = plan_mode_note(context)
+    if not note or not messages:
+        return messages
+    last = messages[-1]
+    if last.get("role") == "tool":
+        return [*messages, {"role": "user", "content": note}]
+    if last.get("role") != "user":
+        return messages
+    content = last.get("content")
+    if isinstance(content, list):
+        merged: str | list = [*content, {"type": "text", "text": note}]
+    else:
+        merged = f"{content or ''}\n\n{note}" if content else note
+    return [*messages[:-1], {**last, "content": merged}]
 
 
 _ITERATION_BUDGET_NOTE = (

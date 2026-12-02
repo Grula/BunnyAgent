@@ -749,6 +749,8 @@ class DualPanelTui(TuiSession):
         agent = self.agent_ctx.metadata.get("_current_agent", "default")
         if agent != "default":
             parts.append(("class:status-agent", f" → {agent}"))
+        if self.agent_ctx.plan_mode:
+            parts.append(("class:status-agent", "  PLAN"))
         parts.append(("class:status-bar", f"  Msgs:{m}"))
         parts.append(("class:status-bar", f"  Tok:{t}"))
         parts.append(("class:status-bar", f"  Iter:{i}"))
@@ -1206,6 +1208,7 @@ class DualPanelTui(TuiSession):
                 "/runs  Recent run history\n"
                 "/memory [list|search|clear]  Team memory\n"
                 "/skills  List skills\n/skill <name>  Show skill\n"
+                "/plan [on|off]  Plan first: research only, then a plan\n"
                 "/abort  Abort running agent\n\n"
                 "Scroll: PageUp/PageDown/MouseWheel/Home/End\n"
                 "Select text: mouse drag\n"
@@ -1345,6 +1348,11 @@ class DualPanelTui(TuiSession):
                 await self._handle_agent_stats(arg)
         elif cmd == "/runs":
             await self._handle_runs(arg)
+        elif cmd == "/plan":
+            if self.agent_ctx:
+                from bunnyagent.core.agent.plan_mode import toggle_plan_mode
+
+                self._append_dim(toggle_plan_mode(self.agent_ctx, arg))
         else:
             self._append_dim(f"Unknown: {cmd}")
         return False

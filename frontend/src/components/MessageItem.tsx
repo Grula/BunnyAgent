@@ -32,6 +32,7 @@ import {
   X,
   GitBranch,
   ClipboardCheck,
+  ClipboardList,
   BadgeCheck,
   PackageOpen,
 } from "lucide-react";
@@ -65,6 +66,8 @@ export interface ChatMessage {
   options?: string[];
   input_answer?: string;
   input_multiple?: boolean;
+  /** role "user_input": "plan" when the question is a plan to approve (exit_plan_mode) */
+  input_kind?: string;
   source?: "builtin" | "mcp";
   server_name?: string;
   images?: string[];
@@ -125,6 +128,7 @@ const TOOL_ICONS: Record<string, ReactNode> = {
   glob: <Search size={13} />,
   grep: <Search size={13} />,
   skill: <Sparkles size={13} />,
+  exit_plan_mode: <ClipboardList size={13} />,
 };
 
 function getToolIcon(name: string, isMcp: boolean): ReactNode {
@@ -166,6 +170,8 @@ const ToolCallPairItem = memo(function ToolCallPairItem({
   return (
     <details
       className="mb-3 group ml-3 rounded-lg overflow-hidden"
+      // The plan step starts open: it is where the approved plan stays readable.
+      open={name === "exit_plan_mode" || undefined}
       onToggle={(e) => { if (e.currentTarget.open) onToggle?.(); }}
     >
       <summary
@@ -443,6 +449,7 @@ const UserInputItem = memo(function UserInputItem({
   const options = msg.options;
   const answer = msg.input_answer;
   const multiple = msg.input_multiple === true;
+  const isPlan = msg.input_kind === "plan";
   // Multi-select answers arrive as the chosen options joined by ", "
   const multiAnswers =
     multiple && answer ? answer.split(/,\s*/).map((s) => s.trim()) : null;
@@ -457,17 +464,21 @@ const UserInputItem = memo(function UserInputItem({
         }}
       >
         {/* Question stays visible after answering — never overwritten */}
-        <div className="flex items-start gap-2">
-          <MessageSquare size={14} className="text-[var(--accent)] mt-0.5 shrink-0" />
-          <span className="font-medium text-[var(--text-primary)] leading-5">
-            {msg.content}
-          </span>
-          {multiple && (
-            <span className="shrink-0 mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium bg-[var(--brand-bg)] text-[var(--brand)] border border-[var(--brand-border)]">
-              {"multi-select"}
+        {isPlan ? (
+          <PlanQuestion plan={msg.content} resolved={resolved} />
+        ) : (
+          <div className="flex items-start gap-2">
+            <MessageSquare size={14} className="text-[var(--accent)] mt-0.5 shrink-0" />
+            <span className="font-medium text-[var(--text-primary)] leading-5">
+              {msg.content}
             </span>
-          )}
-        </div>
+            {multiple && (
+              <span className="shrink-0 mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium bg-[var(--brand-bg)] text-[var(--brand)] border border-[var(--brand-border)]">
+                {"multi-select"}
+              </span>
+            )}
+          </div>
+        )}
         {resolved ? (
           <div className="mt-2.5 pt-2 border-t border-[var(--border)]">
             <div className="flex items-start gap-1.5 text-xs">
@@ -509,6 +520,7 @@ const UserInputItem = memo(function UserInputItem({
                 inputId={msg.confirm_id}
                 onSubmit={onUserInput}
                 multiple={multiple}
+                otherHint={isPlan ? "Or tell the agent what to change in the plan" : undefined}
               />
             )}
             {onUserInput && (!options || options.length === 0) && (
@@ -520,6 +532,26 @@ const UserInputItem = memo(function UserInputItem({
     </div>
   );
 });
+
+/** A plan the agent asks the user to approve (exit_plan_mode, core/agent/plan_mode.py). */
+function PlanQuestion({ plan, resolved }: { plan: string; resolved: boolean }) {
+  return (
+    <>
+      <div className="flex items-center gap-2">
+        <ClipboardList size={14} className="text-[var(--accent)] shrink-0" />
+        <span className="font-medium text-[var(--text-primary)] leading-5">
+          {resolved ? "Plan" : "Plan ready: approve it, or tell the agent what to change"}
+        </span>
+      </div>
+      {/* Once answered, the plan stays readable in the open exit_plan_mode step below. */}
+      {!resolved && (
+        <div className="markdown-body chat-prose mt-2 max-h-[60vh] overflow-y-auto rounded-lg border border-[var(--border)] bg-[var(--bg-primary)] px-3 py-2">
+          <RichMarkdown>{plan}</RichMarkdown>
+        </div>
+      )}
+    </>
+  );
+}
 
 /** Error message */
 const ErrorItem = memo(function ErrorItem({ msg }: { msg: ChatMessage }) {
@@ -882,12 +914,15 @@ function UserInputOptions({
   inputId,
   onSubmit,
   multiple = false,
+  otherHint = "None of these fit? Type your own answer",
 }: {
   options: string[];
   inputId: string;
   onSubmit: (id: string, answer: string) => void;
   /** true → checkbox rows with a confirm button; false → radio rows, click to submit */
   multiple?: boolean;
+  /** The line above the free-text answer */
+  otherHint?: string;
 }) {
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const toggle = (i: number) => {
@@ -944,7 +979,7 @@ function UserInputOptions({
       )}
       <div className="pt-2.5 mt-2.5 border-t border-[var(--border)]">
         <div className="text-[11px] text-[var(--text-tertiary)] mb-1.5">
-          {"None of these fit? Type your own answer"}
+          {otherHint}
         </div>
         <UserInputField inputId={inputId} onSubmit={onSubmit} autoFocusInput={false} />
       </div>

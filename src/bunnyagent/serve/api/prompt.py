@@ -79,6 +79,10 @@ def _should_continue_goal(snapshot: dict | None, metadata: dict) -> bool:
     )
 
 
+# How long a plan waits for the user's approval (exit_plan_mode) before the turn ends
+# with the plan still waiting; reading a plan takes longer than answering a question.
+PLAN_APPROVAL_SECONDS = 30 * 60
+
 # The chat view recognizes the handover and goal-continuation wording below and
 # folds those messages (frontend/src/lib/userMessageText.ts autoPrompt): keep them in step.
 HANDOVER_PREFIX = "[Handover] "
@@ -91,8 +95,12 @@ _MAX_TRACKED_HANDOVER_CHATS = 256
 _handover_chain: dict[str, int] = {}
 
 
-def _handover_request(request: PromptRequest, switched: dict) -> PromptRequest:
-    """The first turn of the agent a chat was just switched to, built from switch_agent's request."""
+def _handover_request(request: PromptRequest, switched: dict, plan_mode: bool = False) -> PromptRequest:
+    """The first turn of the agent a chat was just switched to, built from switch_agent's request.
+
+    ``plan_mode`` is the chat's at the end of the turn that handed over: a handover
+    during planning keeps planning, one after an approved plan doesn't.
+    """
     source = switched.get("from") or "the previous agent"
     return PromptRequest(
         message=f"{HANDOVER_PREFIX}{source} handed this request over to you:\n\n{switched.get('request', '')}",
@@ -103,6 +111,7 @@ def _handover_request(request: PromptRequest, switched: dict) -> PromptRequest:
         file_context=request.file_context,
         workspace_type=request.workspace_type,
         work_mode=request.work_mode,
+        plan_mode=plan_mode,
     )
 
 
@@ -247,6 +256,9 @@ class PromptRequest(BaseModel):
     file_context_content: str = ""
     workspace_type: str = ""
     work_mode: bool = False
+    # Research and propose a plan first; nothing changes until the user approves it
+    # (core/agent/plan_mode.py).
+    plan_mode: bool = False
 
 
 def profile_tool_names(profile: dict) -> list[str]:
@@ -373,6 +385,14 @@ async def prompt_async(
             content = [{"type": "text", "text": queued_text}] + image_blocks
             context.metadata["attached_image_paths"] = [block["file_path"] for block in image_blocks]
         context.metadata.setdefault("_pending_user_messages", []).append(content)
+        # A plan waiting for approval would hold this message back until its card is
+        # answered: the message ends that wait, and the agent reads it as the answer.
+        from bunnyagent.serve.api.input import end_pending_plan_approval
+
+        try:
+            await end_pending_plan_approval(db, session_id, user.id, context.event_bus)
+        except Exception:
+            logger.warning("Failed to end the plan approval of session %s", session_id, exc_info=True)
         return {"status": "queued", "session_id": session_id}
 
     active_branch = conv.active_branch or "main"
@@ -662,6 +682,7 @@ Use ordinary Markdown when a visualization is not helpful.
         context.metadata["workspace_type"] = req.workspace_type
     if req.work_mode:
         context.metadata["work_mode"] = req.work_mode
+    context.plan_mode = req.plan_mode
 
     if req.images or local_images:
         attached_images = [block.get("file_path", "") for block in content_blocks if block.get("type") == "image_url"]
@@ -1149,6 +1170,26 @@ Use ordinary Markdown when a visualization is not helpful.
 
     context.ask_callback = _serve_ask
 
+    async def _serve_plan_approval(plan: str) -> str:
+        from bunnyagent.core.agent.plan_mode import OPTIONS
+
+        future = await request_user_input(
+            context.event_bus,
+            session_id,
+            plan,
+            options=OPTIONS,
+            user_id=user.id,
+            kind="plan",
+            title="Plan ready for your approval",
+            ttl_seconds=PLAN_APPROVAL_SECONDS,
+        )
+        try:
+            return await asyncio.wait_for(future, timeout=PLAN_APPROVAL_SECONDS)
+        except TimeoutError:
+            return ""
+
+    context.plan_approval_callback = _serve_plan_approval
+
     # v0.9 — attach middleware chain (compress + reflect + title)
     try:
         from bunnyagent.core.agent.middlewares import MiddlewareChain
@@ -1359,7 +1400,7 @@ Use ordinary Markdown when a visualization is not helpful.
                 if depth is not None:
                     from bunnyagent.core.goals.scheduler import schedule_goal_continuation
 
-                    handover = _handover_request(req, switched)
+                    handover = _handover_request(req, switched, plan_mode=context.plan_mode)
 
                     async def _continue_handover() -> None:
                         _remember_handover_depth(session_id, depth)
@@ -1411,7 +1452,8 @@ Use ordinary Markdown when a visualization is not helpful.
                 # A failed turn must be terminal for automatic continuation. In
                 # particular, an authentication failure cannot be fixed by retrying
                 # the same prompt and would otherwise repeat the error indefinitely.
-                if _should_continue_goal(snapshot, context.metadata):
+                # A plan waiting for approval waits for the user, not for the next goal turn.
+                if _should_continue_goal(snapshot, context.metadata) and not context.plan_mode:
 
                     async def _continue_goal() -> None:
                         try:

@@ -76,6 +76,10 @@ class EventType(StrEnum):
     # Payload: {session_id, agent, display_name, request}
     AGENT_SWITCHED = "agent_switched"
 
+    # The user approved a plan (exit_plan_mode), so plan mode ended for this chat.
+    # Payload: {session_id, plan_mode: false}
+    PLAN_MODE_CHANGED = "plan_mode_changed"
+
 
 @dataclass
 class AgentEvent:

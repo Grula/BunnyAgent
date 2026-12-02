@@ -152,6 +152,8 @@ export function sendPrompt(
   workspaceType?: string,
   workMode?: boolean,
   fileContextFields?: FileContextFields,
+  /** Research and propose a plan first; nothing changes until the user approves it. */
+  planMode?: boolean,
 ): Promise<{ status: string }> {
   return api.post(`/sessions/${sessionId}/prompt`, {
     message, model, provider, images, agent,
@@ -163,6 +165,7 @@ export function sendPrompt(
     file_context_content: fileContextFields?.file_context_content,
     workspace_type: workspaceType || undefined,
     work_mode: workMode || undefined,
+    plan_mode: planMode || undefined,
   });
 }
 

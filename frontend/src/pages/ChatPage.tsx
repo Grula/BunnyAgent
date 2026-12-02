@@ -69,6 +69,7 @@ import { cn } from "../lib/cn";
 import { reasoningOptions, effectiveEffort } from "../lib/reasoningEffort";
 import { dbMessagesToChat } from "../lib/messageTransforms";
 import { planContinuationPrompt, planLabel, type PlanFile } from "../lib/planContinuation";
+import { loadPlanMode, savePlanMode, NEW_CHAT_KEY } from "../lib/planMode";
 import { getPlanFiles } from "../api/files";
 import { CodePanel, promptFileContext, type CodePanelState, type ExternalFileChange } from "../components/CodePanel";
 import { DocTabs, type DocTab } from "../components/DocTabs";
@@ -371,7 +372,19 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
   const promptWorkspaceType = mode === "work" ? (docsLikeTab ? workspaceType : workTab) : undefined;
   const promptWorkMode = mode === "work" && docsLikeTab;
 
+  // Plan mode is kept per chat (lib/planMode.ts); the tick re-renders after a change.
+  const [, setPlanModeTick] = useState(0);
+
   const wrappedOnEvent = useCallback((event: SSEEvent) => {
+    if (event.type === "plan_mode_changed" && event.data.plan_mode === false) {
+      // The user approved the plan: the agent is carrying it out, so the next
+      // message is an ordinary one again.
+      const sessionId = typeof event.data.session_id === "string" ? event.data.session_id : "";
+      if (sessionId) {
+        savePlanMode(sessionId, false);
+        setPlanModeTick((k) => k + 1);
+      }
+    }
     if (event.type === "iteration_end" || event.type === "sub_agent_end") {
       // That LLM call's token usage was just persisted — trigger a debounced stats bar refresh
       setStatsTick((k) => k + 1);
@@ -529,6 +542,15 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
     getSubAgentContent,
     requestMessageImages,
   } = useChatState(wrappedOnEvent, workspace, onAutoLoadSession);
+
+  const planKey = activeSession?.session_id ?? NEW_CHAT_KEY;
+  const planMode = loadPlanMode(planKey);
+  const setPlanMode = useCallback((on: boolean) => {
+    savePlanMode(planKey, on);
+    setPlanModeTick((k) => k + 1);
+  }, [planKey]);
+  // A chat started from the start screen in plan mode stays in it.
+  const startInPlanMode = useRef(false);
 
   // The Timeline tab and the agent cards' step lists both read this; it only
   // loads while one of them can be seen, and refreshes while agents work.
@@ -1206,6 +1228,7 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
         promptWorkMode,
         // The file open in Work → Documents rides along with this prompt.
         editorFileContext,
+        loadPlanMode(activeSession.session_id),
       );
     } catch (error) {
       if (!wasSending) setSending(false);
@@ -1655,6 +1678,7 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
   const doStartConversation = useCallback(async (text: string) => {
     if (starting) return;
     setStarting(true);
+    startInPlanMode.current = loadPlanMode(NEW_CHAT_KEY);
     try {
       // Keep the agent picked on the start screen (onNewSession resets it).
       await createSession();
@@ -1679,6 +1703,12 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
     if (firstMessage === null || !activeSession) return;
     const send = () => {
       setFirstMessage(null);
+      if (startInPlanMode.current) {
+        startInPlanMode.current = false;
+        savePlanMode(activeSession.session_id, true);
+        savePlanMode(NEW_CHAT_KEY, false);
+        setPlanModeTick((k) => k + 1);
+      }
       void handleSend(firstMessage);
     };
     if (connected) {
@@ -1842,6 +1872,8 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
                       attachments={composerAttachments}
                       canSendEmpty={hasAttachments}
                       draftKey={activeSession.session_id}
+                      planMode={planMode}
+                      onPlanModeChange={setPlanMode}
                     />
                   </div>
                 </>
@@ -2149,6 +2181,8 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
                 canSendEmpty={hasAttachments}
                 seed={chatSeed}
                 draftKey={activeSession.session_id}
+                planMode={planMode}
+                onPlanModeChange={setPlanMode}
               />
               </div>
             </div>
@@ -2176,7 +2210,9 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
                   placeholder={"How can I help you today?"}
                   autoFocus
                   seed={starterSeed}
-                  draftKey="new-chat"
+                  draftKey={NEW_CHAT_KEY}
+                  planMode={planMode}
+                  onPlanModeChange={setPlanMode}
                 />
               </div>
               <div className="mt-4 flex flex-wrap justify-center gap-2">

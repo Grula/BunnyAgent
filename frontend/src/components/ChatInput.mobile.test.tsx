@@ -82,3 +82,38 @@ describe("chat composer behaviour", () => {
     expect(send).toHaveBeenCalledWith("");
   });
 });
+
+describe("plan mode toggle", () => {
+  let container: HTMLDivElement;
+  let root: Root;
+  beforeEach(() => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    container = document.createElement("div");
+    document.body.append(container);
+    root = createRoot(container);
+  });
+  afterEach(async () => { await act(async () => root.unmount()); container.remove(); });
+
+  const toggle = () => container.querySelector<HTMLButtonElement>('[aria-label="Plan mode"]');
+
+  it("shows only where the page can keep it", async () => {
+    await act(async () => root.render(<ChatInput {...props} sending={false} />));
+    expect(toggle()).toBeNull();
+  });
+
+  it("switches plan mode and says when it is on", async () => {
+    const change = vi.fn();
+    await act(async () => root.render(<ChatInput {...props} sending={false} planMode={false} onPlanModeChange={change} />));
+    expect(toggle()!.getAttribute("aria-pressed")).toBe("false");
+    await act(async () => toggle()!.click());
+    expect(change).toHaveBeenCalledWith(true);
+
+    await act(async () => root.render(<ChatInput {...props} sending planMode onPlanModeChange={change} />));
+    expect(toggle()!.getAttribute("aria-pressed")).toBe("true");
+    expect(toggle()!.textContent).toBe("Plan");
+    expect(toggle()!.disabled).toBe(false); // the next message can still change while the agent works
+    expect(container.querySelector("textarea")!.placeholder).toContain("plans it first");
+    await act(async () => toggle()!.click());
+    expect(change).toHaveBeenLastCalledWith(false);
+  });
+});

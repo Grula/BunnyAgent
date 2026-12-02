@@ -519,10 +519,12 @@ class ToolRegistry:
         # A chat's reference projects are read-only (core/agent/reference_projects.py):
         # a change to one is refused before anyone is asked to approve it or a
         # molt snapshot is taken.
+        # Plan mode (core/agent/plan_mode.py) works the same way: only read-only calls run.
         if context is not None:
+            from bunnyagent.core.agent.plan_mode import plan_mode_refusal
             from bunnyagent.core.agent.reference_projects import write_refusal
 
-            refusal = write_refusal(tool.name, kwargs, context)
+            refusal = write_refusal(tool.name, kwargs, context) or plan_mode_refusal(tool.name, kwargs, context)
             if refusal:
                 return refusal
 

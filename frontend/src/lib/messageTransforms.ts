@@ -287,6 +287,7 @@ export function sseEventToMessages(event: SSEEvent, messages: ChatMessage[]): Ch
       confirm_id: event.data.input_id as string,
       options: opts && opts.length > 0 ? opts : undefined,
       input_multiple: event.data.multiple === true || undefined,
+      input_kind: typeof event.data.kind === "string" ? event.data.kind : undefined,
     });
     return updated;
   }

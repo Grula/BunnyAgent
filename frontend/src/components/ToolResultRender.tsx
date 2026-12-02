@@ -7,7 +7,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import {
   Terminal, FileText, Pencil, Search, FolderOpen, Save, Globe,
-  GitBranch, Zap, Check, X, AlertTriangle, ChevronDown,
+  GitBranch, Zap, Check, X, AlertTriangle, ChevronDown, ClipboardList,
 } from "lucide-react";
 import { terminalOutput } from "../lib/terminalOutput";
 import { cn } from "../lib/cn";
@@ -65,6 +65,8 @@ export default function ToolResultRender({
     case "request_help":
     case "plan_task":
       return <DelegateRender name={name} args={args} result={result} accentVar={accentVar} />;
+    case "exit_plan_mode":
+      return <PlanRender args={args} result={result} accentVar={accentVar} />;
     case "image_generate":
       return <ImageGenerateRender args={args} result={result} images={images} onPreviewImage={onPreviewImage} accentVar={accentVar} />;
     default:
@@ -606,6 +608,28 @@ function DelegateRender({ name, args, result, accentVar }: { name: string; args:
           </div>
         )}
       </div>
+    </Container>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Plan — the plan the agent asked the user to approve (exit_plan_mode)
+// ---------------------------------------------------------------------------
+
+function PlanRender({ args, result, accentVar }: { args: Record<string, unknown>; result: string; accentVar: string }) {
+  const plan = str(args.plan) || "";
+  const approved = result.startsWith("The user approved");
+  return (
+    <Container accentVar={accentVar}>
+      <Header icon={<ClipboardList size={13} />} title={approved ? "Plan (approved)" : "Plan"} />
+      <div className="markdown-body px-3 py-2 text-[13px]">
+        <ReactMarkdown remarkPlugins={[remarkGfm]}>{plan}</ReactMarkdown>
+      </div>
+      {result && !approved && (
+        <div className="px-3 py-2 border-t border-[var(--border-subtle)] text-[12px] text-[var(--text-secondary)] whitespace-pre-wrap">
+          {result}
+        </div>
+      )}
     </Container>
   );
 }

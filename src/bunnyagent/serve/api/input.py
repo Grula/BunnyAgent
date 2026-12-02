@@ -20,8 +20,8 @@ logger = logging.getLogger(__name__)
 
 INPUT_TTL_SECONDS = 300
 
-# input_id → (future, question, options, session_id)
-_pending_inputs: dict[str, tuple[asyncio.Future[str], str, list[str] | None, str]] = {}
+# input_id → (future, the USER_INPUT_REQUEST payload, re-sent when the page reconnects)
+_pending_inputs: dict[str, tuple[asyncio.Future[str], dict]] = {}
 
 
 async def request_user_input(
@@ -31,10 +31,32 @@ async def request_user_input(
     options: list[str] | None = None,
     user_id: int = 1,
     multiple: bool = False,
+    *,
+    kind: str | None = None,
+    title: str | None = None,
+    ttl_seconds: int = INPUT_TTL_SECONDS,
 ) -> asyncio.Future[str]:
+    """Ask the user in the chat; the future resolves with their answer.
+
+    ``kind`` tells the web UI how to show it ("plan": the question is a plan in
+    Markdown, see core/agent/plan_mode.py); ``title`` labels the request in the task
+    list and push notifications (default: the start of the question).
+    """
     input_id = uuid.uuid4().hex[:12]
     future: asyncio.Future[str] = asyncio.Future()
-    _pending_inputs[input_id] = (future, question, options, session_id)
+    data: dict = {
+        "input_id": input_id,
+        "question": question,
+        "session_id": session_id,
+    }
+    if options:
+        data["options"] = options
+    if multiple:
+        data["multiple"] = True
+    if kind:
+        data["kind"] = kind
+    _pending_inputs[input_id] = (future, data)
+    label = (title or question)[:200]
 
     # Trusted work system: persist a TaskRequest so the question survives
     # restarts; the Future above is only a live bridge.
@@ -48,12 +70,12 @@ async def request_user_input(
                 user_id=user_id,
                 request_type="choice" if options else "input",
                 request_key=input_id,
-                title=question[:200],
+                title=label,
                 session_id=session_id,
                 question=question,
                 options=options,
                 risk_level="low",
-                expires_at=utcnow() + datetime.timedelta(seconds=INPUT_TTL_SECONDS + 10),
+                expires_at=utcnow() + datetime.timedelta(seconds=ttl_seconds + 10),
             )
         register_live_future(input_id, future)
     except Exception:
@@ -70,7 +92,7 @@ async def request_user_input(
             notify_request_created(
                 request_key=input_id,
                 request_type="choice" if options else "input",
-                title=question[:200],
+                title=label,
                 body=question,
                 session_id=session_id,
             )
@@ -78,19 +100,10 @@ async def request_user_input(
     except Exception:
         logger.debug("input push hook failed (non-fatal)", exc_info=True)
 
-    data: dict = {
-        "input_id": input_id,
-        "question": question,
-        "session_id": session_id,
-    }
-    if options:
-        data["options"] = options
-    if multiple:
-        data["multiple"] = True
     await event_bus.emit(
         AgentEvent(
             type=EventType.USER_INPUT_REQUEST,
-            data=data,
+            data=dict(data),
         )
     )
     return future
@@ -101,25 +114,49 @@ def pop_pending(input_id: str) -> asyncio.Future[str] | None:
     return entry[0] if entry else None
 
 
+async def end_pending_plan_approval(db: AsyncSession, session_id: str, user_id: int, event_bus: EventBus) -> bool:
+    """End the wait of this chat's plan approval because the user wrote a chat message instead.
+
+    Without this the message would wait behind the card until it is answered or times out.
+    The waiting ``exit_plan_mode`` gets ``plan_mode.REPLIED_IN_CHAT`` and the agent reads the
+    queued message next; the card is withdrawn on every device.
+    """
+    from bunnyagent.core.agent.plan_mode import REPLIED_IN_CHAT
+    from bunnyagent.core.task.request_service import decide_request
+
+    keys = [
+        key
+        for key, (future, data) in _pending_inputs.items()
+        if data.get("session_id") == session_id and data.get("kind") == "plan" and not future.done()
+    ]
+    for key in keys:
+        future = pop_pending(key)
+        if future is not None and not future.done():
+            future.set_result(REPLIED_IN_CHAT)  # before the request is closed, which would answer ""
+        try:
+            await decide_request(db, key, user_id, "cancel")
+        except LookupError:
+            pass
+        await event_bus.emit(
+            AgentEvent(
+                type=EventType.REQUEST_RESOLVED,
+                data={"request_key": key, "input_id": key, "decision": "cancel", "session_id": session_id},
+            )
+        )
+    return bool(keys)
+
+
 def get_pending_for_session(session_id: str) -> list[dict]:
     """Return all pending (unanswered) user_input requests for a session.
 
     Used by the SSE endpoint to re-emit pending requests on reconnect,
     so that page refresh doesn't lose the input UI.
     """
-    result = []
-    for input_id, (future, question, options, sid) in _pending_inputs.items():
-        if sid != session_id or future.done():
-            continue
-        item: dict = {
-            "input_id": input_id,
-            "question": question,
-            "session_id": sid,
-        }
-        if options:
-            item["options"] = options
-        result.append(item)
-    return result
+    return [
+        dict(data)
+        for future, data in _pending_inputs.values()
+        if data.get("session_id") == session_id and not future.done()
+    ]
 
 
 class UserInputRequest(BaseModel):

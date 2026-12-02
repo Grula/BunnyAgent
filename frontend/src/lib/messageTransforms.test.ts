@@ -81,3 +81,18 @@ describe("dbMessagesToChat handovers", () => {
     expect(chat[2]).toMatchObject({ auto_prompt_title: "general handed this over", content: "Analyze and speed up inference." });
   });
 });
+
+describe("questions for the user", () => {
+  it("marks a plan to approve so the card can show it as one", () => {
+    const event = {
+      type: "user_input_request",
+      timestamp: Date.now(),
+      data: { input_id: "p1", question: "## Plan\n1. Add the flag", options: ["Approve and start", "Keep planning"], kind: "plan" },
+    } as SSEEvent;
+    const [card] = sseEventToMessages(event, []);
+    expect(card).toMatchObject({ role: "user_input", confirm_id: "p1", input_kind: "plan", content: "## Plan\n1. Add the flag" });
+
+    const plain = sseEventToMessages({ ...event, data: { input_id: "q1", question: "Which one?" } } as SSEEvent, []);
+    expect(plain[0].input_kind).toBeUndefined();
+  });
+});
