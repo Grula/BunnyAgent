@@ -24,7 +24,7 @@ from bunnyagent.core.agent.multimodal import (
 )
 from bunnyagent.core.agent.token_limits import compression_trigger_tokens
 from bunnyagent.core.agent.tool_telemetry import classify_tool_outcome
-from bunnyagent.core.agent.tools.tool_search import intercept_unloaded_call
+from bunnyagent.core.agent.tools.tool_search import describe_loadable_groups, intercept_unloaded_call
 from bunnyagent.core.config import settings
 from bunnyagent.core.event import AgentEvent, EventType
 from bunnyagent.core.observability.spans import end_span, start_span
@@ -596,8 +596,9 @@ async def _run_agent(
                 excluded_tools = direct_vision_redundant_tool_names(context.tool_registry) | {"analyze_image"}
         # On-demand loading: tool groups the conversation has not needed yet
         # are left out of the request (see tools/tool_search.py).
-        excluded_tools = set(excluded_tools) | excluded_tool_names(context)
+        excluded_tools = excluded_tool_names(context, never_sent=excluded_tools)
         tools = context.tool_registry.tool_defs(exclude_names=excluded_tools) or None
+        describe_loadable_groups(tools, context)
 
         try:
             full_text = ""

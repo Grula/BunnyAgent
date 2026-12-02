@@ -54,13 +54,20 @@ def capability_preamble(execution_mode: str, unavailable: list[dict]) -> str:
     return "\n".join(lines)
 
 
-def excluded_tool_names(context) -> set[str]:
+def excluded_tool_names(context, never_sent: set[str] | None = None) -> set[str]:
+    """Tool names to leave out of the next request.
+
+    *never_sent* are left out of this request whatever is loaded (``analyze_image``
+    for a model that sees images); with the tools this run can't use, they are also
+    kept out of what tool_search offers.
+    """
     from bunnyagent.core.agent.tools.tool_search import deferred_exclusions
 
-    return set(deferred_exclusions(context)) | {
+    unusable = set(never_sent or ()) | {
         u["name"]
         for u in unavailable_tools(context.tool_registry, context.execution_mode)
     }
+    return set(deferred_exclusions(context, unusable)) | unusable
 
 
 def workspace_prompt_section(prompt: str, context) -> str:

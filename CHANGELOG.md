@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Work view's chat column is wider (440px) and can be resized by dragging its edge; the width is remembered.
 
 ### Changed
+- Only the General assistant reads Office files and spreadsheets on the default team: the architect, reviewer, scout and researcher no longer get `office_read`, `office_query`, `office_help` or `spreadsheet_read`. Existing installs apply this once on startup; a tool you turn back on in Agents stays on. `tool_search` now lists only the tool groups the agent may load, so the coding team is no longer offered email, calendar or schedule tools it can't use, and it is left out when nothing it could load reaches the model (e.g. the vision group for a model that sees images).
 - `switch_agent`'s brief parameter is now `request` (was `summary`, which models filled with a 40-character label). Saved General/Engineer goals are updated on startup.
 - Handover briefs and goal-mode nudges show as folded notes in the chat instead of as user messages.
 - Chat text is 1px smaller (replies 15px, your messages 14px).

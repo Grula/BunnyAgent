@@ -1546,7 +1546,7 @@ DEFAULT_AGENTS = [
         "tool_permissions": {
             "git_commit": "deny",
             "create_pull_request": "deny",
-            **_deny(*_NOT_FOR_THE_TEAM, _SHARED_BROWSER_TOOLS, _ORGANISER_AND_ADMIN_TOOLS),
+            **_deny(*_NOT_FOR_THE_TEAM, _SHARED_BROWSER_TOOLS, _ORGANISER_AND_ADMIN_TOOLS, _OFFICE_READ_TOOLS),
             "delegate_task": "auto",
             "delegate_parallel": "auto",
             "run_pipeline": "auto",
@@ -1817,7 +1817,7 @@ DEFAULT_AGENTS = [
         "tool_permissions": {
             "git_commit": "deny",
             "create_pull_request": "deny",
-            **_deny(*_NOT_FOR_THE_TEAM, _SHARED_BROWSER_TOOLS, _ORGANISER_AND_ADMIN_TOOLS),
+            **_deny(*_NOT_FOR_THE_TEAM, _SHARED_BROWSER_TOOLS, _ORGANISER_AND_ADMIN_TOOLS, _OFFICE_READ_TOOLS),
             "read": "auto",
             "glob": "auto",
             "grep": "auto",
@@ -1867,7 +1867,7 @@ DEFAULT_AGENTS = [
         "tool_permissions": {
             "git_commit": "deny",
             "create_pull_request": "deny",
-            **_deny(*_NOT_FOR_THE_TEAM, _SHARED_BROWSER_TOOLS, _ORGANISER_AND_ADMIN_TOOLS),
+            **_deny(*_NOT_FOR_THE_TEAM, _SHARED_BROWSER_TOOLS, _ORGANISER_AND_ADMIN_TOOLS, _OFFICE_READ_TOOLS),
             "read": "auto",
             "glob": "auto",
             "grep": "auto",
@@ -1881,7 +1881,6 @@ DEFAULT_AGENTS = [
             "web_search": "deny",
             "web_scrape": "deny",
             "browser": "deny",
-            "office_read": "deny",
         },
         "skills": [],
     },
@@ -1908,7 +1907,10 @@ DEFAULT_AGENTS = [
         "tool_permissions": {
             "git_commit": "deny",
             "create_pull_request": "deny",
-            **_deny(*_NOT_FOR_THE_TEAM, _SHARED_BROWSER_TOOLS, _ORGANISER_AND_ADMIN_TOOLS, ("git_diff", "git_status", "molt_diff", "diagnostics", "plan_update")),
+            **_deny(
+                *_NOT_FOR_THE_TEAM, _SHARED_BROWSER_TOOLS, _ORGANISER_AND_ADMIN_TOOLS, _OFFICE_READ_TOOLS,
+                ("git_diff", "git_status", "molt_diff", "diagnostics", "plan_update"),
+            ),
             "read": "auto",
             "glob": "auto",
             "grep": "auto",
@@ -1953,8 +1955,7 @@ def _migrate_tools_to_permissions(existing, agent_data: dict, _json) -> None:
 REMOVED_BUILTIN_AGENTS_SETTING = "removed_builtin_agents"
 
 
-def parse_removed_builtin_agents(value: str | None) -> set[str]:
-    """Names of built-in agents the user deleted (stored as a JSON list)."""
+def _parse_name_list(value: str | None) -> set[str]:
     import json as _json
 
     try:
@@ -1962,6 +1963,38 @@ def parse_removed_builtin_agents(value: str | None) -> set[str]:
     except ValueError:
         return set()
     return {str(name) for name in names} if isinstance(names, list) else set()
+
+
+def parse_removed_builtin_agents(value: str | None) -> set[str]:
+    """Names of built-in agents the user deleted (stored as a JSON list)."""
+    return _parse_name_list(value)
+
+
+AGENT_PERMISSION_UPDATES_SETTING = "agent_permission_updates"
+
+# Tools turned off once in the saved profiles of built-in agents. A saved permission
+# wins over DEFAULT_AGENTS (the user may have set it on the Agents page), so a tool
+# the team stops using would otherwise stay on in existing installs. Each update runs
+# once, and its id is recorded in AGENT_PERMISSION_UPDATES_SETTING, so turning a tool
+# back on afterwards sticks. (id, agents, tools to deny)
+_PERMISSION_UPDATES: tuple[tuple[str, tuple[str, ...], tuple[str, ...]], ...] = (
+    # Reading Office files is the general assistant's job, not the coding team's.
+    ("2026-12-team-office-reading", ("architect", "the_reviewer", "scout", "researcher"), _OFFICE_READ_TOOLS),
+)
+
+
+def _apply_permission_updates(profile, updates, _json) -> None:
+    tools = [tool for _id, names, denied in updates if profile.name in names for tool in denied]
+    if not tools:
+        return
+    try:
+        perms = _json.loads(profile.tool_permissions or "{}")
+    except ValueError:
+        perms = {}
+    if not isinstance(perms, dict):
+        perms = {}
+    perms.update(dict.fromkeys(tools, "deny"))
+    profile.tool_permissions = _json.dumps(perms)
 
 
 # Phrases rewritten in the goals of existing built-in agents. A saved goal is never
@@ -1990,6 +2023,9 @@ async def _ensure_default_agents():
         removed = parse_removed_builtin_agents(
             await db.scalar(select(AppSetting.value).where(AppSetting.key == REMOVED_BUILTIN_AGENTS_SETTING))
         )
+        updates_row = await db.scalar(select(AppSetting).where(AppSetting.key == AGENT_PERMISSION_UPDATES_SETTING))
+        applied = _parse_name_list(updates_row.value if updates_row else None)
+        pending = [update for update in _PERMISSION_UPDATES if update[0] not in applied]
         for agent_data in DEFAULT_AGENTS:
             if agent_data["name"] in removed:
                 continue  # deleted by the user: do not bring it back
@@ -2000,6 +2036,7 @@ async def _ensure_default_agents():
                     existing.icon = agent_data["icon"]
                 existing.is_default = True
                 _migrate_tools_to_permissions(existing, agent_data, _json)
+                _apply_permission_updates(existing, pending, _json)
                 _update_goal_phrases(existing)
                 continue
             db.add(
@@ -2017,6 +2054,12 @@ async def _ensure_default_agents():
                     compaction_max_tokens=agent_data.get("compaction_max_tokens"),
                 )
             )
+        if pending:  # a fresh profile already has the new defaults: record the updates for it too
+            value = _json.dumps(sorted(applied | {update[0] for update in pending}))
+            if updates_row:
+                updates_row.value = value
+            else:
+                db.add(AppSetting(key=AGENT_PERMISSION_UPDATES_SETTING, value=value))
         await db.commit()
 
 

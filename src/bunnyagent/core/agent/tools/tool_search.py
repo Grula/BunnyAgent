@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 
@@ -34,6 +35,7 @@ TOOL_SEARCH_NAME = "tool_search"
 _LOADED_KEY = "_loaded_tool_groups"
 _SCAN_KEY = "_tool_group_scan"
 _HIDDEN_KEY = "_tools_hidden_this_step"
+_UNUSABLE_KEY = "_tools_unusable_this_step"
 
 
 @dataclass(frozen=True)
@@ -198,17 +200,20 @@ def deferral_enabled() -> bool:
 
 
 def _available_groups(context: Any) -> dict[str, list[str]]:
-    """Map each group to the tools in it that this context may call."""
+    """Map each group to the tools in it that this context may call and that reach the model."""
     tool_registry = getattr(context, "tool_registry", None)
     if tool_registry is None:
         return {}
     permissions = getattr(context, "tool_permissions", None) or {}
+    unusable = (getattr(context, "metadata", None) or {}).get(_UNUSABLE_KEY, ())
     available: dict[str, list[str]] = {}
     for group in GROUPS:
         names = [
             name
             for name in group.tools
-            if tool_registry.get(name) is not None and resolve_permission(permissions, name) != "deny"
+            if tool_registry.get(name) is not None
+            and resolve_permission(permissions, name) != "deny"
+            and name not in unusable
         ]
         if names:
             available[group.name] = names
@@ -345,8 +350,14 @@ def sync_loaded_groups(context: Any) -> None:
 # ── Hooks used by the agent loop ───────────────────────────────────────
 
 
-def deferred_exclusions(context: Any) -> set[str]:
-    """Tool names to leave out of the next model request."""
+def deferred_exclusions(context: Any, unusable: Iterable[str] = ()) -> set[str]:
+    """Tool names to leave out of the next model request.
+
+    *unusable* names tools the request leaves out whatever is loaded (``analyze_image``
+    for a model that sees images, session-only tools in an unattended run). A group
+    left with none of its tools is not offered by tool_search.
+    """
+    context.metadata[_UNUSABLE_KEY] = set(unusable)
     if not deferral_enabled():
         context.metadata[_HIDDEN_KEY] = set()
         return {TOOL_SEARCH_NAME}
@@ -440,13 +451,33 @@ def _group_listing(available: dict[str, list[str]], loaded: set[str]) -> str:
     return "\n".join(lines)
 
 
-_DESCRIPTION = (
-    "Load tools that are not in your tool list yet. To keep requests small, only the core tools are listed "
-    "up front; the groups below are loaded on demand. Call this with a group name, a tool name or a few "
-    "keywords, and the tools appear in your tool list on your next step. Search here before concluding that "
-    "you cannot do something.\n\nGroups:\n"
-    + "\n".join(f"- {group.name}: {group.summary} ({', '.join(group.tools)})" for group in GROUPS)
-)
+def _describe(available: dict[str, list[str]]) -> str:
+    return (
+        "Load tools that are not in your tool list yet. To keep requests small, only the core tools are listed "
+        "up front; the groups below are loaded on demand. Call this with a group name, a tool name or a few "
+        "keywords, and the tools appear in your tool list on your next step. Search here before concluding "
+        "that you cannot do something.\n\nGroups:\n"
+        + "\n".join(
+            f"- {group.name}: {group.summary} ({', '.join(available[group.name])})"
+            for group in GROUPS
+            if group.name in available
+        )
+    )
+
+
+_DESCRIPTION = _describe({group.name: list(group.tools) for group in GROUPS})
+
+
+def describe_loadable_groups(tool_defs: list[dict[str, Any]] | None, context: Any) -> None:
+    """Make the tool_search definition in *tool_defs* list only the groups *context* can load.
+
+    The registered description names every group, but an agent profile that denies
+    email or calendar tools must not see them offered on every request.
+    """
+    for tool in tool_defs or ():
+        function = tool.get("function") or {}
+        if function.get("name") == TOOL_SEARCH_NAME:
+            function["description"] = _describe(_available_groups(context))
 
 
 @registry.register(

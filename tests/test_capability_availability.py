@@ -69,19 +69,25 @@ def test_agent_context_default_mode():
 
 
 def test_excluded_tool_names_union(monkeypatch):
-    """Deferred pack tools and unavailable session-gated tools are unioned."""
-    monkeypatch.setattr(
-        "bunnyagent.core.agent.tools.tool_search.deferred_exclusions",
-        lambda c: {"deferred_x"},
-    )
+    """Deferred pack tools, unavailable session-gated tools and never-sent tools are unioned."""
+    unusable_seen: list[set[str]] = []
+
+    def fake_deferred(context, unusable=()):
+        unusable_seen.append(set(unusable))
+        return {"deferred_x"}
+
+    monkeypatch.setattr("bunnyagent.core.agent.tools.tool_search.deferred_exclusions", fake_deferred)
     # Tolerate either import style inside excluded_tool_names: if the name was
     # bound at module import time, patch that binding too.
     monkeypatch.setattr(
         "bunnyagent.core.agent.capability_manifest.deferred_exclusions",
-        lambda c: {"deferred_x"},
+        fake_deferred,
         raising=False,
     )
     ctx = SimpleNamespace(
         tool_registry=_registry("bash", "memory_save"), execution_mode="unattended"
     )
     assert excluded_tool_names(ctx) == {"deferred_x", "memory_save"}
+    assert excluded_tool_names(ctx, never_sent={"analyze_image"}) == {"deferred_x", "memory_save", "analyze_image"}
+    # tool_search is told which tools never reach the model, so it doesn't offer them.
+    assert unusable_seen == [{"memory_save"}, {"memory_save", "analyze_image"}]

@@ -224,6 +224,37 @@ def test_tool_search_never_offers_tools_the_agent_is_denied():
     assert "email" not in ts.tool_search("list", context=context)
 
 
+def test_tool_search_definition_names_only_the_groups_the_agent_can_load():
+    context = _context()
+    context.tool_permissions = {"email_send": "deny", "email_check": "deny", "office_edit": "deny"}
+    defs = context.tool_registry.tool_defs(exclude_names=ts.deferred_exclusions(context))
+
+    ts.describe_loadable_groups(defs, context)
+
+    description = next(d["function"]["description"] for d in defs if d["function"]["name"] == ts.TOOL_SEARCH_NAME)
+    assert "- office: " in description and "(office_create)" in description  # office_edit is denied
+    assert "- images: " in description
+    assert "email" not in description and "calendar" not in description
+    registered = ts.registry.get(ts.TOOL_SEARCH_NAME)
+    assert registered is not None and registered.description == ts._DESCRIPTION  # the shared registry is untouched
+
+
+def test_groups_whose_tools_are_never_sent_are_not_offered():
+    # analyze_image is left out for a model that sees images: a vision-only agent has nothing to load.
+    vision_only = _context(CORE + ["analyze_image"])
+    assert ts.TOOL_SEARCH_NAME in _advertised(vision_only)
+    assert ts.TOOL_SEARCH_NAME in ts.deferred_exclusions(vision_only, {"analyze_image"})
+
+    context = _context(CORE + ["analyze_image", "browser_navigate"])
+    defs = context.tool_registry.tool_defs(exclude_names=ts.deferred_exclusions(context, {"analyze_image"}))
+    ts.describe_loadable_groups(defs, context)
+
+    description = next(d["function"]["description"] for d in defs if d["function"]["name"] == ts.TOOL_SEARCH_NAME)
+    assert "- browser: " in description and "vision" not in description
+    assert "Loaded `vision`" not in ts.tool_search("vision", context=context)
+    assert "vision" not in ts.loaded_groups(context)
+
+
 # ── direct calls to tools that were not advertised ────────────────────
 
 
@@ -283,6 +314,21 @@ async def test_loop_adds_a_group_to_the_request_after_tool_search(monkeypatch: p
     tool_results = [m["content"] for m in messages if m.get("role") == "tool"]
     assert "Loaded `office`" in tool_results[0]
     assert tool_results[1] == "ran office_create"
+
+
+@pytest.mark.parametrize(("model", "offered"), [("gpt-4o", False), ("deepseek-chat", True)])
+@pytest.mark.asyncio
+async def test_loop_offers_tool_search_only_when_a_group_can_reach_the_model(
+    monkeypatch: pytest.MonkeyPatch, model: str, offered: bool
+):
+    context = _context(CORE + ["analyze_image"])
+    context.model = model
+    seen: list[set[str]] = []
+    _patch_model(monkeypatch, [[_chunk(delta=_delta(content="done"), finish_reason="stop", usage=_usage())]], seen)
+
+    await loop.run_agent(context, "summarise the design notes")
+
+    assert (ts.TOOL_SEARCH_NAME in seen[0]) is offered
 
 
 @pytest.mark.asyncio

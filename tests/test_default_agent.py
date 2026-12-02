@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from typing import cast
 
 import pytest
 from sqlalchemy import select
@@ -117,6 +118,39 @@ class TestRemovedBuiltins:
             row = (await session.execute(select(db.AgentProfile).where(db.AgentProfile.name == "architect"))).scalar_one()
         assert row.skills is None
 
+    async def test_permission_updates_turn_tools_off_once_in_saved_profiles(self, agents_db):
+        saved = _profile("researcher", builtin=True)
+        saved.tool_permissions = json.dumps({"office_read": "auto", "web_search": "auto"})
+        await _add(agents_db, saved, _profile("general", builtin=True))
+        by_name = select(db.AgentProfile).where(db.AgentProfile.name == "researcher")
+
+        async def perms(name: str) -> dict[str, str]:
+            async with agents_db() as session:
+                row = (await session.execute(select(db.AgentProfile).where(db.AgentProfile.name == name))).scalar_one()
+            return json.loads(row.tool_permissions)
+
+        await db._ensure_default_agents()
+        researcher = await perms("researcher")
+        assert all(researcher[tool] == "deny" for tool in db._OFFICE_READ_TOOLS)
+        assert researcher["web_search"] == "auto"
+        assert (await perms("general")).get("office_read") != "deny"  # not named in the update
+
+        # The user turns office_read back on: the next start leaves it on.
+        async with agents_db() as session:
+            row = (await session.execute(by_name)).scalar_one()
+            row.tool_permissions = json.dumps({**researcher, "office_read": "auto"})
+            await session.commit()
+        await db._ensure_default_agents()
+        assert (await perms("researcher"))["office_read"] == "auto"
+
+    async def test_a_fresh_install_records_the_permission_updates(self, agents_db):
+        await db._ensure_default_agents()
+        async with agents_db() as session:
+            value = await session.scalar(
+                select(db.AppSetting.value).where(db.AppSetting.key == db.AGENT_PERMISSION_UPDATES_SETTING)
+            )
+        assert json.loads(value) == sorted(update[0] for update in db._PERMISSION_UPDATES)
+
     def test_every_default_skill_is_bundled(self):
         from pathlib import Path
 
@@ -193,6 +227,14 @@ class TestDefaultTeamCapabilities:
             perms = next(a for a in db.DEFAULT_AGENTS if a["name"] == name)["tool_permissions"]
             for tool in ("molt_rollback", "memory_forget", "task_add", "todo_add", "conversation_search", "office_edit"):
                 assert perms.get(tool) == "deny", (name, tool)
+
+    def test_only_the_general_assistant_reads_office_files(self):
+        perms = {str(a["name"]): cast("dict[str, str]", a["tool_permissions"]) for a in db.DEFAULT_AGENTS}
+        assert {name for name in perms if "office documents" in self._caps(name)} == {"general"}
+        for name, agent_perms in perms.items():
+            if name != "general":
+                for tool in db._OFFICE_READ_TOOLS:
+                    assert agent_perms.get(tool) == "deny", (name, tool)
 
     def test_researcher_reads_the_web_but_changes_nothing(self):
         caps = self._caps("researcher")
