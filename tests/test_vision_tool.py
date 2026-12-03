@@ -137,7 +137,10 @@ def test_it_is_registered_and_loaded_on_demand():
     assert "screenshot" in group.keywords
 
 
-@pytest.mark.parametrize(("model", "offered"), [("deepseek-chat", True), ("gpt-4o", False)])
+@pytest.mark.parametrize(
+    ("model", "offered"),
+    [("deepseek-chat", True), ("deepseek-v4-pro", True), ("gpt-4o", False), ("deepseek-flash", False)],
+)
 async def test_only_models_that_cannot_see_get_it(monkeypatch, model, offered):
     seen_tools: list[set[str]] = []
 

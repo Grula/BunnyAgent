@@ -23,7 +23,9 @@ _DEFAULT_QUESTION = (
     "Describe this image in detail: its layout, every piece of visible text, and anything that "
     "looks wrong, cut off or broken."
 )
-_MAX_ANSWER_TOKENS = 1500
+# A thinking model (deepseek-flash thinks by default) spends part of this on reasoning before
+# it answers, so it is well above the length of the answer itself.
+_MAX_ANSWER_TOKENS = 8000
 _MAX_ERROR_CHARS = 400
 
 

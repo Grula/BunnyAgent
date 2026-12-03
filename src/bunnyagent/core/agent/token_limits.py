@@ -4,6 +4,7 @@ from bunnyagent.core.config import settings
 
 DEFAULT_MODEL_TOKEN_LIMITS: dict[str, int] = {
     "deepseek-chat": 1_000_000,
+    "deepseek-flash": 1_000_000,
     "deepseek-reasoner": 64_000,
     "deepseek-v4-flash": 1_000_000,
     "deepseek-v4-pro": 1_000_000,
@@ -107,7 +108,6 @@ _FALLBACK = 1_000_000
 VISION_UNSUPPORTED_EXACT = {
     "deepseek-chat",
     "deepseek-reasoner",
-    "deepseek-v4-flash",
     "deepseek-v4-pro",
     "o3-mini",
     "o1-mini",
@@ -143,6 +143,10 @@ VISION_UNSUPPORTED_PREFIXES = [
 # Explicit capabilities take precedence over legacy family-level deny rules.
 VISION_SUPPORTED_EXACT = {
     "glm-5.3-flash",
+    # DeepSeek-V4.1-Flash takes images; the retired v4-flash name is routed to it.
+    # deepseek-v4-pro is still text-only.
+    "deepseek-flash",
+    "deepseek-v4-flash",
 }
 
 # Model name fragments that unambiguously indicate vision capability.

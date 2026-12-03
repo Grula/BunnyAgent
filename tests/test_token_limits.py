@@ -55,6 +55,12 @@ class TestTokenLimits:
         assert is_vision_model("deepseek-anything") is False
         assert is_vision_model("openai/o1-preview-extended") is False
 
+    def test_deepseek_flash_sees_images_and_v4_pro_does_not(self):
+        assert is_vision_model("deepseek-flash") is True
+        assert is_vision_model("deepseek/deepseek-flash") is True
+        assert is_vision_model("deepseek-v4-flash") is True  # the retired name, routed to deepseek-flash
+        assert is_vision_model("deepseek-v4-pro") is False
+
     def test_is_vision_model_accepts_supported_models(self):
         assert is_vision_model("gpt-4o") is True
         assert is_vision_model("openai/claude-sonnet-4-20250514") is True
