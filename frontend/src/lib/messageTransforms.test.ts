@@ -107,3 +107,26 @@ describe("notes from the run", () => {
     expect(sseEventToMessages({ type: "agent_info", timestamp: 0, data: { message: " " } }, [])).toEqual([]);
   });
 });
+
+describe("context compaction", () => {
+  it("shows that it happened, never the summary", () => {
+    let shown: ChatMessage[] = [{ id: "a", role: "assistant", content: "Working on it." }];
+    shown = sseEventToMessages({ type: "compress_start", timestamp: 0, data: {} }, shown);
+    expect(shown.map((m) => m.role)).toEqual(["assistant", "compress"]);
+    shown = sseEventToMessages({ type: "compress_delta", timestamp: 0, data: { text: "## 8. Next step\nDelegate..." } }, shown);
+    expect(shown[1].content).toBe("");
+    shown = sseEventToMessages(
+      { type: "context_compressed", timestamp: 0, data: { original_count: 65, compressed_count: 8 } },
+      shown,
+    );
+    expect(shown.map((m) => [m.role, m.content])).toEqual([
+      ["assistant", "Working on it."],
+      ["notice", "Context compressed: 65 → 8 messages"],
+    ]);
+  });
+
+  it("shows a stored summary as a one-line note after a reload", () => {
+    const stored = [{ id: 7, role: "compress", content: "[Context summary] ... ## 8. Next step ..." }] as unknown as Message[];
+    expect(dbMessagesToChat(stored).map((m) => [m.role, m.content])).toEqual([["notice", "Earlier messages were compacted"]]);
+  });
+});

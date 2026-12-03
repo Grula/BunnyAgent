@@ -317,33 +317,18 @@ export function sseEventToMessages(event: SSEEvent, messages: ChatMessage[]): Ch
     return updated;
   }
 
+  // The summary being written is for the agent, not the chat: it is never shown.
   if (event.type === "compress_delta") {
-    const text = (event.data.text as string) || "";
-    if (appendToLast(updated, (m) => m.role === "compress" && !!m.isStreaming, text)) {
-      return updated;
-    }
-    return updated;
+    return messages;
   }
 
   if (event.type === "context_compressed") {
     const orig = event.data.original_count as number;
     const comp = event.data.compressed_count as number;
     const failed = event.data.failed as boolean | undefined;
-    // Find the streaming compress message and finalize it
+    // The "Compacting…" line gives way to one note; the summary itself stays hidden.
     const idx = updated.findIndex((m) => m.role === "compress" && m.isStreaming);
-    if (idx >= 0) {
-      updated[idx] = {
-        ...updated[idx],
-        isStreaming: false,
-        stats: {
-          elapsed: 0,
-          model: "",
-          tokens: 0,
-          iterations: 0,
-        },
-      };
-    }
-    // Replace the old "notice" with a compact summary line
+    if (idx >= 0) updated.splice(idx, 1);
     updated.push({
       id: `cc-${Date.now()}`,
       role: "notice",
@@ -500,12 +485,12 @@ export function dbMessagesToChat(msgs: Message[]): ChatMessage[] {
       continue;
     }
 
-    // Compress summary — render as compress card
+    // A stored compaction summary is for the agent: the chat shows only that it happened.
     if (m.role === "compress") {
       result.push({
         id: `db-${m.id}`,
-        role: "compress",
-        content: m.content || "",
+        role: "notice",
+        content: "Earlier messages were compacted",
       });
       continue;
     }

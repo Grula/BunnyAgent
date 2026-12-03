@@ -38,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `bash` resolves a relative `workdir` against the workspace, as documented.
 
 ### Fixed
+- Context compaction no longer fills the chat with the summary it writes for the agent: the chat shows one line ("Context compressed: 65 → 8 messages"), also after a reload.
 - A message sent right after a reply appeared, while the turn was still being saved, was lost ("Session is finishing") and the previous turn could show twice. It now waits for the turn to be saved and starts a new one.
 - A thinking model's reasoning before a tool call was shown as its reply.
 - Code blocks: "Show N more lines" / "Collapse" works with highlighted code.

@@ -333,23 +333,13 @@ const AutoPromptItem = memo(function AutoPromptItem({
 });
 
 /** Context compression card */
+/** Compaction in progress. The summary it writes is for the agent and never shown. */
 const CompressItem = memo(function CompressItem({ msg }: { msg: ChatMessage }) {
   return (
-    <div className="mb-3 flex justify-center">
-      <div className="w-full max-w-2xl rounded-lg border border-[var(--border)] bg-[var(--bg-tertiary)] overflow-hidden text-xs">
-        <div className="flex items-center gap-1.5 px-3 py-1.5 text-[var(--text-tertiary)]">
-          {msg.isStreaming ? (
-            <Loader2 size={11} className="animate-spin" />
-          ) : (
-            <CheckCircle2 size={11} />
-          )}
-          <span>{"Context Compression"}</span>
-        </div>
-        {msg.content && (
-          <div className="px-3 pb-2 pt-1 text-[var(--text-secondary)] whitespace-pre-wrap leading-relaxed opacity-80">
-            {msg.content}
-          </div>
-        )}
+    <div className="mb-3 ml-3">
+      <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs border border-[var(--border)] bg-[var(--bg-tertiary)] text-[var(--text-tertiary)]">
+        {msg.isStreaming ? <Loader2 size={11} className="animate-spin" /> : <CheckCircle2 size={11} />}
+        <span>{msg.isStreaming ? "Compacting the conversation…" : "Conversation compacted"}</span>
       </div>
     </div>
   );
