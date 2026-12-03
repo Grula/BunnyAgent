@@ -270,6 +270,29 @@ async def get_provider_context_window(name: str, model: str, user: User = Depend
     return {"model": model, "context_window": window, "source": source, "compaction_at": compaction_at}
 
 
+def published_efforts(model: dict, provider_type: str) -> dict:
+    """The reasoning-effort levels a provider's ``/models`` publishes for a model, if any.
+
+    DeepSeek lists them as ``"effort": {"supported_levels": [...], "default_level": "high"}``.
+    It also accepts ``none`` (thinking off) without listing it, so that is offered first.
+    Returns ``reasoning_efforts`` (and ``default_reasoning_effort`` when the default is one
+    of them) for the model entry, or ``{}`` when the provider publishes nothing.
+    """
+    effort = model.get("effort")
+    if not isinstance(effort, dict):
+        return {}
+    levels = [level for level in effort.get("supported_levels") or [] if isinstance(level, str) and level]
+    if not levels:
+        return {}
+    if provider_type == "deepseek" and "none" not in levels:
+        levels = ["none", *levels]
+    result: dict = {"reasoning_efforts": levels}
+    default = effort.get("default_level")
+    if isinstance(default, str) and default in levels:
+        result["default_reasoning_effort"] = default
+    return result
+
+
 @router.get("/{name}/models")
 async def get_provider_models(name: str, user: User = Depends(get_current_user)):
     p = await get_provider(name)
@@ -333,7 +356,9 @@ async def get_provider_models(name: str, user: User = Depends(get_current_user))
         for m in data.get("data", []):
             mid = m.get("id", "")
             if mid:
-                models.append({"id": mid, "owned_by": m.get("owned_by", "")})
+                models.append(
+                    {"id": mid, "owned_by": m.get("owned_by", ""), **published_efforts(m, p.provider_type)}
+                )
     except Exception as e:
         # If API fails but we have extra_models, still return those
         if not p.extra.get("extra_models"):

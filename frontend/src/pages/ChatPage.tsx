@@ -69,7 +69,7 @@ import { useChatState } from "../hooks/useChatState";
 import { useAgentRunBoard } from "../hooks/useAgentRunBoard";
 import { useModelSelector } from "../hooks/useModelSelector";
 import { cn } from "../lib/cn";
-import { reasoningOptions, effectiveEffort } from "../lib/reasoningEffort";
+import { reasoningOptions, reasoningDefault, effectiveEffort } from "../lib/reasoningEffort";
 import { dbMessagesToChat } from "../lib/messageTransforms";
 import { planContinuationPrompt, planLabel, type PlanFile } from "../lib/planContinuation";
 import { loadPlanMode, savePlanMode, NEW_CHAT_KEY } from "../lib/planMode";
@@ -189,7 +189,7 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
   } = useModelSelector();
 
   const effortOptions = reasoningOptions(providerModels, providers, selectedProvider, selectedModel);
-  const activeEffort = effectiveEffort(reasoningEffort, effortOptions);
+  const activeEffort = effectiveEffort(reasoningEffort, effortOptions, reasoningDefault(providerModels, providers, selectedProvider, selectedModel));
 
   const onAutoLoadSession = useCallback((session: Session) => {
     if (session.model) setSelectedModel(session.model);
@@ -872,7 +872,7 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
     (modelId: string, providerName: string | null) => {
       setSelectedModel(modelId);
       setSelectedProvider(providerName);
-      void syncGoalExecution({ execution_model: modelId, execution_provider: providerName ?? "", reasoning_effort: effectiveEffort(reasoningEffort, reasoningOptions(providerModels, providers, providerName, modelId)) });
+      void syncGoalExecution({ execution_model: modelId, execution_provider: providerName ?? "", reasoning_effort: effectiveEffort(reasoningEffort, reasoningOptions(providerModels, providers, providerName, modelId), reasoningDefault(providerModels, providers, providerName, modelId)) });
     },
     [syncGoalExecution, reasoningEffort, providerModels, providers],
   );
@@ -880,7 +880,7 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
   const handleModelInput = useCallback(
     (modelId: string) => {
       setSelectedModel(modelId);
-      void syncGoalExecution({ execution_model: modelId, reasoning_effort: effectiveEffort(reasoningEffort, reasoningOptions(providerModels, providers, selectedProvider, modelId)) });
+      void syncGoalExecution({ execution_model: modelId, reasoning_effort: effectiveEffort(reasoningEffort, reasoningOptions(providerModels, providers, selectedProvider, modelId), reasoningDefault(providerModels, providers, selectedProvider, modelId)) });
     },
     [syncGoalExecution, reasoningEffort, providerModels, providers, selectedProvider],
   );

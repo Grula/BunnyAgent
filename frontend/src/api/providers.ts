@@ -34,6 +34,8 @@ export interface ModelInfo {
   id: string;
   owned_by: string;
   reasoning_efforts?: string[];
+  /** The model's own default level, when its provider publishes one (DeepSeek: "high"). */
+  default_reasoning_effort?: string;
 }
 
 export function listProviders(): Promise<Provider[]> {
