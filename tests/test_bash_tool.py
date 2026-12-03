@@ -678,3 +678,30 @@ async def test_a_relative_workdir_is_inside_the_workspace(tmp_path, monkeypatch)
 
     assert str((workspace / "frontend").resolve()) in result
     assert str(server_cwd) not in result
+
+
+# ── A command that kills itself with pkill -f ─────────────────────────
+
+
+class TestSelfKill:
+    def test_only_a_signal_death_with_pkill_f_gets_the_note(self):
+        from bunnyagent.core.agent.tools.bash import SELF_KILL_NOTE, self_kill_note
+
+        assert self_kill_note('pkill -f "next start -p 5479"; rm -rf /tmp/x', -15) == SELF_KILL_NOTE
+        assert self_kill_note("kill $(pgrep -f vite) && echo ok", -9) == SELF_KILL_NOTE
+        assert self_kill_note('pkill -9 -f "node server"', -15) == SELF_KILL_NOTE
+        assert self_kill_note('pkill -f "next start"', 1) == ""  # nothing matched: an ordinary failure
+        assert self_kill_note("pkill next", -15) == ""  # without -f only process names match
+        assert self_kill_note("sleep 100", -15) == ""
+
+    @pytest.mark.skipif(os.name == "nt", reason="pkill is Unix")
+    async def test_the_agent_is_told_why_the_rest_never_ran(self, tmp_path):
+        from bunnyagent.core.agent.tools.bash import SELF_KILL_NOTE
+
+        import uuid
+
+        marker = f"bunny-self-kill-{uuid.uuid4().hex}"  # random: matches no other process
+        context = AgentContext(workspace=tmp_path)
+        result = await bash_command(f'pkill -f "{marker}"; echo after', context=context)
+        assert SELF_KILL_NOTE in result
+        assert "after" not in result.replace(SELF_KILL_NOTE, "")

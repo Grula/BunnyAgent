@@ -2,6 +2,7 @@ import asyncio
 import glob
 import logging
 import os
+import re
 import shlex
 import shutil
 import signal
@@ -38,6 +39,25 @@ _EMIT_INTERVAL = 0.15
 # When reading stream chunks, timeout per individual read() call.
 # Prevents hanging if the process stalls without producing output.
 _CHUNK_READ_TIMEOUT = 60
+
+# `pkill -f` / `pgrep -f` match whole command lines, and the shell running the command holds
+# the pattern in its own command line: `pkill -f "next start -p 5479"; rm -rf /tmp/x` kills
+# itself before the rest runs (agents did this; the result was a bare "exit code: -15").
+_SELF_MATCHING_KILL = re.compile(r"\bp(?:kill|grep)\b[^;&|\n]*\s-[a-zA-Z]*f\b")
+_KILL_SIGNALS = (-signal.SIGTERM, -signal.SIGKILL) if not IS_WINDOWS else ()
+SELF_KILL_NOTE = (
+    "[This command was killed by a signal, most likely by itself: `pkill -f`/`pgrep -f` match whole "
+    "command lines, including this one's. Stop a server you started with bash_stop(pid), or by its port "
+    "(`fuser -k 5479/tcp`); anything after the pkill did not run.]"
+)
+
+
+def self_kill_note(command: str, returncode: int | None) -> str:
+    """The explanation for a command that a `pkill -f` inside it killed, else ""."""
+    if returncode in _KILL_SIGNALS and _SELF_MATCHING_KILL.search(command):
+        return SELF_KILL_NOTE
+    return ""
+
 
 _ENCODING = windows_output_encoding()
 
@@ -325,6 +345,9 @@ else:
         "Execute a bash command. For long-running services (dev servers, watchers), "
         "set background=true to run in background and return immediately; "
         "then follow it with bash_output and stop it with bash_stop. "
+        "Stop servers with bash_stop, not `pkill -f <pattern>`: that pattern is also in this command's "
+        "own command line, so it kills the command itself. "
+        "Read a file you are going to edit with the read tool, not cat or sed. "
         "Do NOT use osascript or open new Terminal windows."
     )
 
@@ -448,7 +471,9 @@ async def bash_command(
                 return _format_result(
                     full_out, full_err, proc.returncode, note=CANCELLED_NOTE
                 )
-            return _format_result(full_out, full_err, proc.returncode)
+            return _format_result(
+                full_out, full_err, proc.returncode, note=self_kill_note(command, proc.returncode)
+            )
 
         except asyncio.CancelledError:
             # Hard cancel: the watcher is cancelled too, so nothing else will

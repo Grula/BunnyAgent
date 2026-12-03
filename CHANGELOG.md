@@ -39,6 +39,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `bash` resolves a relative `workdir` against the workspace, as documented.
 
 ### Fixed
+- **The browser on busy sites.** A page that never finishes loading (ads and trackers: Wowhead never reaches `networkidle`) now returns what had loaded, with a note, instead of an error after 30 s; and a click on an element covered by a cookie banner or overlay falls back to a JavaScript click instead of timing out. Researchers lost about 5 minutes of one run to these two.
+- **`pkill -f` that kills its own command.** The pattern is also in the command's own command line, so `pkill -f "next start -p 5479"; rm -rf /tmp/x` killed itself before the cleanup ran, and the agent saw only `exit code: -15`. The result now explains it, and the bash tool's description says to stop servers with `bash_stop` and to read a file it will edit with `read` (edits after a `cat`/`sed` printout were refused).
 - Context compaction no longer fills the chat with the summary it writes for the agent: the chat shows one line ("Context compressed: 65 → 8 messages"), also after a reload.
 - A message sent right after a reply appeared, while the turn was still being saved, was lost ("Session is finishing") and the previous turn could show twice. It now waits for the turn to be saved and starts a new one.
 - A thinking model's reasoning before a tool call was shown as its reply.

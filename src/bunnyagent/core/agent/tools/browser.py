@@ -21,10 +21,31 @@ logger = logging.getLogger(__name__)
 PLAYWRIGHT_AVAILABLE = False
 try:
     from playwright.async_api import Browser, BrowserContext, Page, async_playwright
+    from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 
     PLAYWRIGHT_AVAILABLE = True
 except ImportError:
-    pass
+    PlaywrightTimeoutError = TimeoutError  # never raised without Playwright
+
+
+NAVIGATION_TIMEOUT_MS = 30000
+CLICK_TIMEOUT_MS = 10000
+
+
+def partial_load_note(wait_until: str) -> str:
+    note = (
+        f"The page did not reach '{wait_until}' within {NAVIGATION_TIMEOUT_MS // 1000} s, "
+        "so this is what had loaded by then."
+    )
+    if wait_until != "domcontentloaded":
+        note += " Sites with ads and trackers often never do: use wait_until='domcontentloaded'."
+    return note
+
+
+JS_CLICK_NOTE = (
+    "A normal click timed out (something covered the element, often a cookie banner), "
+    "so it was clicked from JavaScript instead."
+)
 
 
 # ---------------------------------------------------------------------------
@@ -142,7 +163,18 @@ class BrowserManager:
 
     async def navigate(self, url: str, wait_until: str = "domcontentloaded") -> dict[str, Any]:
         await self.ensure_started()
-        response = await self._page.goto(url, wait_until=wait_until, timeout=30000)
+        before = self._page.url
+        note = ""
+        try:
+            response = await self._page.goto(url, wait_until=wait_until, timeout=NAVIGATION_TIMEOUT_MS)
+        except PlaywrightTimeoutError:
+            # A busy page (ads, trackers, live updates) can miss "load" or "networkidle" for
+            # ever while its content is long there. Keep what loaded; fail only when the
+            # navigation never left the previous page.
+            if self._page.url == before and before != url:
+                raise
+            response = None
+            note = partial_load_note(wait_until)
         title = await self._page.title()
         status = response.status if response else None
         content = await self._extract_text(max_length=3000)
@@ -154,17 +186,41 @@ class BrowserManager:
             "url": self._page.url,
             "title": title,
             "status": status,
+            "note": note,
             "content_preview": content,
             "screenshot": screenshot_path,
             "elements": elements,
         }
 
+    async def _click(self, selector: str) -> str:
+        """Click ``selector``; when a real click times out, click it from JavaScript.
+
+        A real click waits until nothing covers the element. A cookie banner or an ad
+        overlay can cover it for ever, so after the timeout the element's own click()
+        runs instead. Returns a note when that happened.
+        """
+        try:
+            await self._page.click(selector, timeout=CLICK_TIMEOUT_MS)
+            return ""
+        except PlaywrightTimeoutError:
+            target = self._page.locator(selector).first
+            if await target.count() == 0:
+                raise
+            await target.evaluate("element => element.click()")
+        return JS_CLICK_NOTE
+
+    async def _settle_after_click(self) -> None:
+        try:
+            await self._page.wait_for_load_state("domcontentloaded", timeout=CLICK_TIMEOUT_MS)
+        except PlaywrightTimeoutError:
+            pass  # a slow page after the click: report what is there now
+
     async def click(self, selector: str, text: str | None = None) -> dict[str, Any]:
         await self.ensure_started()
         if text and not selector:
             selector = f"text={text}"
-        await self._page.click(selector, timeout=10000)
-        await self._page.wait_for_load_state("domcontentloaded", timeout=10000)
+        note = await self._click(selector)
+        await self._settle_after_click()
         title = await self._page.title()
         content = await self._extract_text(max_length=2000)
         screenshot_path = await self._take_screenshot()
@@ -174,6 +230,7 @@ class BrowserManager:
             "clicked": selector or text,
             "url": self._page.url,
             "title": title,
+            "note": note,
             "content_preview": content,
             "screenshot": screenshot_path,
             "elements": elements,
@@ -193,8 +250,8 @@ class BrowserManager:
         if not selector:
             return {"error": f"Element [{index}] has no usable selector."}
         try:
-            await self._page.click(selector, timeout=10000)
-            await self._page.wait_for_load_state("domcontentloaded", timeout=10000)
+            note = await self._click(selector)
+            await self._settle_after_click()
         except Exception as exc:
             return {"error": f"Click on [{index}] ({selector}) failed: {exc}"}
         title = await self._page.title()
@@ -203,6 +260,7 @@ class BrowserManager:
         elements = await label_page_elements(self._page)
         return {
             "clicked_index": index,
+            "note": note,
             "clicked_selector": selector,
             "url": self._page.url,
             "title": title,
@@ -217,7 +275,7 @@ class BrowserManager:
         await self._page.type(selector, text, delay=50)
         if submit:
             await self._page.keyboard.press("Enter")
-            await self._page.wait_for_load_state("domcontentloaded", timeout=10000)
+            await self._settle_after_click()
         title = await self._page.title()
         content = await self._extract_text(max_length=2000)
         screenshot_path = await self._take_screenshot()
@@ -363,6 +421,8 @@ def _make_text_body(fields: dict[str, Any], extra: str = "") -> str:
     ]:
         if fields.get(key) is not None:
             lines.append(f"{label} {fields[key]}")
+    if fields.get("note"):
+        lines.append(f"**Note:** {fields['note']}")
     if extra:
         lines.append(extra)
     if fields.get("content_preview"):
@@ -389,7 +449,9 @@ if PLAYWRIGHT_AVAILABLE:
                     "type": "string",
                     "description": (
                         "When to consider navigation complete. "
-                        "Options: 'domcontentloaded', 'load', 'networkidle'. Default: 'domcontentloaded'."
+                        "Options: 'domcontentloaded', 'load', 'networkidle'. Default: 'domcontentloaded', "
+                        "which is right for nearly every page: sites with ads or live updates never reach "
+                        "'networkidle'."
                     ),
                     "default": "domcontentloaded",
                 },
