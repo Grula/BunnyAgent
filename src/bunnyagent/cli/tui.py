@@ -46,6 +46,7 @@ SLASH_COMMANDS = [
     "/export",
     "/plan",
     "/hooks",
+    "/commands",
     "/abort",
 ]
 
@@ -144,6 +145,11 @@ class TuiSession:
 
             if not ui:
                 continue
+            # A custom command (core/agent/commands.py) is sent as its prompt; built-ins win.
+            if ui.startswith("/") and ui.split(maxsplit=1)[0].lower() not in SLASH_COMMANDS:
+                from bunnyagent.core.agent.commands import expand_message
+
+                ui = expand_message(ui, self.agent_ctx.workspace if self.agent_ctx else None) or ui
             if ui.startswith("/"):
                 if ui.startswith("/agents") or ui.startswith("/delegate"):
                     completer = await self._build_completer()
@@ -507,6 +513,7 @@ class TuiSession:
                 "/skills  List skills\n/skill <name>  Show skill\n"
                 "/plan [on|off]  Plan first: research only, then a plan\n"
                 "/hooks  Show the hooks that run here\n"
+                "/commands  Your custom commands (/name args runs one)\n"
                 "/abort  Abort running agent\n"
             )
         elif cmd == "/plan":
@@ -514,6 +521,11 @@ class TuiSession:
                 from bunnyagent.core.agent.plan_mode import toggle_plan_mode
 
                 self.console.print(f"[dim]{toggle_plan_mode(self.agent_ctx, arg)}[/dim]")
+        elif cmd == "/commands":
+            from bunnyagent.core.agent.commands import describe_commands
+
+            workspace = self.agent_ctx.workspace if self.agent_ctx else None
+            self.console.print(Text(describe_commands(workspace), style="dim"))
         elif cmd == "/hooks":
             from bunnyagent.core.agent.hooks import describe_hooks
 

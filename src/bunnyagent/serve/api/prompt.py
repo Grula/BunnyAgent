@@ -149,6 +149,18 @@ def is_automatic_turn(message: str) -> bool:
     return (message or "").startswith(HANDOVER_PREFIX) or message == GOAL_CONTINUATION_MESSAGE
 
 
+def _expand_custom_command(message: str, conv: object) -> str | None:
+    """The prompt of a ``/name args`` message naming one of the user's commands, or None."""
+    from bunnyagent.core.agent.commands import expand_message
+
+    raw = getattr(conv, "workspace", None)
+    try:
+        return expand_message(message, Path(raw) if raw else Path.cwd())
+    except Exception:
+        logger.warning("Could not expand the command in %r", message[:80], exc_info=True)
+        return None
+
+
 # How long a message waits for a run that is saving its turn before it is refused.
 FINISHING_WAIT_SECONDS = 30.0
 
@@ -384,6 +396,11 @@ async def prompt_async(
     db: AsyncSession = Depends(get_db),
 ):
     conv = await get_owned_conversation(db, session_id, user)
+    # A custom slash command (core/agent/commands.py) becomes its prompt before anything
+    # sees the message: history, title, hooks and the agent all get the expanded text.
+    expanded = _expand_custom_command(req.message, conv)
+    if expanded is not None:
+        req = req.model_copy(update={"message": expanded})
 
     context = await _follow_up_context(session_id)
     if context is not None:

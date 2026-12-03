@@ -35,7 +35,12 @@ export function autoPrompt(content: string): AutoPrompt | null {
  */
 const ORIGINAL_MARKER = "\n\nOriginal request: ";
 
+/** The first line of a custom slash command's message (core/agent/commands.py). */
+const COMMAND_PREFIX = "[Command] ";
+
 export function displayUserText(content: string): string {
+  // A custom command was sent as its prompt: show what the user typed.
+  if (content.startsWith(COMMAND_PREFIX)) return content.slice(COMMAND_PREFIX.length).split("\n", 1)[0];
   if (!content.startsWith("[delegate_task]") && !content.startsWith("[delegate_parallel]")) {
     return content;
   }

@@ -63,6 +63,13 @@ _PT_STYLE = PtStyle.from_dict(
 )
 
 
+# The terminal UI's own commands; a custom command of the same name never runs here.
+TUI2_COMMANDS = frozenset(
+    "/exit /quit /abort /help /clear /history /models /model /agent /export /provider /agents /delegate "
+    "/new /sessions /session /memory /skills /skill /agent_stats /runs /plan /hooks /commands".split()
+)
+
+
 class _SelectionPopup:
     """Generic popup selector for dual-panel TUI."""
 
@@ -922,6 +929,16 @@ class DualPanelTui(TuiSession):
                 pass
 
     async def _handle_input(self, text: str):
+        # A custom command (core/agent/commands.py) is sent as its prompt; built-ins win.
+        if text.startswith("/") and text.split(maxsplit=1)[0].lower() not in TUI2_COMMANDS:
+            from bunnyagent.core.agent.commands import expand_message
+
+            expanded = expand_message(text, self.agent_ctx.workspace if self.agent_ctx else None)
+            if expanded:
+                self._append_md(f"▶ {text}")
+                await self._execute_agent(expanded)
+                self._invalidate()
+                return
         if text.startswith("/"):
             self._append_dim(f"{text}")
             should_exit = await self._handle_slash(text)
@@ -1216,6 +1233,7 @@ class DualPanelTui(TuiSession):
                 "/skills  List skills\n/skill <name>  Show skill\n"
                 "/plan [on|off]  Plan first: research only, then a plan\n"
                 "/hooks  Show the hooks that run here\n"
+                "/commands  Your custom commands (/name args runs one)\n"
                 "/abort  Abort running agent\n\n"
                 "Scroll: PageUp/PageDown/MouseWheel/Home/End\n"
                 "Select text: mouse drag\n"
@@ -1360,6 +1378,10 @@ class DualPanelTui(TuiSession):
                 from bunnyagent.core.agent.plan_mode import toggle_plan_mode
 
                 self._append_dim(toggle_plan_mode(self.agent_ctx, arg))
+        elif cmd == "/commands":
+            from bunnyagent.core.agent.commands import describe_commands
+
+            self._append_dim(describe_commands(self.agent_ctx.workspace if self.agent_ctx else None))
         elif cmd == "/hooks":
             from bunnyagent.core.agent.hooks import describe_hooks
 

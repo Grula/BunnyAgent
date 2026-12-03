@@ -12,9 +12,24 @@ import ThemeSettingsPanel from "../components/ThemeSettingsPanel";
 import { useSettingsData } from "../hooks/useSettingsData";
 
 type SettingsTab = "appearance" | "general" | "search" | "privacy" | "network" | "push" | "hooks";
+const SETTINGS_TABS: readonly SettingsTab[] = ["appearance", "general", "search", "privacy", "network", "push", "hooks"];
+
+/** The tab named in `#/settings/<tab>` (e.g. the chat's /hooks command), if any. */
+export function settingsTabFromHash(hash: string): SettingsTab | null {
+  const tab = hash.replace(/^#\/?/, "").split("/")[1];
+  return SETTINGS_TABS.includes(tab as SettingsTab) ? (tab as SettingsTab) : null;
+}
 
 export default function SettingsPage() {
-  const [activeTab, setActiveTab] = useState<SettingsTab>("general");
+  const [activeTab, setActiveTab] = useState<SettingsTab>(() => settingsTabFromHash(window.location.hash) ?? "general");
+  useEffect(() => {
+    const onHash = () => {
+      const tab = settingsTabFromHash(window.location.hash);
+      if (tab) setActiveTab(tab);
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
 
   // Cached store — survives tab switches (no reload flash on re-mount).
   // settings (fast) and providerModels (slow) load independently so the

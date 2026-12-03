@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { toast } from "sonner";
 import ChatInput from "../components/ChatInput";
 import {
@@ -31,6 +31,9 @@ import { GoalCard } from "../components/GoalCard";
 import { GoalComposer } from "../components/GoalComposer";
 import { GoalTimeline } from "../components/GoalTimeline";
 import * as sessionsApi from "../api/sessions";
+import { listCommands, type CustomCommand } from "../api/commands";
+import { allCommands, isBuiltin, parseSlash } from "../lib/slashCommands";
+import { runBuiltinCommand } from "../lib/runSlashCommand";
 import * as mcpServersApi from "../api/mcpServers";
 import { McpServer, McpServerStatus } from "../api/mcpServers";
 import { Session } from "../api/sessions";
@@ -137,6 +140,14 @@ const STARTER_PROMPTS = [
   { icon: <Sparkles size={14} />, label: "Brainstorm ideas", prompt: "Brainstorm ideas for " },
   { icon: <MessageSquare size={14} />, label: "Write a doc", prompt: "Write a document about " },
 ];
+
+/** Put "/" into an empty message box the way typing does, so its command menu opens. */
+function startSlashCommand(box: HTMLTextAreaElement) {
+  const setValue = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set;
+  if (!setValue) return;
+  setValue.call(box, "/");
+  box.dispatchEvent(new Event("input", { bubbles: true }));
+}
 
 export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange, onActiveSessionChange, leaveWorkGuardRef, workTabGuardRef }: Props) {
   const mode = view;
@@ -552,6 +563,18 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
   // A chat started from the start screen in plan mode stays in it.
   const startInPlanMode = useRef(false);
 
+  // Slash commands for the composer: the built-ins plus your and this project's own.
+  const [customCommands, setCustomCommands] = useState<CustomCommand[]>([]);
+  const commandsSessionId = activeSession?.session_id;
+  useEffect(() => {
+    let stale = false;
+    listCommands(commandsSessionId)
+      .then((found) => { if (!stale) setCustomCommands(found); })
+      .catch(() => { if (!stale) setCustomCommands([]); });
+    return () => { stale = true; };
+  }, [commandsSessionId]);
+  const slashCommands = useMemo(() => allCommands(customCommands), [customCommands]);
+
   // The Timeline tab and the agent cards' step lists both read this; it only
   // loads while one of them can be seen, and refreshes while agents work.
   const timelineEnabled = mode === "work" && !!activeSession && (workTab === "timeline" || agentRunBoardRuns.length > 0);
@@ -939,7 +962,7 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
     return () => clearInterval(interval);
   }, []);
 
-  // Global keyboard shortcuts: / focus input, Cmd+K new session
+  // Global keyboard shortcuts: / starts a command in the message box, Cmd+K new session
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
@@ -947,9 +970,12 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
         target.tagName === "INPUT" ||
         target.tagName === "TEXTAREA" ||
         target.isContentEditable;
-      if (e.key === "/" && !isTyping) {
+      if (e.key === "/" && !isTyping && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        const box = document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Message"]');
+        if (!box || box.disabled) return;
         e.preventDefault();
-        document.querySelector<HTMLTextAreaElement>('[placeholder="Type a message…"]')?.focus();
+        box.focus();
+        if (!box.value) startSlashCommand(box);
       }
       if ((e.metaKey || e.ctrlKey) && e.key === "k") {
         e.preventDefault();
@@ -1236,22 +1262,69 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
     }
   };
 
+  const runCommand = async (name: string, args: string) => {
+    const modelProvider = (id: string) =>
+      selectedProvider || providerModels.find((pm) => pm.models.some((m) => m.id === id))?.provider.name || "";
+    await runBuiltinCommand(name, args, {
+      hasChat: !!activeSession,
+      running: sending,
+      newChat: onNewSession,
+      compact: async () => {
+        if (!activeSession) return;
+        const provider = modelProvider(selectedModel);
+        if (!selectedModel || !provider) {
+          openCompression();
+          return;
+        }
+        const pending = toast.loading("Compacting the chat…");
+        try {
+          await sessionsApi.compressSession(activeSession.session_id, selectedModel, provider);
+          setMessages(dbMessagesToChat(await sessionsApi.getMessages(activeSession.session_id)));
+          toast.success("Chat compacted", { id: pending });
+        } catch (err) {
+          toast.error(err instanceof Error ? err.message : "Compaction failed", { id: pending });
+        }
+      },
+      currentModel: selectedModel,
+      models: providerModels.flatMap((pm) => pm.models.map((m) => ({ id: m.id, provider: pm.provider.name }))),
+      setModel: (id, provider) => handleModelChange(id, provider),
+      currentAgent: effectiveAgent,
+      agents: agentChoices,
+      setAgent: (agentName) => {
+        setSelectedAgent(agentName);
+        if (activeSession) void sessionsApi.switchAgent(activeSession.session_id, agentName).catch(() => {});
+      },
+      currentEffort: activeEffort,
+      efforts: effortOptions,
+      setEffort: handleEffortChange,
+      planMode,
+      setPlanMode,
+      goal: async (objective) => {
+        if (!objective) {
+          setGoalComposerOpen(true);
+          return;
+        }
+        await saveGoal({ objective, success_criteria: [], constraints: [], auto_continue: false });
+      },
+      stop: () => { void handleAbort(); },
+      exportChat: () => { void handleExportChat(); },
+      openSettings: (tab) => { window.location.hash = `#/settings/${tab}`; },
+      notify: toast,
+    });
+  };
+  // startConversation is a stable callback: it reaches the latest runCommand through this ref.
+  const runCommandRef = useRef(runCommand);
+  runCommandRef.current = runCommand;
+
   const handleSend = async (text: string) => {
     if ((!text.trim() && pendingImages.length === 0 && pendingFiles.length === 0) || !activeSession)
       return;
 
-    const goalCommand = text.trim().match(/^\/goal(?:\s+([\s\S]+))?$/);
-    if (goalCommand) {
-      if (goalCommand[1]) {
-        await saveGoal({
-          objective: goalCommand[1].trim(),
-          success_criteria: [],
-          constraints: [],
-          auto_continue: false,
-        });
-      } else {
-        setGoalComposerOpen(true);
-      }
+    // The composer's own commands (/model, /compact, /goal ...) act here; custom
+    // commands go to the server, which expands them into their prompt.
+    const slash = parseSlash(text);
+    if (slash && isBuiltin(slash.name)) {
+      await runCommand(slash.name, slash.args);
       return;
     }
 
@@ -1696,6 +1769,12 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
    * buffer, so it asks first and Cancel leaves the editor untouched.
    */
   const startConversation = useCallback((text: string) => {
+    // A built-in command on the start screen (/model, /plan ...) acts without starting a chat.
+    const slash = parseSlash(text);
+    if (slash && isBuiltin(slash.name)) {
+      void runCommandRef.current(slash.name, slash.args);
+      return;
+    }
     guardSessionSwitch(() => { void doStartConversation(text); });
   }, [guardSessionSwitch, doStartConversation]);
 
@@ -1858,6 +1937,7 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
                     />
 
                     <ChatInput
+                      commands={slashCommands}
                       sending={sending}
                       replaying={replaying}
                       onSend={handleSend}
@@ -2166,6 +2246,7 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
               {planRow && <div className="mb-2">{planRow}</div>}
 
               <ChatInput
+                commands={slashCommands}
                 sending={sending}
                 replaying={replaying}
                 onSend={handleSend}
@@ -2197,6 +2278,7 @@ export default function ChatPage({ view, onViewChange, workTab, onWorkTabChange,
               </h1>
               <div onDrop={handleDrop} onDragOver={handleDragOver}>
                 <ChatInput
+                  commands={slashCommands}
                   sending={false}
                   replaying={starting}
                   onSend={startConversation}

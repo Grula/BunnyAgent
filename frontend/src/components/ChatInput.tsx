@@ -2,6 +2,7 @@ import { useState, useRef, useCallback, useEffect, useLayoutEffect, type ReactNo
 import { ArrowUp, Square, Paperclip, Bot, Target, ClipboardList } from "lucide-react";
 import { cn } from "../lib/cn";
 import { loadDraft, saveDraft } from "../lib/composerDrafts";
+import { matchCommands, slashQuery, type SlashCommand } from "../lib/slashCommands";
 
 interface Props {
   sending: boolean;
@@ -29,6 +30,8 @@ interface Props {
   /** Plan mode for the next message (lib/planMode.ts); the toggle shows only with onPlanModeChange */
   planMode?: boolean;
   onPlanModeChange?: (on: boolean) => void;
+  /** Slash commands offered while the box holds "/name" (lib/slashCommands.ts) */
+  commands?: SlashCommand[];
 }
 
 const PLAN_MODE_HINT =
@@ -62,6 +65,7 @@ export default function ChatInput({
   draftKey,
   planMode = false,
   onPlanModeChange,
+  commands,
 }: Props) {
   const [input, setInput] = useState(() => (draftKey ? loadDraft(draftKey) : ""));
   // Whose draft `input` holds right now. Switching chats first swaps the text,
@@ -105,18 +109,103 @@ export default function ChatInput({
     setInput("");
   }, [input, onSend, canSendEmpty]);
 
+  // ── Slash-command menu: open while the box holds "/" and a partial command name ──
+  const query = commands ? slashQuery(input) : null;
+  const [menuIndex, setMenuIndex] = useState(0);
+  const [menuDismissed, setMenuDismissed] = useState(false);
+  const matches = query !== null && !menuDismissed && commands ? matchCommands(query, commands) : [];
+  const menuOpen = matches.length > 0;
+  const selected = menuOpen ? matches[Math.min(menuIndex, matches.length - 1)] : undefined;
+  const menuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    setMenuIndex(0);
+    if (query === null) setMenuDismissed(false);
+  }, [query]);
+  useEffect(() => {
+    const option = menuRef.current?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (option && typeof option.scrollIntoView === "function") option.scrollIntoView({ block: "nearest" });
+  }, [menuIndex, menuOpen]);
+
+  /** Enter on a command without arguments runs it; otherwise the name is completed for its arguments. */
+  const pickCommand = useCallback(
+    (command: SlashCommand, run: boolean) => {
+      if (run && !command.argumentHint) {
+        onSend(`/${command.name}`);
+        setInput("");
+        return;
+      }
+      setInput(`/${command.name} `);
+      inputRef.current?.focus();
+    },
+    [onSend],
+  );
+
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
-      if (e.key !== "Enter" || e.shiftKey) return;
       if (e.nativeEvent.isComposing || isComposingRef.current) return;
+      if (menuOpen && selected) {
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+          e.preventDefault();
+          const step = e.key === "ArrowDown" ? 1 : -1;
+          setMenuIndex((i) => (Math.min(i, matches.length - 1) + step + matches.length) % matches.length);
+          return;
+        }
+        if (e.key === "Tab" || (e.key === "Enter" && !e.shiftKey)) {
+          e.preventDefault();
+          pickCommand(selected, e.key === "Enter");
+          return;
+        }
+        if (e.key === "Escape") {
+          e.preventDefault();
+          setMenuDismissed(true);
+          return;
+        }
+      }
+      if (e.key !== "Enter" || e.shiftKey) return;
       e.preventDefault();
       handleSend();
     },
-    [handleSend],
+    [handleSend, menuOpen, selected, matches.length, pickCommand],
   );
 
   return (
     <div className="composer @container" onClick={(e) => { if (e.target === e.currentTarget) inputRef.current?.focus(); }}>
+      {menuOpen && (
+        <div
+          ref={menuRef}
+          role="listbox"
+          aria-label="Commands"
+          className="absolute bottom-full left-0 right-0 z-30 mb-2 max-h-72 overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--bg-secondary)] p-1 shadow-lg"
+        >
+          {matches.map((command) => (
+            <div
+              key={`${command.source}:${command.name}`}
+              role="option"
+              aria-selected={command === selected}
+              onMouseDown={(e) => {
+                e.preventDefault(); // keep the focus in the text box
+                pickCommand(command, true);
+              }}
+              onMouseEnter={() => setMenuIndex(matches.indexOf(command))}
+              className={cn(
+                "flex cursor-pointer items-baseline gap-2 rounded-lg px-3 py-1.5 text-sm",
+                command === selected ? "bg-[var(--bg-tertiary)]" : "hover:bg-[var(--bg-tertiary)]/60",
+              )}
+            >
+              <span className="shrink-0 font-mono font-medium text-[var(--text-primary)]">/{command.name}</span>
+              {command.argumentHint && (
+                <span className="shrink-0 font-mono text-xs text-[var(--text-tertiary)]">{command.argumentHint}</span>
+              )}
+              <span className="min-w-0 flex-1 truncate text-xs text-[var(--text-secondary)]">{command.description}</span>
+              {command.source !== "builtin" && (
+                <span className="shrink-0 text-[10px] uppercase tracking-wide text-[var(--text-tertiary)]">
+                  {command.source === "project" ? "project" : "yours"}
+                </span>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
       {attachments}
       <textarea
         ref={inputRef}

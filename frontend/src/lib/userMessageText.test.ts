@@ -66,3 +66,11 @@ describe("autoPrompt", () => {
     expect(autoPrompt("Continue the active goal please")).toBeNull();
   });
 });
+
+describe("custom commands", () => {
+  it("shows the command the user typed, not its prompt", async () => {
+    const { displayUserText } = await import("./userMessageText");
+    expect(displayUserText("[Command] /review src/app.py\n\nReview src/app.py for bugs.")).toBe("/review src/app.py");
+    expect(displayUserText("[Command] /deploy")).toBe("/deploy");
+  });
+});

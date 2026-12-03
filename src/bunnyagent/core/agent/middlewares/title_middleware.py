@@ -64,10 +64,13 @@ def title_source_text(message: str) -> str:
       "Original request" the UI appends after it)
     * ``[delegate_parallel] tasks=[...]`` → the tasks joined with "; "
     * a trailing "📎 Attachments:" block → removed
+    * a custom slash command's ``[Command] /name args`` line → removed (its prompt is the request)
     """
     text = (message or "").strip()
     if not text:
         return ""
+    if text.startswith("[Command] "):
+        text = text.split("\n", 1)[1].strip() if "\n" in text else text[len("[Command] ") :]
 
     if _DELEGATE_RE.match(text):
         original = re.search(r"Original request:\s*(.+)", text, re.DOTALL)

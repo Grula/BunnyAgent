@@ -479,6 +479,7 @@ def create_app() -> FastAPI:
     from bunnyagent.serve.api.calendar import router as calendar_router
     from bunnyagent.serve.api.chatgpt_auth import router as chatgpt_router
     from bunnyagent.serve.api.collab_browser import router as collab_browser_router
+    from bunnyagent.serve.api.commands import router as commands_router
     from bunnyagent.serve.api.confirm import router as confirm_router
     from bunnyagent.serve.api.event import router as event_router
     from bunnyagent.serve.api.execution import router as execution_router
@@ -533,6 +534,7 @@ def create_app() -> FastAPI:
     app.include_router(calendar_router, prefix="/api")
     app.include_router(execution_router, prefix="/api")
     app.include_router(hooks_router, prefix="/api")
+    app.include_router(commands_router, prefix="/api")
     app.include_router(collab_browser_router, prefix="/api/collab-browser")
 
     @app.get("/health")
