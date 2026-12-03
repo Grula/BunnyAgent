@@ -138,13 +138,21 @@ def _remember_handover_depth(session_id: str, depth: int) -> None:
         _handover_chain.pop(next(iter(_handover_chain)), None)
 
 
+GOAL_CONTINUATION_MESSAGE = (
+    "Continue the active goal from the latest checkpoint. Work on the next "
+    "concrete unfinished step, then record progress or verified completion."
+)
+
+
+def is_automatic_turn(message: str) -> bool:
+    """Whether a prompt is BunnyAgent's own (a handover or a goal continuation), not the user's."""
+    return (message or "").startswith(HANDOVER_PREFIX) or message == GOAL_CONTINUATION_MESSAGE
+
+
 def _goal_continuation_request(request: PromptRequest) -> PromptRequest:
     """Keep the selected execution settings for an automatic Goal turn."""
     return PromptRequest(
-        message=(
-            "Continue the active goal from the latest checkpoint. Work on the next "
-            "concrete unfinished step, then record progress or verified completion."
-        ),
+        message=GOAL_CONTINUATION_MESSAGE,
         model=request.model,
         provider=request.provider,
         agent=request.agent,
@@ -683,6 +691,8 @@ Use ordinary Markdown when a visualization is not helpful.
     if req.work_mode:
         context.metadata["work_mode"] = req.work_mode
     context.plan_mode = req.plan_mode
+    # UserPromptSubmit hooks see what the user sent, not BunnyAgent's own turns.
+    context.metadata["_automatic_turn"] = is_automatic_turn(req.message)
 
     if req.images or local_images:
         attached_images = [block.get("file_path", "") for block in content_blocks if block.get("type") == "image_url"]

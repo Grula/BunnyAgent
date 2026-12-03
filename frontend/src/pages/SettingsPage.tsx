@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Save, FlaskConical, Search, Check, SlidersHorizontal, Globe, Wifi, ShieldCheck, Bell } from "lucide-react";
+import { Save, FlaskConical, Search, Check, SlidersHorizontal, Globe, Wifi, ShieldCheck, Bell, Webhook } from "lucide-react";
 import { Input, Button } from "../components/ui";
 import { toast } from "../components/ui/Toast";
 import { cn } from "../lib/cn";
@@ -7,10 +7,11 @@ import * as settingsApi from "../api/settings";
 import ModelSelector from "../components/ModelSelector";
 import { SubAgentModelMapEditor, parseModelMap, serializeModelMap, type ModelMapRow } from "../components/SubAgentModelMapEditor";
 import PushPanel from "../components/PushPanel";
+import HooksPanel from "../components/HooksPanel";
 import ThemeSettingsPanel from "../components/ThemeSettingsPanel";
 import { useSettingsData } from "../hooks/useSettingsData";
 
-type SettingsTab = "appearance" | "general" | "search" | "privacy" | "network" | "push";
+type SettingsTab = "appearance" | "general" | "search" | "privacy" | "network" | "push" | "hooks";
 
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState<SettingsTab>("general");
@@ -180,6 +181,7 @@ export default function SettingsPage() {
     { id: "privacy", label: "Privacy", icon: <ShieldCheck size={14} /> },
     { id: "network", label: "Network", icon: <Globe size={14} /> },
     { id: "push", label: "Mobile push", icon: <Bell size={14} /> },
+    { id: "hooks", label: "Hooks", icon: <Webhook size={14} /> },
   ];
 
   const showSaveButton = activeTab === "general" || activeTab === "search" || activeTab === "privacy" || activeTab === "network";
@@ -455,6 +457,8 @@ export default function SettingsPage() {
         )}
 
         {activeTab === "push" && <PushPanel />}
+
+        {activeTab === "hooks" && <HooksPanel />}
 
       </div>
 

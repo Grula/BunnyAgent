@@ -1074,6 +1074,12 @@ class DualPanelTui(TuiSession):
             await self._render_queue.put(("rich_text", "Budget exhausted, generating summary...", "yellow"))
             self._invalidate()
 
+        elif event.type == EventType.AGENT_INFO:
+            message = str(event.data.get("message") or "").strip()
+            if message:
+                await self._render_queue.put(("rich_text", f"  {message}", "yellow"))
+                self._invalidate()
+
         elif event.type == EventType.CONTEXT_COMPRESSED:
             orig = event.data.get("original_count", "?")
             comp = event.data.get("compressed_count", "?")
@@ -1209,6 +1215,7 @@ class DualPanelTui(TuiSession):
                 "/memory [list|search|clear]  Team memory\n"
                 "/skills  List skills\n/skill <name>  Show skill\n"
                 "/plan [on|off]  Plan first: research only, then a plan\n"
+                "/hooks  Show the hooks that run here\n"
                 "/abort  Abort running agent\n\n"
                 "Scroll: PageUp/PageDown/MouseWheel/Home/End\n"
                 "Select text: mouse drag\n"
@@ -1353,6 +1360,10 @@ class DualPanelTui(TuiSession):
                 from bunnyagent.core.agent.plan_mode import toggle_plan_mode
 
                 self._append_dim(toggle_plan_mode(self.agent_ctx, arg))
+        elif cmd == "/hooks":
+            from bunnyagent.core.agent.hooks import describe_hooks
+
+            self._append_dim(describe_hooks(self.agent_ctx.workspace if self.agent_ctx else None))
         else:
             self._append_dim(f"Unknown: {cmd}")
         return False

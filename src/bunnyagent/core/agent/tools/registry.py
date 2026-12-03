@@ -528,6 +528,23 @@ class ToolRegistry:
             if refusal:
                 return refusal
 
+        # The user's PreToolUse hooks (core/agent/hooks.py) may block the call or
+        # decide whether it needs the user's confirmation.
+        hook_permission = ""
+        if context is not None:
+            from bunnyagent.core.agent.hooks import run_hooks, stop_run
+
+            pre = await run_hooks(
+                "PreToolUse", context, {"tool_name": tool.name, "tool_input": kwargs}, tool_name=tool.name
+            )
+            if pre.stop_reason is not None:
+                stop_run(context, pre.stop_reason)
+            if pre.blocked:
+                return f"Error: a PreToolUse hook blocked this call: {pre.block_reason}"
+            if pre.stop_reason is not None:
+                return f"Error: a PreToolUse hook ended the run: {pre.stop_reason}"
+            hook_permission = pre.permission
+
         # Permission and confirmation come after validation: the user is only
         # asked about a call that can run, and the diff preview is built from the
         # coerced arguments the handler will actually use.
@@ -537,7 +554,25 @@ class ToolRegistry:
                 permission = "confirm" if tool.requires_permission else "auto"
             if permission == "deny":
                 return f"Tool '{tool.name}' is disabled (no permission for current agent)"
-            if permission == "confirm":
+            if hook_permission == "allow" and permission == "confirm":
+                permission = "auto"
+            if hook_permission == "ask":
+                # A hook wants the user asked about this call, even if they approved the tool before.
+                if not context.confirm_callback:
+                    return (
+                        f"Error: a PreToolUse hook asked for the user's approval of {tool.name}, "
+                        "and no one can be asked here."
+                    )
+                approved = await _request_confirm(
+                    context.confirm_callback,
+                    tool.name,
+                    arguments,
+                    getattr(context, "workspace", None),
+                    preview_args=kwargs,
+                )
+                if not approved:
+                    return f"Tool '{tool.name}' execution denied by user."
+            elif permission == "confirm":
                 if tool.name not in context.approved_tools:
                     if context.confirm_callback:
                         approved = await _request_confirm(
@@ -579,9 +614,25 @@ class ToolRegistry:
             await self._emit_file_updated(name, arguments, context, result)
             # Preserve structured and multimodal outputs. The agent loop handles
             # protocol-safe serialization and moves image blocks to user messages.
-            return result if isinstance(result, (str, list, dict)) else str(result)
+            result = result if isinstance(result, (str, list, dict)) else str(result)
         except Exception as e:
             return f"Error executing {name}: {e}"
+
+        if context is None:
+            return result
+        # The user's PostToolUse hooks (core/agent/hooks.py) may have something to tell the agent.
+        from bunnyagent.core.agent.hooks import add_hook_feedback, run_hooks, stop_run, tool_response_text
+
+        tool_input = {key: value for key, value in kwargs.items() if key != "context"}
+        post = await run_hooks(
+            "PostToolUse",
+            context,
+            {"tool_name": tool.name, "tool_input": tool_input, "tool_response": tool_response_text(result)},
+            tool_name=tool.name,
+        )
+        if post.stop_reason is not None:
+            stop_run(context, post.stop_reason)
+        return add_hook_feedback(result, post)
 
 
 registry = ToolRegistry()

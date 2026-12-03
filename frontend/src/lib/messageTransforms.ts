@@ -108,6 +108,13 @@ export function sseEventToMessages(event: SSEEvent, messages: ChatMessage[]): Ch
     return updated;
   }
 
+  // Notes from the run itself: hooks (🪝), a reply cut off by the length limit, compaction.
+  if (event.type === "agent_info") {
+    const content = String(event.data.message || "").trim();
+    if (content) updated.push({ id: `info-${Date.now()}-${updated.length}`, role: "notice", content });
+    return updated;
+  }
+
   if (event.type === "goal_created" || event.type === "goal_status_changed" || event.type === "goal_checkpoint") {
     const goal = event.data.goal as { objective?: string; status?: string; latest_checkpoint?: string } | undefined;
     const content = event.type === "goal_created"

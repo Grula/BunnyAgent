@@ -45,6 +45,7 @@ SLASH_COMMANDS = [
     "/skill",
     "/export",
     "/plan",
+    "/hooks",
     "/abort",
 ]
 
@@ -381,6 +382,11 @@ class TuiSession:
             self.console.print(f"[red]Error: {event.data.get('error')}[/red]")
         elif event.type == EventType.BUDGET_EXHAUSTED:
             self.console.print("\n[yellow]Budget exhausted, generating summary...[/yellow]")
+        elif event.type == EventType.AGENT_INFO:
+            message = str(event.data.get("message") or "").strip()
+            if message:
+                self._stop_live()
+                self.console.print(Text(f"  {message}", style="yellow"))
         elif event.type == EventType.CONTEXT_COMPRESSED:
             orig = event.data.get("original_count", "?")
             comp = event.data.get("compressed_count", "?")
@@ -500,6 +506,7 @@ class TuiSession:
                 "/memory [list|search|clear]  Team memory\n"
                 "/skills  List skills\n/skill <name>  Show skill\n"
                 "/plan [on|off]  Plan first: research only, then a plan\n"
+                "/hooks  Show the hooks that run here\n"
                 "/abort  Abort running agent\n"
             )
         elif cmd == "/plan":
@@ -507,6 +514,11 @@ class TuiSession:
                 from bunnyagent.core.agent.plan_mode import toggle_plan_mode
 
                 self.console.print(f"[dim]{toggle_plan_mode(self.agent_ctx, arg)}[/dim]")
+        elif cmd == "/hooks":
+            from bunnyagent.core.agent.hooks import describe_hooks
+
+            workspace = self.agent_ctx.workspace if self.agent_ctx else None
+            self.console.print(Text(describe_hooks(workspace), style="dim"))
         elif cmd == "/clear":
             if self.agent_ctx:
                 self.agent_ctx.messages.clear()

@@ -96,3 +96,14 @@ describe("questions for the user", () => {
     expect(plain[0].input_kind).toBeUndefined();
   });
 });
+
+describe("notes from the run", () => {
+  it("shows a hook's notice, and nothing for an empty one", () => {
+    const shown = sseEventToMessages(
+      { type: "agent_info", timestamp: 0, data: { message: "🪝 PreToolUse hook blocked bash: no force pushes", hook: "PreToolUse" } },
+      [],
+    );
+    expect(shown.map((m) => [m.role, m.content])).toEqual([["notice", "🪝 PreToolUse hook blocked bash: no force pushes"]]);
+    expect(sseEventToMessages({ type: "agent_info", timestamp: 0, data: { message: " " } }, [])).toEqual([]);
+  });
+});

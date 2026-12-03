@@ -16,13 +16,14 @@ from bunnyagent.core.agent.capability_manifest import (
 from bunnyagent.core.agent.compress import SUMMARY_PREFIX, compress_context
 from bunnyagent.core.agent.context import AgentContext
 from bunnyagent.core.agent.context_window import run_context_window
+from bunnyagent.core.agent.hooks import MAX_STOP_CONTINUATIONS, hook_feedback, run_hooks, stop_run
 from bunnyagent.core.agent.multimodal import (
     attach_images_from_tool_result,
     has_usable_image_url,
     split_multimodal_tool_result,
     stringify_tool_result,
 )
-from bunnyagent.core.agent.plan_mode import can_ask_for_approval, plan_mode_note
+from bunnyagent.core.agent.plan_mode import can_ask_for_approval, is_sub_agent, plan_mode_note
 from bunnyagent.core.agent.token_limits import compression_trigger_tokens
 from bunnyagent.core.agent.tool_telemetry import classify_tool_outcome
 from bunnyagent.core.agent.tools.tool_search import describe_loadable_groups, intercept_unloaded_call
@@ -490,6 +491,10 @@ async def _run_agent(
     context.messages.append({"role": "user", "content": query, "agent": context.current_agent})
     context.metadata["_batch_molt"] = True  # batch molts per round
     context.metadata.pop("_cut_off_continuations", None)  # the limit is per run; a TUI reuses its context
+    context.metadata.pop("_stop_hook_continuations", None)
+    if context.metadata.pop("_hook_stop_reason", None):
+        context.cancel_event.clear()  # a hook stopped this context's previous run (a TUI reuses it)
+    automatic_turn = bool(context.metadata.pop("_automatic_turn", False))
 
     # ── Execution span: root ──
     run_id = str(uuid.uuid4())
@@ -563,6 +568,10 @@ async def _run_agent(
     await context.event_bus.emit(
         AgentEvent(type=EventType.AGENT_START, data={"mcp_servers": mcp_summary, "query": _start_query})
     )
+    # The user's UserPromptSubmit hooks (core/agent/hooks.py) see what the user sent:
+    # not a helper's brief, a handover or a goal continuation.
+    if not automatic_turn and not is_sub_agent(context):
+        await _run_prompt_hooks(context, _start_query)
 
     _stream_retries = 0
     _max_stream_retries = 2
@@ -868,6 +877,9 @@ async def _run_agent(
                         injected = await context.middlewares.run_stop(context, full_text)
                     except Exception:
                         logger.debug("middleware stop hook failed", exc_info=True)
+                if not injected and context.iteration < context.max_iterations:
+                    # The user's Stop / SubagentStop hooks may send the agent back to work.
+                    injected = await _run_stop_hooks(context, full_text)
                 if injected and context.iteration < context.max_iterations:
                     injected_msg = {
                         "role": "user",
@@ -1372,7 +1384,7 @@ async def _run_agent(
     context.metadata["_run_elapsed"] = round(time.time() - _t0, 1)
 
     if context.cancelled:
-        await _finish_cancelled(context)
+        await _finish_cancelled(context, context.metadata.get("_hook_stop_reason") or "Stopped by user")
 
     # ── Finalise root span ──
     end_span(
@@ -1446,6 +1458,46 @@ def with_step_note(messages: list[dict], context: AgentContext) -> list[dict]:
     if not note:
         return messages
     return [*messages, {"role": "user", "content": note}]
+
+
+async def _run_prompt_hooks(context: AgentContext, prompt: str) -> None:
+    """UserPromptSubmit: a hook may stop the run, or add context to the prompt for this run.
+
+    The context goes into the in-memory copy of the user's message (two user messages
+    in a row break strict chat templates); the stored message stays as the user wrote it.
+    """
+    outcome = await run_hooks("UserPromptSubmit", context, {"prompt": prompt})
+    if outcome.blocked or outcome.stop_reason is not None:
+        stop_run(context, outcome.block_reason or outcome.stop_reason or "")
+        return
+    note = hook_feedback(outcome, "UserPromptSubmit")
+    if not note or not context.messages or context.messages[-1].get("role") != "user":
+        return
+    last = context.messages[-1]
+    content = last.get("content")
+    if isinstance(content, list):
+        last["content"] = [*content, {"type": "text", "text": note}]
+    else:
+        last["content"] = f"{content}\n\n{note}" if content else note
+
+
+async def _run_stop_hooks(context: AgentContext, last_text: str) -> str:
+    """Stop / SubagentStop: the reason a hook gives to keep going (the agent's next instruction), or ""."""
+    event = "SubagentStop" if is_sub_agent(context) else "Stop"
+    done = context.metadata.get("_stop_hook_continuations", 0)
+    outcome = await run_hooks(
+        event, context, {"last_assistant_message": last_text, "stop_hook_active": done > 0}
+    )
+    if not outcome.blocked:
+        return ""
+    if done >= MAX_STOP_CONTINUATIONS:
+        logger.info("%s hook asked to continue again; limit of %d reached", event, MAX_STOP_CONTINUATIONS)
+        return ""
+    context.metadata["_stop_hook_continuations"] = done + 1
+    return (
+        f"[From the user's own {event} hook] {outcome.block_reason}\n"
+        "Keep working on this, then give your final answer again."
+    )
 
 
 def with_plan_mode_note(messages: list[dict], context: AgentContext) -> list[dict]:

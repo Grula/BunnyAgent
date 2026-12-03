@@ -171,15 +171,18 @@ async def run_subprocess_cancellable(
     cancel_event: Any = None,
     env: dict[str, str] | None = None,
     shell: bool = False,
+    input: bytes | None = None,
     **spawn_kwargs: Any,
 ) -> SubprocessResult:
     """Run *argv* to completion, killing its whole process group on cancel or timeout.
 
-    ``timeout`` is in seconds. Output produced before the kill is kept. Never
-    raises: a failure to start or to collect output is reported through the
-    result's flags and ``start_error``.
+    ``timeout`` is in seconds. Output produced before the kill is kept. ``input``
+    is written to the child's stdin (closed afterwards). Never raises: a failure to
+    start or to collect output is reported through the result's flags and ``start_error``.
     """
     result = SubprocessResult()
+    if input is not None:
+        spawn_kwargs["stdin"] = asyncio.subprocess.PIPE
     try:
         proc = await spawn_cancellable(
             argv, cwd=cwd, env=env, shell=shell, **spawn_kwargs
@@ -191,7 +194,7 @@ async def run_subprocess_cancellable(
 
     loop = asyncio.get_running_loop()
     deadline = None if timeout is None else loop.time() + timeout
-    communicate = asyncio.ensure_future(proc.communicate())
+    communicate = asyncio.ensure_future(proc.communicate(input))
     out: bytes = b""
     err: bytes = b""
     try:
