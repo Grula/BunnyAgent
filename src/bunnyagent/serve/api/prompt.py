@@ -149,6 +149,31 @@ def is_automatic_turn(message: str) -> bool:
     return (message or "").startswith(HANDOVER_PREFIX) or message == GOAL_CONTINUATION_MESSAGE
 
 
+# How long a message waits for a run that is saving its turn before it is refused.
+FINISHING_WAIT_SECONDS = 30.0
+
+
+async def _follow_up_context(session_id: str) -> AgentContext | None:
+    """The running context to queue a message into, or None when the message starts a run.
+
+    A run that no longer accepts follow-ups is saving its turn, which takes a moment after
+    the reply has already appeared: the message waits for that run to end and then starts
+    its own, instead of being refused while the chat already looks idle.
+    """
+    deadline = time.monotonic() + FINISHING_WAIT_SECONDS
+    while True:
+        task = _tasks.get(session_id)
+        if task is None or task.done():
+            return None
+        context = _contexts.get(session_id)
+        if context and context.metadata.get("_accept_followups") and not context.budget_exhausted:
+            return context
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise HTTPException(status_code=409, detail="Session is finishing; retry shortly")
+        await asyncio.sleep(min(0.1, remaining))
+
+
 def _goal_continuation_request(request: PromptRequest) -> PromptRequest:
     """Keep the selected execution settings for an automatic Goal turn."""
     return PromptRequest(
@@ -360,10 +385,8 @@ async def prompt_async(
 ):
     conv = await get_owned_conversation(db, session_id, user)
 
-    if session_id in _tasks and not _tasks[session_id].done():
-        context = _contexts.get(session_id)
-        if not context or not context.metadata.get("_accept_followups") or context.budget_exhausted:
-            raise HTTPException(status_code=409, detail="Session is finishing; retry shortly")
+    context = await _follow_up_context(session_id)
+    if context is not None:
         # The open editor file is per-prompt context, so a follow-up sent while
         # the agent is still running must carry it too — same helper as the
         # new-run path, never duplicated logic.

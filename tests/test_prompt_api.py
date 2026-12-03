@@ -162,9 +162,48 @@ async def test_finishing_prompt_does_not_accept_followup(monkeypatch):
     monkeypatch.setattr(prompt_api, "get_owned_conversation", _owned_conversation)
     monkeypatch.setattr(prompt_api, "_tasks", {"session": SimpleNamespace(done=lambda: False)})
     monkeypatch.setattr(prompt_api, "_contexts", {"session": context})
+    monkeypatch.setattr(prompt_api, "FINISHING_WAIT_SECONDS", 0.05)
     with pytest.raises(HTTPException) as exc:
         await prompt_api.prompt_async("session", prompt_api.PromptRequest(message="hi"), None, None, None)
     assert exc.value.status_code == 409
+    assert "_pending_user_messages" not in context.metadata
+
+
+@pytest.mark.asyncio
+async def test_a_message_sent_while_the_turn_is_saved_waits_and_starts_a_run(monkeypatch):
+    """The reply is on screen but the run is still saving: the message must not be lost."""
+    import asyncio
+    from types import SimpleNamespace
+
+    from bunnyagent.core.agent.context import AgentContext
+
+    finished = {"done": False}
+    monkeypatch.setattr(prompt_api, "_tasks", {"session": SimpleNamespace(done=lambda: finished["done"])})
+    monkeypatch.setattr(prompt_api, "_contexts", {"session": AgentContext(workspace=Path.cwd())})
+
+    async def finish_soon():
+        await asyncio.sleep(0.2)
+        finished["done"] = True
+
+    waiter = asyncio.create_task(finish_soon())
+    assert await prompt_api._follow_up_context("session") is None  # a new run, after the old one ended
+    assert finished["done"]
+    await waiter
+
+
+@pytest.mark.asyncio
+async def test_a_run_that_opens_for_follow_ups_gets_the_message(monkeypatch):
+    from types import SimpleNamespace
+
+    from bunnyagent.core.agent.context import AgentContext
+
+    context = AgentContext(workspace=Path.cwd())
+    context.metadata["_accept_followups"] = True
+    monkeypatch.setattr(prompt_api, "_tasks", {"session": SimpleNamespace(done=lambda: False)})
+    monkeypatch.setattr(prompt_api, "_contexts", {"session": context})
+    assert await prompt_api._follow_up_context("session") is context
+    monkeypatch.setattr(prompt_api, "_tasks", {})
+    assert await prompt_api._follow_up_context("session") is None
 
 
 def test_chat_route_is_served_by_prompt_async():

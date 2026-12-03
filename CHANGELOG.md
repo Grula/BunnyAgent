@@ -36,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `bash` resolves a relative `workdir` against the workspace, as documented.
 
 ### Fixed
+- A message sent right after a reply appeared, while the turn was still being saved, was lost ("Session is finishing") and the previous turn could show twice. It now waits for the turn to be saved and starts a new one.
 - A thinking model's reasoning before a tool call was shown as its reply.
 - Code blocks: "Show N more lines" / "Collapse" works with highlighted code.
 - The file tree no longer jumps when a file is selected (one-line header).
