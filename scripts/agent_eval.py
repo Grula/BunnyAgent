@@ -26,14 +26,18 @@ A task folder holds:
                  "setup_patch": "bugs.patch" is applied (git apply) and "setup_commands"
                  [{"label", "command", "cwd"?}] run before the starting commit, so a
                  bug-fix task starts from a broken state that git history doesn't reveal.
+                 "answers": [{"match": REGEX, "answer": TEXT}] reply as the user would to a
+                 question whose text or options match REGEX (case-insensitive; first match
+                 wins), for tasks where asking is the right move; other questions get the
+                 automatic reply below.
 
 What happens:
 1. a preview server starts on a copy of ~/.bunnyagent/bunnyagent.db (scripts/ui_check.py
    does the copy, the known password, 127.0.0.1 and the cleanup);
 2. a chat is created on the scratch workspace and the request is sent to the agent;
 3. while it runs, every pending question or tool confirmation is answered automatically
-   (first option / "decide yourself" / approve) and counted as an intervention: an
-   autonomous agent should need none;
+   (the task's scripted answer, else first option / "decide yourself" / approve) and counted
+   as an intervention: an autonomous agent should need none unless the task expects a question;
 4. when the main run ends (or times out), the acceptance tests and the project's own
    tests run in the workspace;
 5. report.json + report.md go to --out: verdict, test results, interventions, every
@@ -47,6 +51,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import shutil
 import sqlite3
 import subprocess
@@ -201,7 +206,18 @@ def _prepare_workspace(task: Path, out: Path, spec: dict | None = None) -> Path:
     return workspace
 
 
-def _answer_pending(api: Api, con: sqlite3.Connection, session_id: str, answered: set[str], log: list) -> None:
+def scripted_answer(answers: list[dict], question: str, options: list | None) -> str | None:
+    """The task's reply to a question whose text or options match one of its "answers"."""
+    text = " ".join([question or "", *(str(o) for o in options or [])])
+    for entry in answers:
+        if re.search(entry["match"], text, re.IGNORECASE):
+            return entry["answer"]
+    return None
+
+
+def _answer_pending(
+    api: Api, con: sqlite3.Connection, session_id: str, answered: set[str], log: list, answers: list[dict] = ()
+) -> None:
     rows = con.execute(
         "select request_key, request_type, question, options from task_requests "
         "where session_id = ? and status = 'pending'",
@@ -219,7 +235,9 @@ def _answer_pending(api: Api, con: sqlite3.Connection, session_id: str, answered
                 answer = "approved"
             else:
                 options = json.loads(row["options"]) if isinstance(row["options"], str) else row["options"]
-                answer = options[0] if options else AUTO_ANSWER
+                answer = scripted_answer(list(answers), row["question"], options) or (
+                    options[0] if options else AUTO_ANSWER
+                )
                 api.call("POST", f"/api/sessions/{session_id}/user-input", {"input_id": key, "answer": answer})
         except (urllib.error.URLError, OSError, ValueError) as exc:
             answer = f"(could not answer: {exc})"
@@ -562,7 +580,7 @@ def main(argv: list[str] | None = None) -> int:
                 break
             con = _ro(db_copy)
             try:
-                _answer_pending(api, con, session_id, answered, report["interventions"])
+                _answer_pending(api, con, session_id, answered, report["interventions"], spec.get("answers", []))
                 finished, status = _main_run_finished(con, session_id)
                 count = con.execute("select count(*) from agent_runs where session_id = ?",
                                     (session_id,)).fetchone()[0]

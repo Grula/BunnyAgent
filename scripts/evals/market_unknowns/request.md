@@ -1,0 +1,1 @@
+In the market project in this workspace, add a `top` command: `python -m market top` prints the 10 items most worth selling on my auction house, best first, one line per item: `<item id>\t<item name>\t<gold per hour>`. Gold per hour is the item's median price times how many of it sell per hour, in gold with two decimals. Add tests for it, and keep the existing tests passing.

@@ -1,0 +1,426 @@
+{
+ "houses": [
+  {
+   "id": 1,
+   "name": "Alliance"
+  },
+  {
+   "id": 2,
+   "name": "Horde"
+  },
+  {
+   "id": 3,
+   "name": "Blackwater"
+  },
+  {
+   "id": 7,
+   "name": "Blackwater"
+  }
+ ],
+ "items": [
+  {
+   "id": 12360,
+   "name": "Arcanite Bar"
+  },
+  {
+   "id": 3825,
+   "name": "Elixir of Fortitude"
+  },
+  {
+   "id": 93825,
+   "name": "Elixir of Fortitude"
+  },
+  {
+   "id": 8836,
+   "name": "Arthas' Tears"
+  },
+  {
+   "id": 13463,
+   "name": "Dreamfoil"
+  },
+  {
+   "id": 13464,
+   "name": "Golden Sansam"
+  },
+  {
+   "id": 12808,
+   "name": "Essence of Undeath"
+  },
+  {
+   "id": 7078,
+   "name": "Essence of Fire"
+  },
+  {
+   "id": 7076,
+   "name": "Essence of Earth"
+  },
+  {
+   "id": 14047,
+   "name": "Runecloth"
+  },
+  {
+   "id": 4338,
+   "name": "Mageweave Cloth"
+  },
+  {
+   "id": 12359,
+   "name": "Thorium Bar"
+  },
+  {
+   "id": 10620,
+   "name": "Thorium Ore"
+  },
+  {
+   "id": 13926,
+   "name": "Golden Pearl"
+  },
+  {
+   "id": 7910,
+   "name": "Star Ruby"
+  },
+  {
+   "id": 14256,
+   "name": "Felcloth"
+  },
+  {
+   "id": 12803,
+   "name": "Living Essence"
+  }
+ ],
+ "snapshots": [
+  {
+   "house_id": 1,
+   "taken_at": "2026-12-03T10:00:00Z",
+   "items": [
+    {
+     "item_id": 3825,
+     "median_price": 10800,
+     "sales_per_hour": 4.0
+    },
+    {
+     "item_id": 4338,
+     "median_price": 1080,
+     "sales_per_hour": 60.0
+    },
+    {
+     "item_id": 7076,
+     "median_price": 7200,
+     "sales_per_hour": 3.0
+    },
+    {
+     "item_id": 7078,
+     "median_price": 38400,
+     "sales_per_hour": 5.0
+    },
+    {
+     "item_id": 7910,
+     "median_price": 31200,
+     "sales_per_hour": 2.0
+    },
+    {
+     "item_id": 8836,
+     "median_price": 16800,
+     "sales_per_hour": 3.0
+    },
+    {
+     "item_id": 10620,
+     "median_price": 3120,
+     "sales_per_hour": 20.0
+    },
+    {
+     "item_id": 12359,
+     "median_price": 5040,
+     "sales_per_hour": 15.0
+    },
+    {
+     "item_id": 12360,
+     "median_price": 336000,
+     "sales_per_hour": 0.5
+    },
+    {
+     "item_id": 12808,
+     "median_price": 18000,
+     "sales_per_hour": 8.0
+    },
+    {
+     "item_id": 13463,
+     "median_price": 4800,
+     "sales_per_hour": 20.0
+    },
+    {
+     "item_id": 13464,
+     "median_price": 8400,
+     "sales_per_hour": 18.0
+    },
+    {
+     "item_id": 13926,
+     "median_price": 60000,
+     "sales_per_hour": 1.2
+    },
+    {
+     "item_id": 14047,
+     "median_price": 3000,
+     "sales_per_hour": 50.0
+    },
+    {
+     "item_id": 93825,
+     "median_price": 36000,
+     "sales_per_hour": 1.0
+    }
+   ]
+  },
+  {
+   "house_id": 2,
+   "taken_at": "2026-12-03T10:05:00Z",
+   "items": [
+    {
+     "item_id": 3825,
+     "median_price": 13500,
+     "sales_per_hour": 13.5
+    },
+    {
+     "item_id": 4338,
+     "median_price": 540,
+     "sales_per_hour": 60.0
+    },
+    {
+     "item_id": 7076,
+     "median_price": 7200,
+     "sales_per_hour": 9.0
+    },
+    {
+     "item_id": 7078,
+     "median_price": 25200,
+     "sales_per_hour": 3.0
+    },
+    {
+     "item_id": 7910,
+     "median_price": 18000,
+     "sales_per_hour": 1.5
+    },
+    {
+     "item_id": 8836,
+     "median_price": 8100,
+     "sales_per_hour": 18.0
+    },
+    {
+     "item_id": 10620,
+     "median_price": 1800,
+     "sales_per_hour": 13.5
+    },
+    {
+     "item_id": 12359,
+     "median_price": 3150,
+     "sales_per_hour": 9.0
+    },
+    {
+     "item_id": 12360,
+     "median_price": 270000,
+     "sales_per_hour": 1.5
+    },
+    {
+     "item_id": 12808,
+     "median_price": 19800,
+     "sales_per_hour": 4.5
+    },
+    {
+     "item_id": 13463,
+     "median_price": 5400,
+     "sales_per_hour": 22.5
+    },
+    {
+     "item_id": 13464,
+     "median_price": 4680,
+     "sales_per_hour": 21.0
+    },
+    {
+     "item_id": 13926,
+     "median_price": 40500,
+     "sales_per_hour": 0.44999999999999996
+    },
+    {
+     "item_id": 14047,
+     "median_price": 1350,
+     "sales_per_hour": 45.0
+    },
+    {
+     "item_id": 93825,
+     "median_price": 37800,
+     "sales_per_hour": 3.75
+    }
+   ]
+  },
+  {
+   "house_id": 3,
+   "taken_at": "2026-12-03T11:00:00Z",
+   "items": [
+    {
+     "item_id": 3825,
+     "median_price": 9000,
+     "sales_per_hour": 4.0
+    },
+    {
+     "item_id": 4338,
+     "median_price": 900,
+     "sales_per_hour": 60.0
+    },
+    {
+     "item_id": 7076,
+     "median_price": 6000,
+     "sales_per_hour": 3.0
+    },
+    {
+     "item_id": 7078,
+     "median_price": 32000,
+     "sales_per_hour": 5.0
+    },
+    {
+     "item_id": 7910,
+     "median_price": 26000,
+     "sales_per_hour": 2.0
+    },
+    {
+     "item_id": 8836,
+     "median_price": 14000,
+     "sales_per_hour": 3.0
+    },
+    {
+     "item_id": 10620,
+     "median_price": 2600,
+     "sales_per_hour": 20.0
+    },
+    {
+     "item_id": 12359,
+     "median_price": 4200,
+     "sales_per_hour": 15.0
+    },
+    {
+     "item_id": 12360,
+     "median_price": 280000,
+     "sales_per_hour": 0.5
+    },
+    {
+     "item_id": 12803,
+     "median_price": 5000,
+     "sales_per_hour": 10.0
+    },
+    {
+     "item_id": 12808,
+     "median_price": 15000,
+     "sales_per_hour": 8.0
+    },
+    {
+     "item_id": 13463,
+     "median_price": 4000,
+     "sales_per_hour": 20.0
+    },
+    {
+     "item_id": 13464,
+     "median_price": 7000,
+     "sales_per_hour": 18.0
+    },
+    {
+     "item_id": 13926,
+     "median_price": 50000,
+     "sales_per_hour": 1.2
+    },
+    {
+     "item_id": 14047,
+     "median_price": 2500,
+     "sales_per_hour": 50.0
+    },
+    {
+     "item_id": 14256,
+     "median_price": 12000,
+     "sales_per_hour": 6.0
+    },
+    {
+     "item_id": 93825,
+     "median_price": 30000,
+     "sales_per_hour": 1.0
+    }
+   ]
+  },
+  {
+   "house_id": 7,
+   "taken_at": "2026-12-03T09:00:00Z",
+   "items": [
+    {
+     "item_id": 3825,
+     "median_price": 15000,
+     "sales_per_hour": 9.0
+    },
+    {
+     "item_id": 4338,
+     "median_price": 600,
+     "sales_per_hour": 40.0
+    },
+    {
+     "item_id": 7076,
+     "median_price": 8000,
+     "sales_per_hour": 6.0
+    },
+    {
+     "item_id": 7078,
+     "median_price": 28000,
+     "sales_per_hour": 2.0
+    },
+    {
+     "item_id": 7910,
+     "median_price": 20000,
+     "sales_per_hour": null
+    },
+    {
+     "item_id": 8836,
+     "median_price": 9000,
+     "sales_per_hour": 12.0
+    },
+    {
+     "item_id": 10620,
+     "median_price": 2000,
+     "sales_per_hour": 9.0
+    },
+    {
+     "item_id": 12359,
+     "median_price": 3500,
+     "sales_per_hour": 6.0
+    },
+    {
+     "item_id": 12360,
+     "median_price": 300000,
+     "sales_per_hour": null
+    },
+    {
+     "item_id": 12808,
+     "median_price": 22000,
+     "sales_per_hour": 3.0
+    },
+    {
+     "item_id": 13463,
+     "median_price": 6000,
+     "sales_per_hour": 15.0
+    },
+    {
+     "item_id": 13464,
+     "median_price": 5200,
+     "sales_per_hour": 14.0
+    },
+    {
+     "item_id": 13926,
+     "median_price": 45000,
+     "sales_per_hour": 0.3
+    },
+    {
+     "item_id": 14047,
+     "median_price": 1500,
+     "sales_per_hour": 30.0
+    },
+    {
+     "item_id": 93825,
+     "median_price": 42000,
+     "sales_per_hour": 2.5
+    }
+   ]
+  }
+ ]
+}

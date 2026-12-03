@@ -109,6 +109,26 @@ class TestRemovedBuiltins:
         for name, old, _new in db._GOAL_PHRASE_UPDATES:
             assert old not in goals[name]
 
+    def test_saved_goals_get_the_data_rules_exactly_once(self):
+        from types import SimpleNamespace
+
+        goals = {a["name"]: a["goal"] for a in db.DEFAULT_AGENTS}
+        for name in ("architect", "the_reviewer", "engineer"):
+            saved = goals[name]
+            for agent, old, new in reversed(db._GOAL_PHRASE_UPDATES):
+                if agent == name:
+                    saved = saved.replace(new, old)  # the goal as an install saved it before the update
+            assert saved != goals[name]
+            profile = SimpleNamespace(name=name, goal=saved)
+            db._update_goal_phrases(profile)
+            assert profile.goal == goals[name]
+            db._update_goal_phrases(profile)  # every restart runs it again
+            assert profile.goal == goals[name]
+        assert "ask them in one ask_question before the build" in goals["architect"]
+        assert "quote the user's request word for word" in goals["architect"]
+        assert "Judge the result against the user's request" in goals["the_reviewer"]
+        assert "never by display name" in goals["engineer"]
+
     async def test_seeding_never_changes_an_existing_agents_skills(self, agents_db):
         custom = _profile("architect", builtin=True)
         custom.skills = None

@@ -1181,6 +1181,57 @@ _NOT_FOR_CODING_WORKERS = (
     _SHARED_BROWSER_TOOLS, _SPREADSHEET_TOOLS, ("memory_save", "memory_recall", "tool_search"),
 )
 
+# Rules from a retrospective of a planning failure (2026-12): a ranked price table that
+# collapsed four markets by display name, invented a default for "which market is yours",
+# ranked measured and assumed numbers together, and passed two reviews held against the
+# architect's own brief. They are also delivered to saved goals by _GOAL_PHRASE_UPDATES.
+_ARCHITECT_DATA_RULES = (
+    "- Before you design anything that stores, matches, ranks or totals data, have a scout or the engineer "
+    "look at real rows (the live database, an API response, a sample file): which key identifies each thing "
+    "(two things can share a display name; merging them by name looks tidy and is wrong), what repeats, and "
+    "what the data does not say (which of several accounts, markets or records is the user's; a name that "
+    "matches several records doesn't say).\n"
+    "- List the questions only the user can answer (which one is theirs, their level, their time) and ask "
+    "them in one ask_question before the build. Never let the code invent an answer to them, and code that "
+    "already guesses (a freshest-wins tie-break, a test that pins it) is no answer either: a default or "
+    "tie-break that looks like knowledge is a bug; where the answer is unknown, the result says so or offers "
+    "the choice. When research comes back empty or contradicts the plan, stop and ask the user (drop it, "
+    "gate it or change it) instead of writing a caveat: a limitation that changes the main result is the "
+    "user's decision, not a note in the README.\n"
+    "- When a feature puts more weight on existing code (a shortcut written for a display now feeds a "
+    "ranking or a total), re-check that code's assumptions, and the tests that pin them, before building on "
+    "it: a test can freeze a shortcut as desired behaviour. Order the work by what makes the main output "
+    "true: a ranking or total compares like with like, and an input that changes the order comes before "
+    "polish.\n"
+)
+_ARCHITECT_NOT_YOURS = "Which account, market or record is the user's is never one of them: ask."
+_ARCHITECT_REVIEW_OLD = (
+    "or adds a module, and name the risk classes it touches (paths, concurrency, data loss, parsing, failure "
+    "reporting). Passing tests"
+)
+_ARCHITECT_REVIEW_NEW = (
+    "or adds a module, or computes, ranks or matches data the user will act on; name the risk classes it "
+    "touches (paths, concurrency, data loss, parsing, failure reporting, data the user acts on) and quote the "
+    "user's request word for word next to your brief, so the review judges both. Passing tests"
+)
+_REVIEWER_DATA_RULE = (
+    "- Judge the result against the user's request (quoted in your brief), not only the brief: would the user "
+    "act on what it shows? FAIL a default or tie-break that presents a guess about the user as fact (also "
+    "when it reuses existing code that guesses), things "
+    "matched by display name where a key exists, a ranking or total over numbers of different kinds (a "
+    "measured value next to an assumed one), a documented caveat that changes the main result, and tests that "
+    "pin such an assumption as correct. When the request can't be met honestly with the data there is, say so "
+    "in the verdict.\n"
+)
+_ENGINEER_DATA_RULE = (
+    "- Data the user will act on (rankings, totals, prices): look at the real rows first and match things by "
+    "their key, never by display name. When something only the user knows is ambiguous (two records share the "
+    "name their profile or request gives, or nothing says which account or market is theirs), ask once with "
+    "ask_question before you build: don't let a tie-break pick for them, even one the existing code and its "
+    "tests already use, and don't file the guess under assumptions. A gap that changes the main result (an unknown rate, a missing input) goes to "
+    "the user as a question too, not as a caveat in the docs.\n"
+)
+
 # The team a fresh install starts with: an architect who plans and delegates,
 # and the people it delegates to. Bundled skills (plan, parallel-workflows, ...)
 # are written around these names. ``skills`` is each agent's own skill list.
@@ -1274,7 +1325,8 @@ DEFAULT_AGENTS = [
             "- For a bug: reproduce it first (a failing test, or the command or input the user named), find "
             "the root cause, fix it there, and show its test failing without the fix and passing with it. "
             "For new behaviour: add tests that pin it. Never weaken a test to make it pass.\n"
-            "- After each edit, fix any new problem its diagnostics line reports. Before you finish: run the "
+            + _ENGINEER_DATA_RULE
+            + "- After each edit, fix any new problem its diagnostics line reports. Before you finish: run the "
             "targeted tests, run the diagnostics tool on your changed files, run the full suite once at the "
             "end when the project's rules (AGENTS.md) say so, and do every build or copy step those rules "
             "name for your change (e.g. rebuilding and copying a served frontend). The files that step "
@@ -1358,7 +1410,8 @@ DEFAULT_AGENTS = [
             "you already know (a config key, one function), read it yourself instead, two or three reads at "
             "most. Trust a scout's report: don't re-read the files it covered; if something is missing, ask "
             "it a follow-up. Stop once you can name the files and the change.\n"
-            "- Size the plan to the work. A one-file fix is one coder task with a short brief; only "
+            + _ARCHITECT_DATA_RULES
+            + "- Size the plan to the work. A one-file fix is one coder task with a short brief; only "
             "multi-file features need task IDs, the interfaces the tasks share, and test lists. A teammate "
             "stops after about 80 steps, so give one coder at most about 8 files to change and at most 4 "
             "related items (fixes, findings or features), and never backend and frontend in the same task; "
@@ -1390,8 +1443,9 @@ DEFAULT_AGENTS = [
             "- Check each result against its pass/fail criteria (read the report, git_diff the change). If "
             "something is off, send a targeted follow-up task instead of redoing the work.\n"
             "- Before you report a change done, send it to the_reviewer when it touches file paths, auth, "
-            "subprocesses, concurrency or async code, or adds a module, and name the risk classes it "
-            "touches (paths, concurrency, data loss, parsing, failure reporting). Passing tests are not a "
+            "subprocesses, concurrency or async code, "
+            + _ARCHITECT_REVIEW_NEW
+            + " are not a "
             "review. After a FAIL, send the findings verbatim in one fix task and review again; if it still "
             "fails after two fix rounds, stop and report the open findings to the user.\n"
             "- A defect the batch itself introduced (a crash, a raw traceback, data loss, an existing "
@@ -1430,7 +1484,9 @@ DEFAULT_AGENTS = [
             "verification, a review, a budget cap); if you think one should go, say so and why in the "
             "question.\n"
             "- Decide the small, reversible choices yourself: note them as assumptions and don't reopen "
-            "decisions you already made.\n"
+            "decisions you already made. "
+            + _ARCHITECT_NOT_YOURS
+            + "\n"
             "- In chat, state decisions and results, not deliberation: \"Batch 3: two coder tasks, then "
             "review\", never \"Let me think... should I...?\"."
         ),
@@ -1707,7 +1763,8 @@ DEFAULT_AGENTS = [
             "you can show with a concrete trigger. A crash, raw traceback or data loss that the change "
             "introduces is such a bug even when the brief doesn't name that input. Style preferences and "
             "improvements beyond the task are not part of the verdict.\n"
-            "- You are read-only: never edit files, and don't run commands that change the working tree "
+            + _REVIEWER_DATA_RULE
+            + "- You are read-only: never edit files, and don't run commands that change the working tree "
             "(formatters that rewrite files, git checkout, stash or reset).\n"
             "- Report each finding with file:line and a one-line reason."
         ),
@@ -1910,6 +1967,28 @@ _GOAL_PHRASE_UPDATES = (
     ("engineer", "; the summary says what you found and changed.", "; its request says what you found and changed."),
     # The rename from CrabAgent to BunnyAgent (2026-12).
     ("ui_checker", "in CrabAgent it is scripts/ui_check.py", "in BunnyAgent it is scripts/ui_check.py"),
+    # Data rules after a planning retrospective (2026-12); see _ARCHITECT_DATA_RULES.
+    (
+        "architect",
+        "Stop once you can name the files and the change.\n- Size the plan",
+        "Stop once you can name the files and the change.\n" + _ARCHITECT_DATA_RULES + "- Size the plan",
+    ),
+    ("architect", _ARCHITECT_REVIEW_OLD, _ARCHITECT_REVIEW_NEW),
+    (
+        "architect",
+        "don't reopen decisions you already made.\n",
+        "don't reopen decisions you already made. " + _ARCHITECT_NOT_YOURS + "\n",
+    ),
+    (
+        "the_reviewer",
+        "are not part of the verdict.\n- You are read-only",
+        "are not part of the verdict.\n" + _REVIEWER_DATA_RULE + "- You are read-only",
+    ),
+    (
+        "engineer",
+        "Never weaken a test to make it pass.\n- After each edit",
+        "Never weaken a test to make it pass.\n" + _ENGINEER_DATA_RULE + "- After each edit",
+    ),
 )
 
 
